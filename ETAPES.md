@@ -12,7 +12,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 | 4 | Interaction : touches, rotors, lampes | ✅ validée |
 | 5 | Réglages dans la 3D | ✅ validée |
 | 6 | Finitions | ✅ validée |
-| 7 | Export Linux et web | 🟡 à valider |
+| 7 | Export Linux et web | ✅ validée |
 
 ---
 
@@ -111,7 +111,7 @@ Tests : `test_interaction.gd` passe à 52 vérifications, toutes réussies. Elle
 
 Pas encore fait : la vue éclatée d'un sous-ensemble en ses pièces. Seuls le clavier, le tableau des lampes et le tableau de connexions ont leurs pièces séparées dans le modèle ; pour les autres, il faudrait étendre `--explode` à la construction.
 
-## 7. Export Linux et web — 🟡 à valider
+## 7. Export Linux et web — ✅ validée
 
 Deux scripts, qui s'appuient sur `godot/export_presets.cfg` et sur les modèles d'export de Godot 4.7.2 (déjà installés ici). Les résultats vont dans `build/`, ignoré par git.
 
