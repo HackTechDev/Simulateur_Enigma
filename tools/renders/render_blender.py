@@ -22,6 +22,10 @@
 #           avec « zoom », cadre un détail autour de ce point
 #   sources {indice du modèle: {"shift": [mm], "tint": [r, g, b], "xray": bool}} : options
 #           propres à un des modèles importés (0 = le premier)
+#   xray_alpha  opacité des objets translucides (0,22 par défaut)
+#   edges   trace les arêtes des faces CAO, comme FreeCAD (Freestyle) : true pour tout, ou
+#           {"names": [préfixes], "hidden": bool (arêtes cachées, en plus clair), "thickness": px,
+#            "color": [r, g, b]}
 import bpy, bmesh, json, math, sys
 from mathutils import Vector, Matrix
 
@@ -209,7 +213,7 @@ def make_wood(mat):
 
 def make_xray(mat):
     bsdf = principled(mat)
-    bsdf.inputs["Alpha"].default_value = 0.22
+    bsdf.inputs["Alpha"].default_value = R.get("xray_alpha", 0.22)
     bsdf.inputs["Roughness"].default_value = 0.15
     if hasattr(mat, "surface_render_method"):
         mat.surface_render_method = "BLENDED"
@@ -356,6 +360,48 @@ area("Cle", 60, base_az - 40, 50, 4.0, (1.0, 0.96, 0.9))
 area("Remplissage", 18, base_az + 60, 20, 5.0, (0.85, 0.9, 1.0))
 area("Contre", 35, base_az + 170, 35, 3.0)
 
+# --- Arêtes (Freestyle) -------------------------------------------------------------
+# Chaque face CAO est un maillage à part dans le .glb : ses bords (« border ») sont les arêtes
+# du modèle FreeCAD, et les silhouettes complètent le contour des surfaces courbes.
+def setup_edges(opt):
+    if opt is True:
+        opt = {}
+    coll = bpy.data.collections.new("Aretes")
+    names = opt.get("names")
+    for m in meshes_under(movable(names) if names else [o for o in scene.objects if o.parent is None]):
+        coll.objects.link(m)
+    scene.render.use_freestyle = True
+    scene.render.line_thickness_mode = "ABSOLUTE"
+    scene.render.line_thickness = opt.get("thickness", 1.4)
+    vl = bpy.context.view_layer
+    vl.use_freestyle = True
+    fs = vl.freestyle_settings
+    fs.crease_angle = math.radians(140)
+    for ls in list(fs.linesets):
+        fs.linesets.remove(ls)
+    rgb = opt.get("color", [0.08, 0.09, 0.1])
+
+    def lineset(name, hidden):
+        ls = fs.linesets.new(name)
+        # Arêtes cachées : toutes les arêtes, plus claires, sous les visibles (le mode
+        # « HIDDEN » de Freestyle n'en trace presque aucune derrière les faces translucides).
+        ls.select_by_visibility = not hidden
+        ls.select_by_edge_types = True
+        ls.select_by_collection = True
+        ls.collection = coll
+        ls.visibility = "VISIBLE"
+        for t in ("silhouette", "border", "crease", "contour", "external_contour"):
+            setattr(ls, "select_" + t, t in ("silhouette", "border", "crease"))
+        st = ls.linestyle
+        st.color = rgb
+        st.alpha = 0.5 if hidden else 1.0
+        st.thickness = 0.75 if hidden else 1.0
+        st.caps = "ROUND"
+
+    if opt.get("hidden"):
+        lineset("Cachees", True)
+    lineset("Visibles", False)
+
 # --- Rendu ------------------------------------------------------------------------
 engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
 scene.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_EEVEE_NEXT"
@@ -372,6 +418,26 @@ scene.render.film_transparent = True
 scene.render.filepath = out
 bpy.ops.render.render(write_still=True)
 
+# Arêtes : seconde passe où les pièces sont en « holdout » (invisibles), avec Freestyle seul.
+# Tracées dans la même passe, elles disparaîtraient sous les surfaces translucides d'Eevee.
+lines_png = None
+if R.get("edges"):
+    setup_edges(R["edges"])
+    hold = bpy.data.materials.new("Holdout")
+    nt = hold.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    nt.links.new(nt.nodes.new("ShaderNodeHoldout").outputs[0], nt.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    for o in scene.objects:
+        if o.type == "MESH":
+            for slot in o.material_slots:
+                slot.link = "OBJECT"
+                slot.material = hold
+    ee.taa_render_samples = 16
+    lines_png = out[:-4] + ".aretes.png"
+    scene.render.filepath = lines_png
+    bpy.ops.render.render(write_still=True)
+
 # Fond : dégradé gris clair vertical sous l'image rendue (le noir des pièces s'en détache).
 import numpy as np
 img = bpy.data.images.load(out)
@@ -382,6 +448,13 @@ t = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None, None]
 bg = bottom + (top - bottom) * t
 a = px[:, :, 3:4]
 rgb = px[:, :, :3] * a + bg * (1.0 - a)    # pixels non prémultipliés dans le PNG
+if lines_png:
+    li = bpy.data.images.load(lines_png)
+    lp = np.array(li.pixels[:], dtype=np.float32).reshape(H, W, 4)
+    la = lp[:, :, 3:4]
+    rgb = lp[:, :, :3] * la + rgb * (1.0 - la)
+    import os
+    os.remove(lines_png)
 img.pixels[:] = np.concatenate([rgb, np.ones_like(a)], axis=2).ravel()
 img.filepath_raw = out
 img.file_format = "PNG"

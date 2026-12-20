@@ -112,7 +112,12 @@ RECIPES = {
     "32-box-lid-instruction-sheet-badge": {
         "src": [FULL], "only": ["Box Assembly"], "focus": ["Box Lid Top Assembly"], "zoom": 0.9, "view": [0, 35]},
     "33-box-finger-joints": {
+        # Coin arrière gauche vu de l'extérieur : queues aveugles visibles par transparence.
         "src": [part("Parts/Box/Assembly/Box Bottom Assembly.FCStd")],
-        "xray": ["Box Bottom Left Side Assembly"], "focus": ["Box Bottom Left Side Assembly"],
-        "aim": [0.5, 0.05, 0.9], "zoom": 3.0, "view": [-40, 25]},
+        "only": ["Box Bottom Left Side Assembly", "Box Bottom Rear Side Assembly"],
+        "tint": {"Box Bottom Left Side Assembly": [0.45, 0.78, 0.80],
+                 "Box Bottom Rear Side Assembly": [0.86, 0.70, 0.45]},
+        "xray": ["Box Bottom Left Side Assembly", "Box Bottom Rear Side Assembly"], "xray_alpha": 0.35,
+        "edges": {"hidden": True},
+        "aim": [0.0, 1.0, 0.6], "zoom": 4.0, "view": [-135, 22]},
 }
