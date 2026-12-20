@@ -1,0 +1,14 @@
+# Sources CAO téléchargées (GrabCAD) : non suivies, trop lourdes pour git
+/3d-printable-enigma-machine-1.snapshot.4.zip
+/FreeCad Files/
+/STEPs/
+
+# Environnement Python (recréer : python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt)
+tools/.venv/
+__pycache__/
+
+# Cache d'import Godot (recréé automatiquement)
+.godot/
+
+# Modèles générés par tools/build_models.sh
+godot/models/*.glb

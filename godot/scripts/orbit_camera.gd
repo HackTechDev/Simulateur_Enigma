@@ -1,0 +1,51 @@
+# Caméra orbitale autour d'un point cible.
+#  - clic gauche + glisser : tourner autour de la machine
+#  - clic droit ou molette enfoncée + glisser : déplacer la cible
+#  - molette : zoom
+#  - F : recentrer la vue par défaut
+extends Camera3D
+
+@export var target := Vector3(0.0, 0.13, 0.0)
+@export var distance := 1.1
+@export var yaw_deg := 25.0       # rotation autour de l'axe vertical
+@export var pitch_deg := -32.0    # inclinaison (négatif = vue plongeante)
+@export var min_distance := 0.08
+@export var max_distance := 2.5
+@export var rotate_speed := 0.3   # degrés par pixel
+@export var zoom_step := 1.12
+
+var _defaults := {}
+
+func _ready() -> void:
+	_defaults = {"target": target, "distance": distance, "yaw": yaw_deg, "pitch": pitch_deg}
+	_apply()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			yaw_deg -= event.relative.x * rotate_speed
+			pitch_deg = clampf(pitch_deg - event.relative.y * rotate_speed, -89.0, 10.0)
+			_apply()
+		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+			# Déplacement dans le plan de l'écran, proportionnel à la distance.
+			var k := distance * 0.0015
+			target += (-global_basis.x * event.relative.x + global_basis.y * event.relative.y) * k
+			_apply()
+	elif event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			distance = maxf(min_distance, distance / zoom_step)
+			_apply()
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			distance = minf(max_distance, distance * zoom_step)
+			_apply()
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
+		target = _defaults.target
+		distance = _defaults.distance
+		yaw_deg = _defaults.yaw
+		pitch_deg = _defaults.pitch
+		_apply()
+
+func _apply() -> void:
+	var rot := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0))
+	global_position = target + rot * Vector3(0, 0, distance)
+	look_at(target, Vector3.UP)

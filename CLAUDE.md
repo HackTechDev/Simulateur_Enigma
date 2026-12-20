@@ -1,0 +1,67 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+This is not a software project. It holds the CAD sources for a 3D-printable "Simplified Enigma Replica" (by wooddragon48, first released on GrabCAD and Hackaday.io). There is no build, lint or test step. The design goal is a replica that looks right but is built from cheap, simple parts: 3D printing, limited CNC work, PCBs, and off-the-shelf hardware such as pogo pins, E10 LED bulbs, banana jacks, micro switches and nesting brass tubes.
+
+- `FreeCad Files/`: the native FreeCAD source. This is the real design data.
+- `STEPs/`: neutral STEP exports of the main assemblies, for other CAD tools.
+- `3d-printable-enigma-machine-1.snapshot.4.zip` (~1.7 GB): the original download. It holds the same tree that is already unpacked here. Don't unzip it over the working files.
+- `Simplified Enigma Replica _ Details _ Hackaday.io.html`: a saved copy of the designer's write-up. It explains *why* each subsystem is designed the way it is (rotors, reflector, patch panel, keyboard, power switch, case), so read it before you change a mechanism. Its 33 CAD render images in the `_files/` folder are named `NN-<subsystem>-<description>.png`: `NN` is their order in the article, and `<subsystem>` matches the `FreeCad Files/Parts/` folder names. The HTML references were updated to match, so if you rename an image, also update the HTML.
+
+## Git
+
+The repository is local, on branch `main`, with no remote. `.gitignore` deliberately excludes the CAD sources (`FreeCad Files/`, `STEPs/`, the zip) because they are too heavy for git. It also excludes everything that can be regenerated: `tools/.venv/` (recreate it with `python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt`), Godot's `.godot/` cache, and `godot/models/*.glb` (rebuild with `tools/build_models.sh`). A fresh clone needs the CAD sources copied back in before the models can be rebuilt.
+
+## Tooling constraints
+
+- FreeCAD is **not installed** in this environment. The files were saved with FreeCAD **0.19**, and the assemblies use the **A2plus** workbench (`a2p_importedPart_class`).
+- An `.FCStd` file is a zip archive, so you can inspect it without FreeCAD:
+  - `unzip -l file.FCStd`: lists `Document.xml`, `GuiDocument.xml` and the `PartShape*.brp` BREP files.
+  - `unzip -p file.FCStd Document.xml`: prints the object tree, the properties and the A2plus links.
+  - Linked-part paths are in the `sourceFile` properties: `unzip -p X.FCStd Document.xml | grep -A2 'name="sourceFile"'`.
+- `.step` files are plain-text ISO-10303-21, so you can grep them.
+
+## Godot simulator: CAD to glTF pipeline (`tools/`)
+
+The 3D Enigma simulator in `godot/` is built step by step. The user validates each step before work moves on to the next.
+
+- `tools/.venv` holds `cadquery-ocp` (OpenCascade for Python 3.14). FreeCAD itself is not needed.
+- `tools/build_models.sh` rebuilds `godot/models/enigma_full.glb` from `FreeCad Files/Assembly/Enigma Assembly.FCStd` in about 1 minute.
+- It calls `tools/fcstd2glb.py`, which reads the `.FCStd` archive directly. It uses the A2plus shapes stored in `PartShape*.brp`, which are already placed in world coordinates, and the per-face colours in `DiffuseColor*`, which are sRGB and get converted to linear for glTF. It converts FreeCAD's Z-up millimetres to glTF's Y-up metres and writes one glTF node per subassembly.
+- A2plus fuses each subassembly into a single solid. `--explode "A/B"` replaces a fused subassembly with the separate parts from its own `.FCStd` file. The build uses it for the 26 key shafts, named `Keyboard <Back|Middle|Front> Key Shaft <letter> Assembly`, and the 28 `E10 LED Bulb` nodes. A bulb's letter is the one on the nearest key in the same row; the 2 extra bulbs are test lamps. The top assembly holds only 6 of the 26 keys, because A2plus skipped a FreeCAD group.
+- `tools/step2glb.py` converts STEP files. It works but is very slow on the large STEPs (over 10 minutes for the lamp board), so prefer `fcstd2glb.py`.
+- The Godot project is in `godot/`. Run it with `/home/util01/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64 --path godot`. To capture a screenshot from the command line: `... --path godot -- [--hide-box] [--view yaw,pitch,dist] --screenshot out.png`. After rebuilding the `.glb`, reimport it with `--headless --path godot --import`.
+- Performance is set for the machine's GPU, an Intel HD 630 (about 40 FPS). The project uses the **Mobile** renderer, which was twice as fast as Forward+ here, with 2048 shadows, FXAA, no MSAA, single-sided materials, and 0.25 mm tessellation. Measure FPS with `--print-fps` before you add heavy effects.
+- `tools/preview/` is a small Godot project that renders a `.glb` to a PNG: `Godot --path tools/preview -- in.glb out.png`.
+
+## Assembly architecture
+
+The design is a hierarchy of A2plus assemblies:
+
+1. `FreeCad Files/Assembly/Enigma Assembly.FCStd` is the top-level machine. `Enigma Assembly Flat.FCStd` is a variant of it.
+2. It imports about 23 subassemblies from `FreeCad Files/Parts/<Subsystem>/Assembly/*.FCStd`.
+3. Those import individual parts from `Parts/<Subsystem>/Parts/` and shared hardware from `Parts/Common Parts/` (screws, nuts, threaded inserts, spacers, bearings, pogo/contact pins, springs).
+
+Subsystem folders: Base, Battery Box, Box, Case, Frame (rotor shaft, bearing plates, detent), Input Box, Keyboard Hex (hex-shaft keys plus key stop/guide), Lamp Board, Lid, Patch Panel, Power Switch, Reflector (programmable "D" style), Rocker, Rotors, Switch Board.
+
+A2plus stores the links as **relative, Windows-style paths**, for example `.\..\Parts\Rotors\Assembly\Rotor 1 Assembly.FCStd`. As a result:
+- Renaming or moving any file or folder breaks the parent assemblies. That includes existing typos that are part of the link paths: the folder `Parts/Base/Assemby` and the file `Frame Rolor Shaft.FCStd`. If you must rename something, also update the `sourceFile` of every assembly that links to it.
+- Each imported part also keeps a cached copy of its shape (`PartShape*.brp`) inside the parent file. A parent shows stale geometry until someone updates its imports in FreeCAD.
+
+## Duplicate rotor folders
+
+`Parts/Rotors`, `Parts/Rotors - Copy` and `Parts/Rotors - Copy2` are near-duplicates. The top-level assembly links to **`Parts/Rotors`**. `Rotors - Copy2` is a superset that adds one screw part and a `Tool/` folder (jigs for sanding the output contact plate and cutting contacts). Before you edit rotor geometry, check which copy the assemblies you care about actually reference.
+
+## Fabrication notes from the design write-up
+
+- Rotors use two PCBs. The input board holds high-current pogo pins, wired to match the historical rotor wiring. Board-to-board pogo pins join it to the output board. The output contacts are 2.5 mm brass standoffs, sanded flush with the contact plate.
+- Axles and the main rotor shaft are nesting brass tubes, soldered together with printed jigs (`Frame/Tools/Axle Soldering Support.FCStd`).
+- The lamp board is a PCB with E10 sockets for E10 LED bulbs. Keyboard switches are micro switches with custom lever arms, driven by hex-stock key shafts. Key tops are printed in black resin, with the letters filled with Milliput.
+- The case wrapper and lid are 2 mm (0.080") aluminium. The lid is formed around a buck.
+- Lid hold-down catches are spring-loaded: two printed parts plus standard hardware, including an M2 shoulder screw with brass rod pressed in. The lid also has a printed light baffle plate. The detent for the power selector switch positions is the part the designer was least sure of.
+- The battery box is meant for 18650 Li-ion cells, with charging and regulation circuits.
+- The wooden box uses blind finger joints designed to be milled or routed from one side. The lid stay (two positions; the lower one probably shaded the lamps in bright light) and the front door guides are aluminium. The lid latch is a replica bought on eBay.
+- Accessories: instruction sheet printed on water-slide decal paper and transferred to a styrene sheet; Enigma badge 3D-printed and filled with blue enamel; spare lamp holder 3D-printed.
