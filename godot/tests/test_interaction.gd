@@ -51,6 +51,17 @@ func _run() -> void:
 	await _click(Vector2(140, 300), false)
 	check("glisser dans le vide tourne la caméra", cam.yaw_deg != yaw_before, true)
 
+	print("Fermeture de la fenêtre")
+	root.propagate_notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	await _frames(2)
+	check("la croix ouvre la confirmation", main.quit_dialog.visible, true)
+	check("frappe bloquée pendant la confirmation", ctrl.typing_enabled, false)
+	main.quit_dialog.get_cancel_button().pressed.emit()
+	await _frames(2)
+	check("Annuler ferme la boîte", main.quit_dialog.visible, false)
+	check("frappe rétablie", ctrl.typing_enabled, true)
+	check("le simulateur tourne toujours", is_instance_valid(main) and main.is_inside_tree(), true)
+
 	print("Remise à zéro (F4)")
 	await _key_code(KEY_F4)
 	check("fenêtres revenues à AAA", ctrl.enigma.get_positions(), "AAA")

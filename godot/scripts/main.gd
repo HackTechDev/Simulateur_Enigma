@@ -28,6 +28,8 @@ extends Node3D
 @onready var hud: CanvasLayer = $Hud
 
 var _box_nodes: Array[Node3D] = []
+var quit_dialog: ConfirmationDialog
+var _typing_before_dialog := true
 
 
 func _ready() -> void:
@@ -38,7 +40,42 @@ func _ready() -> void:
 	# Le coffret en bois (« Box Assembly ») se masque pour mieux voir la machine.
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
+	_build_quit_dialog()
 	_apply_cmdline(OS.get_cmdline_user_args())
+
+
+# --- Fermeture de la fenêtre --------------------------------------------------
+# La croix de la fenêtre demande confirmation au lieu de quitter tout de suite.
+# (Dans le navigateur, fermer l'onglet ne passe pas par ici.)
+func _build_quit_dialog() -> void:
+	get_tree().auto_accept_quit = false
+	quit_dialog = ConfirmationDialog.new()
+	quit_dialog.title = "Quitter"
+	quit_dialog.dialog_text = "Quitter le simulateur Enigma ?"
+	quit_dialog.ok_button_text = "Quitter"
+	quit_dialog.cancel_button_text = "Annuler"
+	quit_dialog.dialog_hide_on_ok = true
+	quit_dialog.confirmed.connect(func(): get_tree().quit())
+	quit_dialog.visibility_changed.connect(_on_quit_dialog_visibility)
+	add_child(quit_dialog)
+
+
+func _notification(what: int) -> void:
+	# Ouverture à l'image suivante : la demande de fermeture est propagée à tous les nœuds,
+	# y compris à la boîte elle-même, qui la prend pour « Annuler » et programme sa fermeture
+	# (en différé) : ouverte tout de suite, elle se refermerait aussitôt.
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and quit_dialog and not quit_dialog.visible:
+		get_tree().process_frame.connect(quit_dialog.popup_centered, CONNECT_ONE_SHOT)
+
+
+func _on_quit_dialog_visibility() -> void:
+	# Tant que la boîte est ouverte, les lettres tapées ne vont pas à la machine.
+	if quit_dialog.visible:
+		_typing_before_dialog = controller.typing_enabled
+		controller.typing_enabled = false
+		quit_dialog.get_cancel_button().grab_focus()
+	else:
+		controller.typing_enabled = _typing_before_dialog
 
 
 func _unhandled_input(event: InputEvent) -> void:
