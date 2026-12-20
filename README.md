@@ -24,7 +24,10 @@ tools/.venv/bin/pip install -r tools/requirements.txt
 # Génère godot/models/enigma_full.glb depuis l'assemblage FreeCAD (~1 min, ~1 Go de RAM)
 tools/build_models.sh
 
-# Importe le modèle dans le projet Godot
+# Copie les 33 images de la page Hackaday sauvegardée, pour les fiches d'information (facultatif)
+tools/copy_info_images.sh
+
+# Importe le modèle et les images dans le projet Godot
 godot --headless --path godot --import
 ```
 
@@ -49,6 +52,9 @@ godot --path godot
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
 | F5 | Fermer ou ouvrir le couvercle (fermé, la lampe s'allume derrière sa lettre) |
+| F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche |
+| F7 | Fiches d'information (texte et images de l'article Hackaday) |
+| F8 | Couper ou rétablir le son |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
 
@@ -63,7 +69,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (37 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (52 tests, affichage requis)
 ```
 
 ## Organisation
@@ -73,13 +79,14 @@ godot/            Projet Godot (scènes, scripts ; models/*.glb est généré)
 tools/
   fcstd2glb.py    Conversion .FCStd → .glb (formes, couleurs, --explode)
   build_models.sh Génère le modèle utilisé par le simulateur
+  copy_info_images.sh Copie les images de la page Hackaday pour les fiches
   step2glb.py     Conversion STEP → .glb (fonctionne, mais très lente)
   preview/        Mini-projet Godot qui rend un .glb en image
 ETAPES.md         Plan du projet et avancement
 CLAUDE.md         Notes techniques pour Claude Code
 ```
 
-Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/` et les `.glb` générés.
+Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés et les images copiées dans `godot/info/images/`.
 
 ## Performances
 

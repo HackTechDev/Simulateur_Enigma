@@ -17,8 +17,12 @@ signal settings_changed()
 @export var camera: Camera3D
 ## Gère les douilles et câbles 3D du tableau de connexions (plugboard_3d.gd).
 @export var plugboard: Node
+## Bruitages (sound_fx.gd), facultatif.
+@export var sfx: Node
 ## Faux pendant la saisie dans le panneau de réglages : les lettres ne tapent pas.
 var typing_enabled := true
+## Vrai pendant la vue éclatée : ni frappe, ni clic sur les touches, douilles ou rotors.
+var locked := false
 
 ## Course d'une touche (m).
 const KEY_TRAVEL := 0.008
@@ -247,6 +251,7 @@ func turn_rotor(i: int, delta: int) -> void:
 	enigma.set_positions(pos.left(i) + letter + pos.substr(i + 1))
 	_rotor_steps[i] += delta
 	_set_rotor_angle(i, _rotor_steps[i], true)
+	_sound("detent")
 	positions_changed.emit(enigma.get_positions())
 
 
@@ -261,8 +266,12 @@ func set_lid_closed(closed: bool, animate := true) -> void:
 	_lid_closed = closed
 	var angle := LID_CLOSED_ANGLE if closed else LID_OPEN_ANGLE
 	if animate:
-		create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
-			.tween_property(_lid_pivot, "rotation:x", angle, LID_TIME)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_lid_pivot, "rotation:x", angle, LID_TIME)
+		if closed:
+			tw.tween_callback(_sound.bind("lid"))
+		else:
+			_sound("key_up")
 	else:
 		_lid_pivot.rotation.x = angle
 
@@ -287,11 +296,16 @@ func press_key(letter: String) -> String:
 	var before := enigma.get_positions()
 	var out := enigma.press_key(letter)
 	var after := enigma.get_positions()
+	_sound("key_down")
+	var moved := 0
 	for i in 3:
 		var delta := posmod(after.unicode_at(i) - before.unicode_at(i), 26)
 		if delta > 0:
 			_rotor_steps[i] += delta
 			_set_rotor_angle(i, _rotor_steps[i], true)
+			moved += 1
+	if moved > 0:
+		_sound("rotor_step", -4.0 + 2.0 * (moved - 1))   # double pas : plus fort
 	_light_lamp(out)
 	key_pressed.emit(letter, out)
 	positions_changed.emit(after)
@@ -307,7 +321,13 @@ func release_key() -> void:
 	_held_keycode = KEY_NONE
 	_held_by_mouse = false
 	_light_lamp("")
+	_sound("key_up")
 	key_released.emit()
+
+
+func _sound(name: String, volume_db := 0.0) -> void:
+	if sfx:
+		sfx.play(name, volume_db)
 
 
 ## Frappe automatique (démo, captures) : chaque lettre est tenue `hold` secondes.
@@ -325,6 +345,8 @@ func auto_type(text: String, interval := 0.6, hold := 0.35) -> void:
 # --- Entrées -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if locked:
+		return
 	if event is InputEventKey and not event.echo and typing_enabled:
 		if event.pressed:
 			var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""

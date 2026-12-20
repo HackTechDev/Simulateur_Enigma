@@ -1,4 +1,4 @@
-# Test d'interaction (étapes 4 et 5) : simule de vrais événements souris et clavier dans la scène.
+# Test d'interaction (étapes 4 à 6) : simule de vrais événements souris et clavier dans la scène.
 # Nécessite un affichage (pas --headless) car on projette des points 3D à l'écran.
 # Lancer : Godot --path godot --script res://tests/test_interaction.gd
 extends SceneTree
@@ -111,10 +111,55 @@ func _run() -> void:
 	print("Couvercle (F5)")
 	await _key_code(KEY_F5)
 	check("couvercle fermé", ctrl.is_lid_closed(), true)
-	await _frames(60)
+	await _seconds(0.9)
 	check("couvercle tourné de 45°", is_equal_approx(ctrl._lid_pivot.rotation.x, deg_to_rad(45.0)), true)
 	await _key_code(KEY_F5)
 	check("couvercle rouvert", ctrl.is_lid_closed(), false)
+
+	print("Finitions (étape 6)")
+	var keyshaft: MeshInstance3D = ctrl._keys["A"]
+	check("matériaux de finition appliqués", keyshaft.get_surface_override_material(0) != null, true)
+	var sfx: Node = main.get_node("Sfx")
+	check("7 bruitages synthétisés", sfx._streams.size(), 7)
+	await _key_code(KEY_F8)
+	check("F8 coupe le son", sfx.enabled, false)
+	await _key_code(KEY_F8)
+	check("F8 rétablit le son", sfx.enabled, true)
+
+	print("Vue éclatée (F6) et fiches")
+	var ex: Node = main.get_node("Exploded")
+	var rotor_root: Node3D = ctrl._rotor_pivots[1]
+	var rest := rotor_root.position
+	await _key_code(KEY_F6)
+	await _seconds(1.6)
+	check("F6 : vue éclatée", ex.exploded, true)
+	check("le rotor du milieu s'est élevé", rotor_root.position.y > rest.y + 0.15, true)
+	var pos_ex: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _key("h", false)
+	check("vue éclatée : la frappe est suspendue", ctrl.enigma.get_positions(), pos_ex)
+	var rotor_screen := cam.unproject_position(rotor_root.global_position + Vector3(0, 0.03, 0))
+	var mv := InputEventMouseMotion.new()
+	mv.position = rotor_screen
+	mv.global_position = rotor_screen
+	root.push_input(mv)
+	await _frames(4)
+	check("survol : rotor du milieu", ex.hovered_label(), "Rotor du milieu")
+	check("survol : surbrillance", ex._entries[ex._hover].meshes[0].material_overlay != null, true)
+	await _click(rotor_screen, true)
+	await _click(rotor_screen, false)
+	var hud2: Node = main.get_node("Hud")
+	check("clic : fiche ouverte", hud2.info.visible, true)
+	check("clic : fiche des rotors", hud2.info.current_sheet(), "rotors")
+	await _key_code(KEY_F7)
+	check("F7 ferme la fiche", hud2.info.visible, false)
+	await _key_code(KEY_F6)
+	await _seconds(1.6)
+	check("F6 : retour à la machine", ex.exploded, false)
+	check("le rotor est revenu en place", rotor_root.position.is_equal_approx(rest), true)
+	await _key("h", true)
+	await _key("h", false)
+	check("frappe rétablie", ctrl.enigma.get_positions() != pos_ex, true)
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -134,6 +179,10 @@ func _key_cap(letter: String) -> Vector3:
 	var k: MeshInstance3D = ctrl._keys[letter]
 	var b := k.global_transform * k.get_aabb()
 	return Vector3(b.get_center().x, b.end.y - 0.004, b.get_center().z)
+
+
+func _seconds(t: float) -> void:
+	await create_timer(t).timeout
 
 
 func _frames(n: int) -> void:

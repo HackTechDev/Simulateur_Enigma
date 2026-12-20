@@ -4,7 +4,9 @@ extends CanvasLayer
 @export var controller: Node
 
 const SettingsPanel := preload("res://scripts/settings_panel.gd")
+const InfoPanel := preload("res://scripts/info_panel.gd")
 var settings: PanelContainer
+var info: PanelContainer
 
 const TAPE_LETTERS := 60   # lettres gardées sur le ruban
 const TEXT_COLOR := Color(0.93, 0.89, 0.80)
@@ -23,7 +25,8 @@ func _ready() -> void:
 	help.text = ("Tapez au clavier ou cliquez sur les touches · Molette sur un rotor : le tourner\n"
 		+ "Clic sur deux douilles du tableau : câble · Clic sur une fiche : la retirer\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
-		+ "F1 : réglages · F2 : coffret · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle")
+		+ "F1 : réglages · F2 : coffret · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
+		+ "F6 : vue éclatée · F7 : fiches d'information · F8 : son")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)
@@ -84,6 +87,13 @@ func _ready() -> void:
 	settings.offset_left = -16
 	settings.offset_top = 146
 	add_child(settings)
+	info = InfoPanel.new()
+	info.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	info.offset_left = 16
+	info.offset_right = 16 + 560
+	info.offset_top = 160
+	info.offset_bottom = -130
+	add_child(info)
 	_refresh_settings()
 	_refresh_tape()
 

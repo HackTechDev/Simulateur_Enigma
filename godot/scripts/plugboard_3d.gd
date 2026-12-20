@@ -16,6 +16,7 @@ const CABLE_RADIUS := 0.0022
 const CABLE_COLOR := Color(0.11, 0.09, 0.08)
 const SELECT_COLOR := Color(1.0, 0.75, 0.3)
 
+var _panel: Node3D                 # les câbles lui sont rattachés (ils suivent la vue éclatée)
 var _sockets := {}            # lettre -> centre de la douille (repère de machine_root)
 var _plug_template: MeshInstance3D
 var _plug_origin := Vector3.ZERO   # centre de la douille où la fiche CAO est branchée
@@ -27,8 +28,9 @@ var _cable_material: StandardMaterial3D
 
 
 func _ready() -> void:
-	var panel := machine_root.find_child("Patch Panel Assembly", true, false)
+	var panel := machine_root.find_child("Patch Panel Assembly", true, false) as Node3D
 	assert(panel != null, "Tableau de connexions introuvable (relancer tools/build_models.sh)")
+	_panel = panel
 	_setup_sockets(panel)
 	_setup_plug(panel)
 	_cable_material = StandardMaterial3D.new()
@@ -48,7 +50,7 @@ func _ready() -> void:
 	mm.emission_energy_multiplier = 3.0
 	_marker.material_override = mm
 	_marker.visible = false
-	machine_root.add_child(_marker)
+	_panel.add_child(_marker)
 	controller.settings_changed.connect(_sync_from_machine)
 	_sync_from_machine()
 
@@ -103,10 +105,12 @@ func socket_clicked(letter: String) -> void:
 		_selected = ""
 		_marker.visible = false
 		_commit(_pairs_without(pair))
+		_sound("plug_out")
 	elif _selected == "":
 		if _cables.size() >= MAX_CABLES:
 			return
 		_selected = letter
+		_sound("detent")
 		_marker.position = _sockets[letter] + Vector3(0, 0, 0.0085)
 		_marker.visible = true
 	elif _selected == letter:
@@ -119,6 +123,7 @@ func socket_clicked(letter: String) -> void:
 		var pairs := _pairs_without("")
 		pairs.append(_sorted_pair(a, letter))
 		_commit(pairs)
+		_sound("plug_in")
 
 
 func _commit(pairs: PackedStringArray) -> void:
@@ -148,7 +153,7 @@ func _sync_from_machine() -> void:
 func _make_cable(a: String, b: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Cable %s%s" % [a, b]
-	machine_root.add_child(root)
+	_panel.add_child(root)
 	var ends := []
 	for letter in [a, b]:
 		var plug := MeshInstance3D.new()
@@ -228,3 +233,8 @@ func _pairs_without(pair: String) -> PackedStringArray:
 
 static func _sorted_pair(a: String, b: String) -> String:
 	return a + b if a < b else b + a
+
+
+func _sound(name: String) -> void:
+	if controller.sfx:
+		controller.sfx.play(name)

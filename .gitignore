@@ -21,3 +21,4 @@ godot/models/*.glb
 
 # Aide-mémoire local (reprise de session Claude Code)
 /claude_task.md
+godot/info/images/

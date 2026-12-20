@@ -11,7 +11,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 | 3 | Logique de chiffrement | ✅ validée |
 | 4 | Interaction : touches, rotors, lampes | ✅ validée |
 | 5 | Réglages dans la 3D | ✅ validée |
-| 6 | Finitions | ⬜ |
+| 6 | Finitions | ✅ validée |
 | 7 | Export | ⬜ |
 
 ---
@@ -93,12 +93,23 @@ La lecture couvercle fermé, avec les lampes derrière les lettres, a été ajou
 
 Tests : `test_interaction.gd` passe de 14 à 37 vérifications, toutes réussies. Elles couvrent la molette, les câbles, les réglages refusés, le déchiffrement Barbarossa depuis les réglages, F1 et F5. Les 30 tests de chiffrement passent toujours. Avec 10 câbles branchés, l'affichage tourne à environ 29 images par seconde, contre 31 sans câble.
 
-## 6. Finitions — ⬜
+## 6. Finitions — ✅ validée
 
-- Matériaux : noir, laiton, aluminium, bois du coffret.
-- Sons.
-- Vue éclatée de chaque sous-ensemble.
-- Fiches d'information tirées de la page Hackaday, avec ses 33 images.
+- **Matériaux** (`godot/scripts/materials.gd`) : au chargement, chaque surface est classée d'après sa couleur FreeCAD et reçoit un matériau partagé.
+  - Les pièces imprimées ou peintes deviennent du noir givré, avec une carte de normales en bruit.
+  - Visserie, tiges de touches et axes : acier. Compas du coffret : aluminium. Laiton patiné.
+  - Le coffret est en chêne foncé, avec une texture calculée qui se raccorde sur ses bords.
+  - La plaque autour des lampes est noire, comme sur l'original.
+  - Le modèle n'ayant pas de coordonnées de texture, les textures sont projetées en triplanaire.
+- **Sons** (`godot/scripts/sound_fx.gd`, F8 pour couper) : 7 bruitages synthétisés au démarrage, sans fichier audio. Ils couvrent l'appui et le relâchement des touches, le cran des rotors (plus fort au double pas), la molette, les fiches et le couvercle.
+- **Vue éclatée** (F6, `godot/scripts/exploded_view.gd`) : 18 groupes de sous-ensembles s'écartent les uns des autres, avec les câbles qui suivent le tableau. Au survol, le sous-ensemble s'éclaire et son nom s'affiche ; un clic ouvre sa fiche. La frappe est suspendue tant que la vue est éclatée.
+- **Fiches d'information** (F7, `godot/scripts/info_sheets.gd` et `info_panel.gd`) : 13 fiches en français résumant l'article de wooddragon48, avec les 33 images de l'article, une légende et la source.
+  - Les images, contenu tiers, ne sont pas versionnées : `tools/copy_info_images.sh` les copie de la page sauvegardée vers `godot/info/images/`.
+- Options de démo : `--exploded`, `--info FICHE`, `--mute`.
+
+Tests : `test_interaction.gd` passe à 52 vérifications, toutes réussies. Elles couvrent les matériaux, les sons, F8, la vue éclatée (survol, surbrillance, clic vers la fiche, frappe suspendue puis rétablie), F7, et le retour en place. Les 30 tests de chiffrement passent toujours. Environ 35 images par seconde, vue normale ou éclatée.
+
+Pas encore fait : la vue éclatée d'un sous-ensemble en ses pièces. Seuls le clavier, le tableau des lampes et le tableau de connexions ont leurs pièces séparées dans le modèle ; pour les autres, il faudrait étendre `--explode` à la construction.
 
 ## 7. Export — ⬜
 

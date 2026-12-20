@@ -1,6 +1,7 @@
 # Scène principale du simulateur.
 # Touches : F1 = réglages, F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
-#           F4 = remettre les rotors sur AAA et effacer le ruban, F5 = couvercle.
+#           F4 = remettre les rotors sur AAA et effacer le ruban, F5 = couvercle,
+#           F6 = vue éclatée, F7 = fiches d'information, F8 = son.
 # Les lettres A–Z sont réservées à la frappe (voir machine_controller.gd).
 #
 # Options de ligne de commande (après « -- »), pour les captures et démos :
@@ -11,6 +12,9 @@
 #   --settings "clé=valeur;…"     réglages, ex. "rotors=II IV V;rings=BUL;positions=BLA;plugboard=AV BS"
 #   --lid-closed                  couvercle fermé
 #   --show-settings               ouvre le panneau de réglages
+#   --exploded                    vue éclatée
+#   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
+#   --mute                        sans son
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
 #   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
 #   --quit-when-done              quitte après la frappe (utile avec --write-movie)
@@ -19,12 +23,16 @@ extends Node3D
 @onready var machine: Node3D = $Machine
 @onready var camera: Camera3D = $OrbitCamera
 @onready var controller: Node = $MachineController
+@onready var exploded: Node = $Exploded
+@onready var sfx: Node = $Sfx
 @onready var hud: CanvasLayer = $Hud
 
 var _box_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
+	EnigmaMaterials.apply(machine)
+	exploded.info_panel = hud.info
 	# Le coffret en bois (« Box Assembly ») se masque pour mieux voir la machine.
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
@@ -38,9 +46,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F1:
 			hud.settings.toggle(not hud.settings.visible)
 		KEY_F5:
-			controller.set_lid_closed(not controller.is_lid_closed())
+			if not exploded.exploded:
+				controller.set_lid_closed(not controller.is_lid_closed())
+		KEY_F6:
+			exploded.toggle()
+		KEY_F7:
+			hud.info.visible = not hud.info.visible
+		KEY_F8:
+			sfx.enabled = not sfx.enabled
 		KEY_F2:
-			_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
+			if not exploded.exploded:
+				_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
 		KEY_F4:
 			controller.reset()
 			hud.clear_tape()
@@ -74,6 +90,15 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		controller.set_lid_closed(true, false)
 	if "--show-settings" in args:
 		hud.settings.toggle(true)
+	if "--mute" in args:
+		sfx.enabled = false
+	if "--exploded" in args:
+		await get_tree().process_frame   # la vue éclatée se prépare après les pivots
+		exploded.set_exploded(true, false)
+	var info := _arg(args, "--info")
+	if info != "":
+		hud.info.show_sheet(info)
+		hud.info.visible = true
 	var target := _arg(args, "--target")
 	if target != "":
 		var t := target.split_floats(",")
