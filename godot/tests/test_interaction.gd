@@ -127,6 +127,24 @@ func _run() -> void:
 	await _key_code(KEY_F5)
 	check("couvercle rouvert", ctrl.is_lid_closed(), false)
 
+	print("Volet des rotors (F9)")
+	check("volet séparé du couvercle", ctrl._cover_pivot != null and ctrl._cover_pivot.get_child_count() == 4, true)
+	await _seconds(0.9)   # le couvercle finit de se rouvrir
+	var cover_part: Node3D = ctrl._cover_pivot.get_child(0)
+	var cover_before := cover_part.global_position
+	await _key_code(KEY_F9)
+	check("volet fermé", ctrl.is_rotor_cover_closed(), true)
+	await _seconds(0.7)
+	check("volet tourné de 32°", is_equal_approx(ctrl._cover_pivot.rotation.x, deg_to_rad(32.0)), true)
+	await _key_code(KEY_F5)
+	await _seconds(0.9)
+	check("le volet suit le couvercle", cover_part.global_position.distance_to(cover_before) > 0.02, true)
+	await _key_code(KEY_F5)
+	await _key_code(KEY_F9)
+	await _seconds(0.7)
+	check("volet rouvert", ctrl.is_rotor_cover_closed() == false and is_zero_approx(ctrl._cover_pivot.rotation.x), true)
+	check("volet revenu en place", cover_part.global_position.is_equal_approx(cover_before), true)
+
 	print("Finitions (étape 6)")
 	var keyshaft: MeshInstance3D = ctrl._keys["A"]
 	check("matériaux de finition appliqués", keyshaft.get_surface_override_material(0) != null, true)

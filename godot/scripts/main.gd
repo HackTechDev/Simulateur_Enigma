@@ -1,7 +1,7 @@
 # Scène principale du simulateur.
 # Touches : F1 = réglages, F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
 #           F4 = remettre les rotors sur AAA et effacer le ruban, F5 = couvercle,
-#           F6 = vue éclatée, F7 = fiches d'information, F8 = son.
+#           F6 = vue éclatée, F7 = fiches d'information, F8 = son, F9 = volet des rotors.
 # Les lettres A–Z sont réservées à la frappe (voir machine_controller.gd).
 #
 # Options de ligne de commande (après « -- »), pour les captures et démos :
@@ -11,6 +11,7 @@
 #   --target x,y,z                point visé par la caméra (m)
 #   --settings "clé=valeur;…"     réglages, ex. "rotors=II IV V;rings=BUL;positions=BLA;plugboard=AV BS"
 #   --lid-closed                  couvercle fermé
+#   --cover-closed                volet des rotors fermé
 #   --show-settings               ouvre le panneau de réglages
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
@@ -93,6 +94,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.info.visible = not hud.info.visible
 		KEY_F8:
 			sfx.enabled = not sfx.enabled
+		KEY_F9:
+			if not exploded.exploded:
+				controller.set_rotor_cover_closed(not controller.is_rotor_cover_closed())
 		KEY_F2:
 			if not exploded.exploded:
 				_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
@@ -137,6 +141,8 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 			push_error(err)
 	if "--lid-closed" in args:
 		controller.set_lid_closed(true, false)
+	if "--cover-closed" in args:
+		controller.set_rotor_cover_closed(true, false)
 	if "--show-settings" in args:
 		hud.settings.toggle(true)
 	if "--mute" in args:

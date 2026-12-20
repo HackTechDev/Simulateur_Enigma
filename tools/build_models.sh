@@ -9,4 +9,4 @@ mkdir -p ../godot/models
 .venv/bin/python fcstd2glb.py "../FreeCad Files/Assembly/Enigma Assembly.FCStd" ../godot/models/enigma_full.glb \
   --deflection 0.25 --angle 0.8 \
   --explode "Keyboard Key Stop-Guide Assembly" "Lamp Board Assembly/Lamp Board Socket Plate Assembly" \
-            "Patch Panel Assembly" "$@"
+            "Patch Panel Assembly" "Lid Assembly/Lid Rotor Cover Assembly_002" "$@"

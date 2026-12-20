@@ -68,6 +68,7 @@ godot --path godot
 | F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche |
 | F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
+| F9 | Fermer ou ouvrir le volet des rotors (sur le couvercle, au-dessus des molettes) |
 | Croix de la fenêtre | Demande confirmation avant de quitter |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
@@ -83,7 +84,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (57 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (63 tests, affichage requis)
 ```
 
 ## Export

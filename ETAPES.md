@@ -136,4 +136,6 @@ Ajouts faits après la fin du plan, à la demande :
 - **Site de présentation** dans `website/` : une page en français avec une Enigma I jouable directement dans la page (`website/enigma.js`, testée sur le message Barbarossa), les captures, une galerie de rendus Blender, le principe du chiffrement, la chaîne technique et les crédits. `website/build.sh` y copie les images et la version navigateur (`website/jouer/`).
 - **Confirmation de fermeture** : la croix de la fenêtre demande « Quitter le simulateur Enigma ? » avant de quitter.
 
-Tests : 57 vérifications d'interaction et 30 de chiffrement, toutes réussies.
+- **Volet des rotors** (F9) : le volet du couvercle qui recouvre les molettes, avec ses trois fenêtres, est séparé du couvercle à la conversion. Il pivote sur sa propre charnière, côté arrière, et suit le couvercle quand F5 le ferme. Le modèle CAO l'enregistre relevé ; fermé, son bord avant vient sous les deux loquets à ressort. Option de démo : `--cover-closed`.
+
+Tests : 63 vérifications d'interaction et 30 de chiffrement, toutes réussies.

@@ -26,7 +26,7 @@ func _ready() -> void:
 		+ "Clic sur deux douilles du tableau : câble · Clic sur une fiche : la retirer\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
-		+ "F6 : vue éclatée · F7 : fiches d'information · F8 : son")
+		+ "F6 : vue éclatée · F7 : fiches d'information · F8 : son · F9 : volet des rotors")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)

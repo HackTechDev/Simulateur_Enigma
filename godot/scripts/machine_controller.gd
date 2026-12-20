@@ -42,6 +42,12 @@ const LID_HINGE := Vector3(0.0, 0.1049, -0.1423)
 const LID_OPEN_ANGLE := 0.0                 # le modèle est enregistré ouvert (45°)
 const LID_CLOSED_ANGLE := deg_to_rad(45.0)  # rotation qui le referme
 const LID_TIME := 0.6
+## Volet des rotors (« Lid Rotor Cover », sur le couvercle) : sa charnière est parallèle à celle
+## du couvercle, côté arrière (repère glTF, couvercle ouvert, m). Le modèle CAO l'enregistre
+## relevé ; une rotation de 32° le rabat sur la coque, son bord avant sous les deux loquets.
+const COVER_HINGE := Vector3(0.0, 0.1317, -0.1409)
+const COVER_CLOSED_ANGLE := deg_to_rad(32.0)
+const COVER_TIME := 0.45
 ## Hauteur de la surface du couvercle fermé au-dessus des lampes (mesurée sur le modèle).
 const LID_WINDOW_Y := 0.1212
 ## Couleur d'une ampoule allumée.
@@ -64,6 +70,8 @@ var _key_tweens := {}
 var _rotor_tweens: Array = [null, null, null]
 var _lid_pivot: Node3D
 var _lid_closed := false
+var _cover_pivot: Node3D
+var _cover_closed := false
 var _window_glow: MeshInstance3D   # halo sur la fenêtre à lettre quand le couvercle est fermé
 
 
@@ -72,6 +80,7 @@ func _ready() -> void:
 	_setup_lamps()
 	_setup_rotors()
 	_setup_lid()
+	_setup_rotor_cover()
 	reset()
 
 
@@ -200,6 +209,27 @@ func _setup_lid() -> void:
 	lid.reparent(_lid_pivot)
 
 
+## Le volet des rotors pivote sur le couvercle, autour de sa propre charnière : ses pièces
+## (le volet et les trois cadres des fenêtres) passent sous un pivot enfant du couvercle,
+## qu'elles suivent donc quand il se ferme.
+func _setup_rotor_cover() -> void:
+	var lid := machine_root.find_child("Lid Assembly", true, false) as Node3D
+	if lid == null:
+		return
+	var parts: Array[Node] = []
+	for n in lid.find_children("Lid Rotor Cover*", "Node3D", true, false):
+		if n.name == "Lid Rotor Cover" or String(n.name).begins_with("Lid Rotor Cover Lens Frame"):
+			parts.append(n)
+	if parts.is_empty():
+		return   # modèle construit sans le volet séparé (voir tools/build_models.sh)
+	_cover_pivot = Node3D.new()
+	_cover_pivot.name = "Rotor Cover Pivot"
+	lid.add_child(_cover_pivot)
+	_cover_pivot.global_position = COVER_HINGE   # appelé couvercle ouvert : repère du modèle
+	for n in parts:
+		n.reparent(_cover_pivot)
+
+
 # --- Actions -----------------------------------------------------------------
 
 ## Remet les rotors sur AAA (réglages conservés) et éteint tout.
@@ -274,6 +304,27 @@ func set_lid_closed(closed: bool, animate := true) -> void:
 			_sound("key_up")
 	else:
 		_lid_pivot.rotation.x = angle
+
+
+func is_rotor_cover_closed() -> bool:
+	return _cover_closed
+
+
+## Ouvre ou ferme le volet des rotors.
+func set_rotor_cover_closed(closed: bool, animate := true) -> void:
+	if _cover_pivot == null:
+		return
+	_cover_closed = closed
+	var angle := COVER_CLOSED_ANGLE if closed else 0.0
+	if animate:
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_cover_pivot, "rotation:x", angle, COVER_TIME)
+		if closed:
+			tw.tween_callback(_sound.bind("lid"))
+		else:
+			_sound("key_up")
+	else:
+		_cover_pivot.rotation.x = angle
 
 
 func _show_positions(positions: String) -> void:
