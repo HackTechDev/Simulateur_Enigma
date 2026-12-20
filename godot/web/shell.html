@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<!-- Page d'accueil de la version web (préréglage « Web », html/custom_html_shell).
+     Reprend le fonctionnement de la page par défaut de Godot 4.7 (chargement, erreurs) avec
+     les couleurs du site (website/style.css), les crédits et les liens vers les sources. -->
+<html lang="fr">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>$GODOT_PROJECT_NAME</title>
+		<style>
+:root {
+	--fond: #121417;
+	--carte: #1f2329;
+	--bord: #2d323a;
+	--texte: #e6e3dc;
+	--texte-doux: #a7a59f;
+	--laiton: #d4a84b;
+	--laiton-clair: #f2c14e;
+	--lampe: #ffd86b;
+	color-scheme: dark;
+}
+
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: var(--texte);
+	background-color: var(--fond);
+	overflow: hidden;
+	touch-action: none;
+	font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	visibility: hidden;
+	background: radial-gradient(ellipse at 50% 35%, #23272e 0%, var(--fond) 70%);
+	z-index: 1;
+}
+
+.accueil {
+	width: min(560px, calc(100% - 48px));
+	text-align: center;
+}
+
+.lampes {
+	display: flex;
+	justify-content: center;
+	gap: 10px;
+	margin-bottom: 22px;
+}
+
+.lampes span {
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	display: grid;
+	place-items: center;
+	font-weight: 700;
+	color: #3a3a3a;
+	background: #d9d6cc;
+	box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+	animation: lampe 3.2s infinite;
+}
+
+.lampes span:nth-child(2) { animation-delay: 0.4s; }
+.lampes span:nth-child(3) { animation-delay: 0.8s; }
+.lampes span:nth-child(4) { animation-delay: 1.2s; }
+.lampes span:nth-child(5) { animation-delay: 1.6s; }
+.lampes span:nth-child(6) { animation-delay: 2.0s; }
+
+@keyframes lampe {
+	0%, 12% { background: var(--lampe); color: #5a3d00; box-shadow: 0 0 18px 4px rgba(255, 216, 107, 0.55); }
+	30%, 100% { background: #d9d6cc; color: #3a3a3a; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.lampes span { animation: none; }
+}
+
+h1 {
+	margin: 0;
+	font-size: 2rem;
+	letter-spacing: -0.01em;
+	line-height: 1.2;
+}
+
+.sous-titre {
+	margin: 0.4rem 0 1.6rem;
+	color: var(--texte-doux);
+}
+
+#status-progress {
+	width: 100%;
+	height: 10px;
+	appearance: none;
+	border: 1px solid var(--bord);
+	border-radius: 6px;
+	background: var(--carte);
+	overflow: hidden;
+}
+
+#status-progress::-webkit-progress-bar { background: var(--carte); }
+#status-progress::-webkit-progress-value { background: linear-gradient(90deg, var(--laiton), var(--laiton-clair)); }
+#status-progress::-moz-progress-bar { background: linear-gradient(90deg, var(--laiton), var(--laiton-clair)); }
+
+#status-text {
+	margin: 0.5rem 0 1.6rem;
+	min-height: 1.5em;
+	color: var(--texte-doux);
+	font-size: 0.92rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.conseils {
+	margin: 0 0 1.6rem;
+	padding: 0.9rem 1.1rem;
+	text-align: left;
+	background: var(--carte);
+	border: 1px solid var(--bord);
+	border-radius: 10px;
+	font-size: 0.92rem;
+	color: var(--texte-doux);
+}
+
+.conseils strong { color: var(--texte); }
+
+kbd {
+	font: 0.85em ui-monospace, "DejaVu Sans Mono", Menlo, monospace;
+	padding: 0.05em 0.4em;
+	border: 1px solid var(--bord);
+	border-bottom-width: 2px;
+	border-radius: 4px;
+	color: var(--texte);
+}
+
+.credits {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--texte-doux);
+}
+
+.credits a {
+	color: var(--laiton-clair);
+	text-underline-offset: 3px;
+}
+
+#status-notice {
+	display: none;
+	margin-bottom: 1.6rem;
+	padding: 1rem;
+	text-align: center;
+	color: #f3d7d1;
+	background: #3d2328;
+	border: 1px solid #9b3943;
+	border-radius: 10px;
+}
+		</style>
+		$GODOT_HEAD_INCLUDE
+	</head>
+	<body>
+		<canvas id="canvas">
+			Votre navigateur ne gère pas l'élément canvas.
+		</canvas>
+
+		<noscript>
+			Le simulateur a besoin de JavaScript.
+		</noscript>
+
+		<div id="status">
+			<div class="accueil">
+				<div class="lampes" aria-hidden="true"><span>E</span><span>N</span><span>I</span><span>G</span><span>M</span><span>A</span></div>
+				<h1>Simulateur Enigma 3D</h1>
+				<p class="sous-titre">D'après la réplique imprimable en 3D de wooddragon48</p>
+				<div id="status-notice"></div>
+				<progress id="status-progress"></progress>
+				<p id="status-text">Chargement…</p>
+				<div class="conseils">
+					<strong>Tapez au clavier</strong> : chaque lettre fait avancer les rotors et allume sa lampe chiffrée.
+					<kbd>F1</kbd> réglages, <kbd>F3</kbd> recentrer la vue, <kbd>F6</kbd> vue éclatée, <kbd>F7</kbd> fiches.
+					Les réglages peuvent aussi être donnés dans l'adresse, par exemple
+					<kbd>#rotors=II-IV-V&amp;rings=BUL&amp;plugs=AV-BS</kbd>.
+				</div>
+				<p class="credits">
+					Conception : wooddragon48,
+					<a href="https://hackaday.io/project/184288-simplified-enigma-replica" target="_blank" rel="noopener">article Hackaday.io</a>
+					et <a href="https://grabcad.com/library/3d-printable-enigma-machine-1" target="_blank" rel="noopener">fichiers GrabCAD</a>.
+					Simulateur : <a href="https://github.com/HackTechDev/Simulateur_Enigma" target="_blank" rel="noopener">code source</a>, fait avec Godot.
+				</p>
+			</div>
+		</div>
+
+		<script src="$GODOT_URL"></script>
+		<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusText = document.getElementById('status-text');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusText.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('Une erreur inconnue est survenue.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	function megaOctets(n) {
+		return (n / 1048576).toLocaleString('fr-FR', { maximumFractionDigits: 0 });
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// L'installation du service worker peut suffire à régler le problème.
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// getRegistration() peut rester bloqué.
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			const missingMsg = 'Votre navigateur ne peut pas lancer le simulateur. Il lui manque :\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+					statusText.textContent = current < total
+						? `Chargement : ${megaOctets(current)} sur ${megaOctets(total)} Mo`
+						: 'Préparation de la machine…';
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+					statusText.textContent = 'Chargement…';
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
