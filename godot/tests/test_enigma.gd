@@ -24,6 +24,7 @@ func _init() -> void:
 	test_historical_messages()
 	test_uhr()
 	test_key_sheet()
+	test_settings_code()
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -342,3 +343,30 @@ func test_key_sheet() -> void:
 	check("autre graine, autre carnet", KeySheet.format_line(KeySheet.generate(1942)[0]) != KeySheet.format_line(sheet[0]), true)
 	var st := KeySheet.settings_for(sheet[0])
 	check("réglages du jour : 3 lettres de bagues", st.rings.length(), 3)
+
+
+func test_settings_code() -> void:
+	print("Réglages dans l'adresse")
+	var st := SettingsCode.parse("#rotors=II-IV-V&rings=bul&positions=BLA&reflector=b-mince&plugs=AV+BS%20CE&greek=beta")
+	check("adresse : rotors", st.rotors, PackedStringArray(["II", "IV", "V"]))
+	check("adresse : bagues en majuscules", st.rings, "BUL")
+	check("adresse : réflecteur mince", st.reflector, "B mince")
+	check("adresse : fiches (-, + et %20)", st.plugboard, "AV BS CE")
+	check("adresse : 4e rotor", st.greek, "Beta")
+	check("--settings : séparateur ;", SettingsCode.parse("rotors=I II III;plugboard=AB CD").plugboard, "AB CD")
+	# Aller-retour : une machine réglée, encodée, relue, donne le même chiffrement.
+	var a := make(["IV", "II", "V"], "D", "CQL", "XRP", "AV BS CE DL FU HZ IN KM OW RX")
+	a.set_uhr(true, 27)
+	var code := SettingsCode.encode(a)
+	var b := EnigmaMachine.new()
+	var p := SettingsCode.parse(code)
+	b.set_rotors(p.rotors)
+	b.set_rings(p.rings)
+	b.set_positions(p.positions)
+	b.set_ukw_d_wiring(p.ukw_d)
+	b.set_reflector(p.reflector)
+	b.set_plugboard(p.plugboard)
+	b.set_uhr(p.uhr == "oui", int(p.uhr_position))
+	check("aller-retour : même chiffrement", b.encode("ENIGMAREGLAGEPARTAGE"), a.encode("ENIGMAREGLAGEPARTAGE"))
+	check("pas de 4e rotor ni d'Uhr par défaut", SettingsCode.encode(EnigmaMachine.new()), "rotors=I-II-III&rings=AAA&positions=AAA&reflector=B")
+

@@ -68,7 +68,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
 | Molette (ailleurs) | Zoom |
-| F1 | Panneau de réglages en trois onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr. Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic |
+| F1 | Panneau de réglages en trois onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr ; « Copier le lien » donne une adresse qui rouvre la même configuration (version web : `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`). Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic |
 | F2 | Afficher ou masquer le coffret en bois |
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
@@ -94,7 +94,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ## Tests
 
 ```bash
-godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (70 tests)
+godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (78 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (108 tests, affichage requis)
 ```
 

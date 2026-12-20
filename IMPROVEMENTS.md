@@ -39,7 +39,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 20. **Taille du téléchargement** (moyen) : 87 Mo avant la reconstruction du modèle pour les pistes 8 à 13, qui l'a découpé en plus de nœuds ; à remesurer. On peut compresser les maillages à l'import, retirer les pièces jamais visibles et précompresser le site (Brotli, gzip), ce qui ramènerait sans doute le tout autour de 30 à 40 Mo.
 21. **Écrans tactiles** (moyen) : touches et rotors au doigt, pincement pour zoomer, et boutons à l'écran pour remplacer F1 à F11 et Échap, absentes des tablettes. Le double-clic (sortir un rotor, le réflecteur) et les glisser-déposer (câbles, rotors) devront avoir un équivalent tactile.
-22. **Réglages dans l'adresse** (petit) : par exemple `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`, pour partager une configuration par lien. Cela remplacerait les options de ligne de commande, qui n'existent pas sur le web.
+22. ~~**Réglages dans l'adresse**~~ : fait. `scripts/settings_code.gd` lit et écrit une ligne comme `#rotors=II-IV-V&rings=BUL&positions=BLA&reflector=B&plugs=AV-BS` (aussi `greek`, `ukw`, `uhr`…). La version web l'applique au lancement et quand l'adresse change, et réécrit l'adresse à chaque changement de réglages ; le bouton « Copier le lien » du panneau F1 copie l'adresse (ou, hors navigateur, l'option `--settings` équivalente). `--settings` accepte la même syntaxe. Vérifié par les tests et sur ordinateur ; la lecture de l'adresse n'a pas pu être essayée dans un navigateur ici.
 23. **Page d'accueil** (petit) : un écran de chargement aux couleurs du projet, avec les crédits et les liens vers l'article et GrabCAD. Le site de `website/` peut en fournir le style.
 
 ## Ergonomie

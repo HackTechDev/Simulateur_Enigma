@@ -59,6 +59,50 @@ func _ready() -> void:
 		_box_nodes.append(n)
 	_build_quit_dialog()
 	_apply_cmdline(OS.get_cmdline_user_args())
+	if OS.has_feature("web"):
+		_apply_url_settings()
+
+
+# --- Réglages dans l'adresse (version web) --------------------------------------
+# Le # de l'adresse porte les réglages (voir settings_code.gd), lus au lancement et quand
+# on change l'adresse à la main ; il est réécrit à chaque changement de réglages, pour
+# qu'on puisse copier le lien depuis la barre d'adresse.
+var _url_callback: JavaScriptObject
+var _writing_hash := false
+
+
+func _apply_url_settings() -> void:
+	_read_hash()
+	_url_callback = JavaScriptBridge.create_callback(func(_args): _read_hash())
+	JavaScriptBridge.get_interface("window").addEventListener("hashchange", _url_callback)
+	controller.settings_changed.connect(_write_hash)
+
+
+func _read_hash() -> void:
+	if _writing_hash:
+		return
+	var h: String = str(JavaScriptBridge.eval("window.location.hash", true))
+	if h.trim_prefix("#").strip_edges() == "":
+		return
+	var err: String = controller.apply_settings(SettingsCode.parse(h))
+	if err != "":
+		controller.show_hint("Adresse : " + err, 6.0)
+
+
+func _write_hash() -> void:
+	_writing_hash = true
+	JavaScriptBridge.eval("history.replaceState(null, '', '#%s')" % SettingsCode.encode(controller.enigma), true)
+	_writing_hash = false
+
+
+## Lien vers la configuration courante : adresse de la page sur le web, sinon option
+## --settings équivalente.
+func settings_link() -> String:
+	var code := SettingsCode.encode(controller.enigma)
+	if OS.has_feature("web"):
+		var page: String = str(JavaScriptBridge.eval("window.location.href.split('#')[0]", true))
+		return page + "#" + code
+	return '--settings "%s"' % code.replace("&", ";")
 
 
 # --- Fermeture de la fenêtre --------------------------------------------------
@@ -186,13 +230,7 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 				n.visible = false
 	var settings := _arg(args, "--settings")
 	if settings != "":
-		var st := {}
-		for kv in settings.split(";", false):
-			var parts := kv.split("=")
-			st[parts[0].strip_edges()] = parts[1].strip_edges()
-		if st.has("rotors"):
-			st.rotors = st.rotors.split(" ", false)
-		var err: String = controller.apply_settings(st)
+		var err: String = controller.apply_settings(SettingsCode.parse(settings))
 		if err != "":
 			push_error(err)
 	if "--box-closed" in args:

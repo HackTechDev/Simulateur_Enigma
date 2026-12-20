@@ -135,11 +135,24 @@ func _build_machine_tab(tabs: TabContainer) -> void:
 	_error = _status(box)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_END
+	var link := Button.new()
+	link.text = "Copier le lien"
+	link.tooltip_text = "Copie l'adresse de cette configuration (version web)\nou l'option --settings équivalente."
+	link.pressed.connect(_copy_link)
+	buttons.add_child(link)
 	var apply := Button.new()
 	apply.text = "Appliquer"
 	apply.pressed.connect(_apply)
 	buttons.add_child(apply)
 	box.add_child(buttons)
+
+
+func _copy_link() -> void:
+	var main := get_tree().current_scene
+	var text: String = main.settings_link() if main and main.has_method("settings_link") \
+			else SettingsCode.encode(controller.enigma)
+	DisplayServer.clipboard_set(text)
+	_report(_error, "", "Lien copié : " + text)
 
 
 func _apply() -> void:
