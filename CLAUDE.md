@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-This is not a software project. It holds the CAD sources for a 3D-printable "Simplified Enigma Replica" (by wooddragon48, first released on GrabCAD and Hackaday.io). There is no build, lint or test step. The design goal is a replica that looks right but is built from cheap, simple parts: 3D printing, limited CNC work, PCBs, and off-the-shelf hardware such as pogo pins, E10 LED bulbs, banana jacks, micro switches and nesting brass tubes.
+This folder holds the CAD sources for a 3D-printable "Simplified Enigma Replica" (by wooddragon48, first released on GrabCAD and Hackaday.io), plus a 3D Enigma simulator built on them with Godot: `godot/` for the game, `tools/` for the conversion pipeline. The plan and status of each step are in `ETAPES.md`. The design goal is a replica that looks right but is built from cheap, simple parts: 3D printing, limited CNC work, PCBs, and off-the-shelf hardware such as pogo pins, E10 LED bulbs, banana jacks, micro switches and nesting brass tubes.
 
 - `FreeCad Files/`: the native FreeCAD source. This is the real design data.
 - `STEPs/`: neutral STEP exports of the main assemblies, for other CAD tools.
@@ -35,6 +35,7 @@ The 3D Enigma simulator in `godot/` is built step by step. The user validates ea
 - `tools/step2glb.py` converts STEP files. It works but is very slow on the large STEPs (over 10 minutes for the lamp board), so prefer `fcstd2glb.py`.
 - The Godot project is in `godot/`. Run it with `/home/util01/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64 --path godot`. To capture a screenshot from the command line: `... --path godot -- [--hide-box] [--view yaw,pitch,dist] --screenshot out.png`. After rebuilding the `.glb`, reimport it with `--headless --path godot --import`.
 - Performance is set for the machine's GPU, an Intel HD 630 (about 40 FPS). The project uses the **Mobile** renderer, which was twice as fast as Forward+ here, with 2048 shadows, FXAA, no MSAA, single-sided materials, and 0.25 mm tessellation. Measure FPS with `--print-fps` before you add heavy effects.
+- The cipher logic is in `godot/scripts/enigma/enigma_machine.gd` (`class_name EnigmaMachine`; it has no 3D dependency). Run its tests with `Godot --headless --path godot --script res://tests/test_enigma.gd`, which exits with 0 when they all pass. A newly added `class_name` is only recognised after `--headless --path godot --import`.
 - `tools/preview/` is a small Godot project that renders a `.glb` to a PNG: `Godot --path tools/preview -- in.glb out.png`.
 
 ## Assembly architecture

@@ -8,7 +8,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 |---|-------|------|
 | 1 | Conversion CAO → glTF | ✅ validée |
 | 2 | Projet Godot et machine statique | ✅ validée |
-| 3 | Logique de chiffrement | ⬜ |
+| 3 | Logique de chiffrement | ✅ validée |
 | 4 | Interaction : touches, rotors, lampes | ⬜ |
 | 5 | Réglages dans la 3D | ⬜ |
 | 6 | Finitions | ⬜ |
@@ -35,16 +35,28 @@ Convertir les fichiers FreeCAD en un modèle 3D lisible par Godot, sans installe
 - Mode capture en ligne de commande : `-- --screenshot fichier.png [--hide-box] [--view yaw,pitch,distance]`.
 - Performances adaptées à l'Intel HD 630 : environ 40 images par seconde, au lieu de 6 au départ. Réglages retenus : moteur de rendu Mobile, ombres 2048, FXAA, matériaux simple face, maillage à 0,25 mm (1,5 million de triangles).
 
-## 3. Logique de chiffrement — ⬜
+## 3. Logique de chiffrement — ✅ validée
 
-En GDScript, indépendante de la 3D :
+`godot/scripts/enigma/enigma_machine.gd` (classe `EnigmaMachine`) contient la logique en GDScript, indépendante de la 3D :
 
 - rotors I à V avec leur câblage historique, bagues (Ringstellung) et positions de départ ;
-- avancement des rotors, y compris le double pas du rotor du milieu ;
-- tableau de connexions ;
-- réflecteur UKW-D programmable, comme celui du modèle CAO, avec UKW-B en option.
+- avancement des rotors, avec le double pas du rotor du milieu ;
+- tableau de connexions (jusqu'à 13 paires) ;
+- réflecteurs B et C, et réflecteur D programmable : 12 paires au choix plus la paire fixe J–Y (notation de Bletchley).
+- Les saisies invalides (lettre en double, paire avec J ou Y pour le réflecteur D…) sont refusées avec un message en français, sans modifier le réglage en cours.
+- Signaux `letter_encoded` et `positions_changed`, prévus pour piloter la 3D à l'étape 4.
 
-Validation : des tests automatiques sur des messages de référence connus.
+Tests : `godot/tests/test_enigma.gd`, 30 vérifications, toutes réussies :
+
+- vecteur classique AAAAA → BDZGO ;
+- double pas ADU → ADV, AEW, BFX ;
+- déchiffrement complet du message Barbarossa de 1941 ;
+- réciprocité et absence d'auto-chiffrement, sur des réglages aléatoires, avec les réflecteurs B, C et D ;
+- validation des saisies et signaux.
+
+Contrôle : casser volontairement le double pas ou les bagues fait bien échouer les tests correspondants.
+
+Limite : aucun message de référence publié avec le réflecteur D n'a été trouvé. Ce réflecteur est vérifié par ses propriétés (réciprocité, paire fixe J–Y, pas d'auto-chiffrement), pas par un message historique.
 
 ## 4. Interaction : touches, rotors, lampes — ⬜
 
