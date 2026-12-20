@@ -9,7 +9,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Ergonomie
 
-24. **Réglages et ruban conservés** (petit) : les enregistrer dans `user://` pour les retrouver au lancement suivant.
 25. **Saisie et copie de texte** (petit) : coller un texte pour le chiffrer d'un coup, copier le ruban chiffré, et exporter les deux en `.txt`.
 26. **Interface en anglais** (moyen) : traduire l'interface et les fiches avec le système de traduction de Godot, en anglais d'abord.
 27. **Accessibilité** (petit) : taille du texte réglable, contraste du ruban, et sons désactivables séparément (touches, rotors).

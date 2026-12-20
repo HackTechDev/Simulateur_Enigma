@@ -1,6 +1,8 @@
 # Affichage à l'écran : aide, réglages de la machine, ruban du texte tapé et chiffré.
 extends CanvasLayer
 
+signal tape_changed()
+
 @export var controller: Node
 
 const SettingsPanel := preload("res://scripts/settings_panel.gd")
@@ -115,6 +117,17 @@ func _ready() -> void:
 func clear_tape() -> void:
 	_input_text = ""
 	_output_text = ""
+	_refresh_tape()
+	tape_changed.emit()
+
+
+func get_tape() -> Array:
+	return [_input_text, _output_text]
+
+
+func set_tape(input: String, output: String) -> void:
+	_input_text = input
+	_output_text = output
 	_refresh_tape()
 
 

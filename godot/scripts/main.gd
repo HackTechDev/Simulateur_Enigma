@@ -21,6 +21,7 @@
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
+#   --fresh                       ignore la session enregistrée (réglages et ruban)
 #   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
 #   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
@@ -58,6 +59,7 @@ func _ready() -> void:
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
 	_build_quit_dialog()
+	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
 	if OS.has_feature("web"):
 		_apply_url_settings()
@@ -116,9 +118,70 @@ func _build_quit_dialog() -> void:
 	quit_dialog.ok_button_text = "Quitter"
 	quit_dialog.cancel_button_text = "Annuler"
 	quit_dialog.dialog_hide_on_ok = true
-	quit_dialog.confirmed.connect(func(): get_tree().quit())
+	quit_dialog.confirmed.connect(func():
+		_save_session()
+		get_tree().quit())
 	quit_dialog.visibility_changed.connect(_on_quit_dialog_visibility)
 	add_child(quit_dialog)
+
+
+# --- Session conservée (voir session_store.gd) -----------------------------------
+# Restaurée au lancement interactif, sauf avec --fresh ; jamais en mode script, capture ou
+# démonstration, ni avec --settings, pour que ces lancements soient reproductibles et
+# n'écrasent pas la session de l'utilisateur.
+var _persist := false
+var _session_dirty := false
+var _session_timer := 0.0
+
+
+func _restore_session(args: PackedStringArray) -> void:
+	_persist = not ("--script" in OS.get_cmdline_args() or "--fresh" in args
+		or _arg(args, "--screenshot") != "" or _arg(args, "--type") != ""
+		or "--quit-when-done" in args or _arg(args, "--settings") != "")
+	if not _persist:
+		return
+	_load_session()
+	var mark := func(_a = null, _b = null): _session_dirty = true
+	controller.settings_changed.connect(mark)
+	controller.positions_changed.connect(mark)
+	controller.key_pressed.connect(mark)
+	controller.power_changed.connect(mark)
+	hud.tape_changed.connect(mark)
+
+
+func _load_session() -> void:
+	var data := SessionStore.load_from(SessionStore.path)
+	if data.has("settings"):
+		var err: String = controller.apply_settings(SettingsCode.parse(data.settings))
+		if err != "":
+			push_warning("Session : " + err)
+	hud.set_tape(data.get("tape_in", ""), data.get("tape_out", ""))
+	if data.has("power"):
+		controller.set_power_position(clampi(int(data.power), 0, controller.POWER_POSITIONS.size() - 1), false)
+	if data.has("sound"):
+		sfx.enabled = bool(data.sound)
+
+
+func _process(delta: float) -> void:
+	if _session_dirty:
+		_session_timer += delta
+		if _session_timer > 1.0:
+			_save_session()
+
+
+func _save_session() -> void:
+	_session_dirty = false
+	_session_timer = 0.0
+	if not _persist:
+		return
+	var tape: Array = hud.get_tape()
+	SessionStore.save_to(SessionStore.path, {
+		"settings": SettingsCode.encode(controller.enigma),
+		"tape_in": tape[0],
+		"tape_out": tape[1],
+		"power": controller.power_position,
+		"sound": sfx.enabled,
+	})
 
 
 func _notification(what: int) -> void:
@@ -168,6 +231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			hud.info.visible = not hud.info.visible
 		KEY_F8:
 			sfx.enabled = not sfx.enabled
+			_session_dirty = true
 		KEY_F9:
 			if not exploded.exploded:
 				controller.set_rotor_cover_closed(not controller.is_rotor_cover_closed())

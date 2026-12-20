@@ -222,6 +222,7 @@ func _run() -> void:
 	await _key("h", false)
 	check("frappe rétablie", ctrl.enigma.get_positions() != pos_ex, true)
 	await _hands_on()
+	await _session()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -333,7 +334,7 @@ func _hands_on() -> void:
 	cam.pitch_deg = -10
 	cam.distance = 0.45
 	cam._apply()
-	await _frames(4)
+	await _seconds(0.6)   # laisse finir les animations de l'étape précédente
 	var sa := cam.unproject_position(pb._sockets["A"] + Vector3(0, 0, 0.009))
 	var sl := cam.unproject_position(pb._sockets["L"] + Vector3(0, 0, 0.009))
 	await _click(sa, true)
@@ -502,3 +503,30 @@ func _ukw_socket(rw: Node, letter: String) -> void:
 	var p := cam.unproject_position(rw._carrier.global_transform * rw._sockets[letter])
 	await _click(p, true)
 	await _click(p, false)
+
+
+## Session conservée : enregistrée dans un fichier de test, puis relue après un changement.
+func _session() -> void:
+	print("Session conservée")
+	var ctrl: Node = main.controller
+	SessionStore.path = "user://test_session.cfg"
+	ctrl.apply_settings({"rotors": PackedStringArray(["III", "I", "V"]), "rings": "DEF", "positions": "QRS", "plugboard": "AZ BY"})
+	main.hud.set_tape("BONJOUR", "XYZABCD")
+	ctrl.set_power_position(1, false)
+	main._persist = true
+	main._save_session()
+	var saved := SessionStore.load_from(SessionStore.path)
+	check("session : réglages enregistrés", saved.get("settings", ""), "rotors=III-I-V&rings=DEF&positions=QRS&reflector=B&plugs=AZ-BY")
+	check("session : ruban enregistré", [saved.get("tape_in"), saved.get("tape_out")], ["BONJOUR", "XYZABCD"])
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA", "plugboard": ""})
+	main.hud.clear_tape()
+	ctrl.set_power_position(0, false)
+	main._load_session()
+	check("session relue : rotors et fiches", [" ".join(ctrl.enigma.rotor_names), ctrl.enigma.get_plugboard()], ["III I V", "AZ BY"])
+	check("session relue : bagues et fenêtres", [ctrl.enigma.get_rings(), ctrl.enigma.get_positions()], ["DEF", "QRS"])
+	check("session relue : ruban", main.hud.get_tape(), ["BONJOUR", "XYZABCD"])
+	check("session relue : manette", ctrl.power_position, 1)
+	main._persist = false
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionStore.path))
+	SessionStore.path = "user://session.cfg"
+
