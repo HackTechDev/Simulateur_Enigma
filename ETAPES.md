@@ -12,7 +12,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 | 4 | Interaction : touches, rotors, lampes | ✅ validée |
 | 5 | Réglages dans la 3D | ✅ validée |
 | 6 | Finitions | ✅ validée |
-| 7 | Export | ⬜ |
+| 7 | Export Linux et web | 🟡 à valider |
 
 ---
 
@@ -111,6 +111,19 @@ Tests : `test_interaction.gd` passe à 52 vérifications, toutes réussies. Elle
 
 Pas encore fait : la vue éclatée d'un sous-ensemble en ses pièces. Seuls le clavier, le tableau des lampes et le tableau de connexions ont leurs pièces séparées dans le modèle ; pour les autres, il faudrait étendre `--explode` à la construction.
 
-## 7. Export — ⬜
+## 7. Export Linux et web — 🟡 à valider
 
-Un exécutable Linux autonome.
+Deux scripts, qui s'appuient sur `godot/export_presets.cfg` et sur les modèles d'export de Godot 4.7.2 (déjà installés ici). Les résultats vont dans `build/`, ignoré par git.
+
+- **`tools/export_linux.sh`** produit un exécutable unique, données intégrées : `build/linux/SimulateurEnigma.x86_64` (119 Mo). Il produit aussi l'archive `build/SimulateurEnigma-linux.tar.gz` (75 Mo). Avec `--run`, il lance l'exécutable à la fin.
+- **`tools/export_web.sh`** produit `build/web/` (87 Mo : 40 Mo de moteur, 50 Mo de données). Avec `--serve [port]`, il sert la page sur `http://localhost:8060/`.
+  - Variante sans threads : n'importe quel serveur statique convient, sans en-têtes particuliers. La page ne s'ouvre pas en `file://`.
+  - Le navigateur utilise le moteur de rendu Compatibility (WebGL 2). Pour ce moteur, `main.gd` ajuste les ombres, qui produisaient des moirés sur la table, et baisse un peu l'éclairage.
+- **`--sans-images`** (pour les deux scripts) exporte sans les 33 images de l'article Hackaday, à utiliser avant toute publication, car ce sont des contenus tiers. Les fiches restent lisibles et indiquent alors que les images sont absentes.
+- Les flèches des fiches (◀ ▶) sont remplacées par < > : la police embarquée, seule disponible dans le navigateur, ne contient pas ces symboles.
+
+Vérifications :
+- L'exécutable Linux exporté tourne, avec le modèle, les fiches, les câbles et la frappe.
+- La page web a été testée dans Firefox, piloté par Marionette. Elle se charge en 5 s en local, et la frappe d'ENIGMA donne FQGAH W, comme sur ordinateur. F5 ne recharge pas la page ; F1, F6 et F7 arrivent bien au simulateur.
+- Les 52 tests d'interaction et les 30 tests de chiffrement passent.
+- Le moteur Compatibility tourne à environ 40 images par seconde sur l'Intel HD 630.

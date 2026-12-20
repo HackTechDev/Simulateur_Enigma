@@ -72,6 +72,22 @@ godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrem
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (52 tests, affichage requis)
 ```
 
+## Export
+
+Les modèles d'export de Godot 4.7.2 doivent être installés : Éditeur → Gérer les modèles d'export. Les scripts trouvent Godot via la variable `GODOT`, sinon via `godot` dans le `PATH`.
+
+```bash
+tools/export_linux.sh            # build/linux/SimulateurEnigma.x86_64 (un seul fichier) + build/SimulateurEnigma-linux.tar.gz
+tools/export_linux.sh --run      # … puis le lance
+tools/export_web.sh              # build/web/ : à déposer sur n'importe quel serveur statique
+tools/export_web.sh --serve      # … puis le sert sur http://localhost:8060/
+tools/export_web.sh --sans-images   # sans les images de l'article Hackaday (à faire avant de publier)
+```
+
+La version web utilise WebGL 2 et ne s'ouvre pas en `file://`. Elle n'a pas besoin des en-têtes COOP/COEP, car elle est exportée sans threads. Les options de ligne de commande (`--type`, `--screenshot`…) n'existent que dans la version Linux.
+
+Les 33 images de l'article Hackaday sont un contenu tiers. Elles sont incluses par défaut pour un usage personnel ; utilisez `--sans-images` avant de diffuser un export.
+
 ## Organisation
 
 ```
@@ -80,13 +96,15 @@ tools/
   fcstd2glb.py    Conversion .FCStd → .glb (formes, couleurs, --explode)
   build_models.sh Génère le modèle utilisé par le simulateur
   copy_info_images.sh Copie les images de la page Hackaday pour les fiches
+  export_linux.sh Export Linux (exécutable unique et archive)
+  export_web.sh   Export web (WebGL 2), avec un serveur local en option
   step2glb.py     Conversion STEP → .glb (fonctionne, mais très lente)
   preview/        Mini-projet Godot qui rend un .glb en image
 ETAPES.md         Plan du projet et avancement
 CLAUDE.md         Notes techniques pour Claude Code
 ```
 
-Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés et les images copiées dans `godot/info/images/`.
+Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images copiées dans `godot/info/images/` et les exports dans `build/`.
 
 ## Performances
 

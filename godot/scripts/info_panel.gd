@@ -55,11 +55,11 @@ func _ready() -> void:
 
 	var nav := HBoxContainer.new()
 	var prev := Button.new()
-	prev.text = "◀"
+	prev.text = " < "
 	prev.focus_mode = Control.FOCUS_NONE
 	prev.pressed.connect(func(): _show_image(_index - 1))
 	var next := Button.new()
-	next.text = "▶"
+	next.text = " > "
 	next.focus_mode = Control.FOCUS_NONE
 	next.pressed.connect(func(): _show_image(_index + 1))
 	_caption = Label.new()

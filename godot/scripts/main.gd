@@ -32,6 +32,8 @@ var _box_nodes: Array[Node3D] = []
 
 func _ready() -> void:
 	EnigmaMaterials.apply(machine)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
+		_tune_for_compatibility()
 	exploded.info_panel = hud.info
 	# Le coffret en bois (« Box Assembly ») se masque pour mieux voir la machine.
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
@@ -60,6 +62,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F4:
 			controller.reset()
 			hud.clear_tape()
+
+
+## Moteur Compatibility (navigateur, WebGL 2) : ombres plus tolérantes contre l'acné
+## de la table, et éclairage un peu baissé (ce moteur rend plus clair que Mobile).
+func _tune_for_compatibility() -> void:
+	var sun := $Sun as DirectionalLight3D
+	sun.shadow_bias = 0.06
+	sun.shadow_normal_bias = 1.5
+	sun.light_energy *= 0.8
+	($WorldEnvironment as WorldEnvironment).environment.ambient_light_energy *= 0.7
 
 
 func _set_box_visible(v: bool) -> void:

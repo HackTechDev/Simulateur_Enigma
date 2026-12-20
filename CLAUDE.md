@@ -53,6 +53,7 @@ The 3D Enigma simulator in `godot/` is built step by step. The user validates ea
 - `scripts/info_sheets.gd` (`class_name InfoSheets`) holds 13 French sheets that paraphrase the Hackaday article, with image captions. `info_panel.gd` displays them (F7). The images are third-party content and stay out of git.
 - `scripts/hud.gd` draws the on-screen display.
 - `tests/test_interaction.gd` pushes real input events into the scene. It needs a display, so do not run it with `--headless`. Wait on animations with `_seconds()`, not with a frame count: the frame rate varies.
+- Export: `tools/export_linux.sh [--run] [--sans-images]` and `tools/export_web.sh [--serve [port]] [--sans-images]` write to `build/`, which git ignores. They use the presets in `godot/export_presets.cfg` and the shared `tools/export_common.sh` (`GODOT` env var overrides the Godot path). The web build is the no-threads variant, so it needs no COOP/COEP headers, and it uses the Compatibility renderer; `main.gd` `_tune_for_compatibility()` adjusts the shadow bias and lighting for it. Preview that renderer locally with `--rendering-method gl_compatibility --rendering-driver opengl3`. The web font has no symbols such as ◀ ▶, so keep UI strings to Latin text and common punctuation. `--sans-images` moves `godot/info/images/` aside during the export, then restores it, to keep the third-party Hackaday images out of a build meant for publishing.
 - `tools/preview/` is a small Godot project that renders a `.glb` to a PNG: `Godot --path tools/preview -- in.glb out.png`.
 
 ## Assembly architecture
