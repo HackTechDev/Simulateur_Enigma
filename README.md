@@ -6,6 +6,17 @@ Le modèle représente une Enigma à 3 rotors, équipée du réflecteur programm
 
 L'avancement est détaillé dans [ETAPES.md](ETAPES.md).
 
+## Aperçu
+
+![La machine dans son coffret en bois, câbles branchés](docs/captures/coffret.jpg)
+
+| | |
+|---|---|
+| ![Couvercle fermé : la lampe de la lettre chiffrée s'allume derrière sa fenêtre](docs/captures/lampe.jpg) | ![Tableau de connexions : dix câbles branchés en cliquant sur les douilles](docs/captures/tableau-connexions.jpg) |
+| Couvercle fermé (F5) : la lampe de la lettre chiffrée s'allume derrière sa fenêtre. | Tableau de connexions : un câble se branche en cliquant sur deux douilles. |
+| ![Panneau de réglages et déchiffrement du message Barbarossa de 1941](docs/captures/reglages.jpg) | ![Vue éclatée des sous-ensembles](docs/captures/vue-eclatee.jpg) |
+| Réglages (F1) : avec ceux de l'opération Barbarossa (1941), EDPUD NRGYS se déchiffre en AUFKL X ABTE… | Vue éclatée (F6) : un clic sur un sous-ensemble ouvre sa fiche d'information. |
+
 ## Prérequis
 
 - Linux, Python 3.14.
@@ -102,6 +113,7 @@ tools/
   preview/        Mini-projet Godot qui rend un .glb en image
 ETAPES.md         Plan du projet et avancement
 CLAUDE.md         Notes techniques pour Claude Code
+docs/captures/    Captures d'écran du README
 ```
 
 Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images copiées dans `godot/info/images/` et les exports dans `build/`.
