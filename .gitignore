@@ -2,6 +2,8 @@
 /3d-printable-enigma-machine-1.snapshot.4.zip
 /FreeCad Files/
 /STEPs/
+/iso 3.png
+/iso 7 - Copy.png
 
 # Environnement Python (recréer : python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt)
 tools/.venv/
