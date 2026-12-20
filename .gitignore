@@ -5,6 +5,10 @@
 /iso 3.png
 /iso 7 - Copy.png
 
+# Page Hackaday sauvegardée (contenu tiers) : conservée en local, non suivie
+/Simplified Enigma Replica _ Details _ Hackaday.io.html
+/Simplified Enigma Replica _ Details _ Hackaday.io_files/
+
 # Environnement Python (recréer : python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt)
 tools/.venv/
 __pycache__/

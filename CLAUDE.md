@@ -13,7 +13,7 @@ This is not a software project. It holds the CAD sources for a 3D-printable "Sim
 
 ## Git
 
-The repository is local, on branch `main`, with no remote. `.gitignore` deliberately excludes the CAD sources (`FreeCad Files/`, `STEPs/`, the zip) because they are too heavy for git. It also excludes everything that can be regenerated: `tools/.venv/` (recreate it with `python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt`), Godot's `.godot/` cache, and `godot/models/*.glb` (rebuild with `tools/build_models.sh`). A fresh clone needs the CAD sources copied back in before the models can be rebuilt.
+The repository is local, on branch `main`, with no remote. `.gitignore` deliberately excludes the CAD sources (`FreeCad Files/`, `STEPs/`, the zip, the `iso*.png` renders) because they are too heavy for git. It also excludes the saved Hackaday page and its `_files/` folder: that is third-party content kept locally only. It also excludes everything that can be regenerated: `tools/.venv/` (recreate it with `python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt`), Godot's `.godot/` cache, and `godot/models/*.glb` (rebuild with `tools/build_models.sh`). A fresh clone needs the CAD sources copied back in before the models can be rebuilt.
 
 ## Tooling constraints
 
