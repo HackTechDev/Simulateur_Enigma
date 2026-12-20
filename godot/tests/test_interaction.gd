@@ -454,8 +454,14 @@ func _hands_on() -> void:
 	var cable_lamp: MeshInstance3D = ctrl._test_lamps["cable"]
 	await _click(cam.unproject_position(cable_lamp.global_transform * cable_lamp.get_aabb().get_center()), true)
 	await _click(_mouse, false)
-	await _seconds(0.25)
-	check("test des câbles : lampe d'essai allumée", ctrl._lamp_levels.get(cable_lamp, 0.0) > 0.5, true)
+	# Le test alterne 0,45 s allumé et 0,15 s éteint : on guette l'allumage, la cadence
+	# d'images variant d'une machine à l'autre.
+	var seen := false
+	var t0 := Time.get_ticks_msec()
+	while not seen and Time.get_ticks_msec() - t0 < 1000:
+		await process_frame
+		seen = ctrl._lamp_levels.get(cable_lamp, 0.0) > 0.5
+	check("test des câbles : lampe d'essai allumée", seen, true)
 	await _seconds(1.4)
 	check("test des câbles terminé", ctrl._cable_test_running, false)
 

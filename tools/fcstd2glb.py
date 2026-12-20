@@ -98,8 +98,26 @@ def to_gltf(points):
     return np.stack([points[:, 0], points[:, 2], -points[:, 1]], axis=1) * 0.001
 
 
+def box_uv(pos, nrm, lo, hi):
+    """Coordonnées de texture d'une face, en mètres, par projection sur un plan du repère.
+
+    La face est projetée perpendiculairement à l'axe dominant de sa normale moyenne. Le
+    second axe de texture (V) suit le plus long des deux axes restants de la pièce entière,
+    pour que le fil du bois (texture veinée en V) suive la longueur de chaque planche.
+    L'origine dépend de la position de la pièce : deux planches n'ont pas le même motif."""
+    n = np.abs(nrm.sum(axis=0))
+    a = int(np.argmax(n))
+    rest = [k for k in range(3) if k != a]
+    size = hi - lo
+    u_ax, v_ax = (rest[0], rest[1]) if size[rest[1]] >= size[rest[0]] else (rest[1], rest[0])
+    seed = (lo * 7.31 + hi * 3.17).sum()
+    off = np.array([np.sin(seed * 12.9898) * 43.7, np.cos(seed * 78.233) * 17.3]) % 1.0
+    return np.stack([(pos[:, u_ax] - lo[u_ax]) * 0.001 + off[0],
+                     (pos[:, v_ax] - lo[v_ax]) * 0.001 + off[1]], axis=1)
+
+
 def mesh_object(shape, face_colors, deflection, angle):
-    """Maille la forme et regroupe les triangles par couleur : {couleur: (pos, nrm, idx)}."""
+    """Maille la forme et regroupe les triangles par couleur : {couleur: (pos, nrm, uv, idx)}."""
     BRepMesh_IncrementalMesh(shape, deflection, False, angle, True)
     faces = IndexedMap()
     TopExp.MapShapes_s(shape, TopAbs_FACE, faces)
@@ -134,7 +152,12 @@ def mesh_object(shape, face_colors, deflection, angle):
         g[1].append(nrm)
         g[2].append(idx + g[3])
         g[3] += nn
-    return {c: (to_gltf(np.concatenate(g[0])), to_gltf(np.concatenate(g[1])) * 1000.0, np.concatenate(g[2]))
+    if not groups:
+        return {}
+    allpos = np.concatenate([p for g in groups.values() for p in g[0]])
+    lo, hi = allpos.min(axis=0), allpos.max(axis=0)
+    return {c: (to_gltf(np.concatenate(g[0])), to_gltf(np.concatenate(g[1])) * 1000.0,
+                np.concatenate([box_uv(p, n, lo, hi) for p, n in zip(g[0], g[1])]), np.concatenate(g[2]))
             for c, g in groups.items()}
 
 
@@ -201,9 +224,10 @@ class GlbWriter:
 
     def add_node(self, name, groups, parent=None):
         prims = []
-        for color, (pos, nrm, idx) in groups.items():
+        for color, (pos, nrm, uv, idx) in groups.items():
             prims.append({"attributes": {"POSITION": self._accessor(pos.astype(np.float32), 5126, "VEC3", 34962, True),
-                                         "NORMAL": self._accessor(nrm.astype(np.float32), 5126, "VEC3", 34962)},
+                                         "NORMAL": self._accessor(nrm.astype(np.float32), 5126, "VEC3", 34962),
+                                         "TEXCOORD_0": self._accessor(uv.astype(np.float32), 5126, "VEC2", 34962)},
                           "indices": self._accessor(idx.astype(np.uint32).reshape(-1), 5125, "SCALAR", 34963),
                           "material": self.material(color)})
         self.j["meshes"].append({"name": name, "primitives": prims})

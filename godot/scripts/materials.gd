@@ -29,15 +29,20 @@ static var _cache := {}
 static func apply(root: Node) -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var in_box := _under(mi, "Box Assembly")
+		# Les modèles convertis portent des coordonnées de texture (fcstd2glb.box_uv, en
+		# mètres) ; sinon, projection triplanaire.
+		var am := mi.mesh as ArrayMesh
+		var uv := am != null and am.get_surface_count() > 0 \
+				and (am.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV) != 0
 		var kind := _by_name(String(mi.name))
 		if kind != "":
-			mi.material_override = _material(kind)
+			mi.material_override = _material(kind, Color.WHITE, uv)
 			continue
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s) as StandardMaterial3D
 			if src == null:
 				continue
-			var mat := _classify(src, in_box)
+			var mat := _classify(src, in_box, uv)
 			if mat:
 				mi.set_surface_override_material(s, mat)
 
@@ -49,17 +54,17 @@ static func _by_name(name: String) -> String:
 	return ""
 
 
-static func _classify(src: StandardMaterial3D, in_box: bool) -> Material:
+static func _classify(src: StandardMaterial3D, in_box: bool, uv := false) -> Material:
 	var hex := src.albedo_color.linear_to_srgb().to_html(false)
 	if src.metallic > 0.5:
 		return _material("brass", src.albedo_color)
 	match hex:
 		"838383", "818181", "646464", "4d4d4d":
-			return _material("black_paint")
+			return _material("black_paint", Color.WHITE, uv)
 		"e7e7e7", "f6f6f6", "a8a8a8", "d3d3d3", "cccccc":
 			return _material("steel")
 		"e7dbc6":
-			return _material("wood") if in_box else null
+			return _material("wood", Color.WHITE, uv) if in_box else null
 		"959595":
 			return _material("aluminium")
 		"00c600":
@@ -69,8 +74,8 @@ static func _classify(src: StandardMaterial3D, in_box: bool) -> Material:
 	return null
 
 
-static func _material(kind: String, tint := Color.WHITE) -> Material:
-	var key := kind if kind != "brass" else kind + tint.to_html()
+static func _material(kind: String, tint := Color.WHITE, uv := false) -> Material:
+	var key := (kind if kind != "brass" else kind + tint.to_html()) + ("_uv" if uv else "")
 	if _cache.has(key):
 		return _cache[key]
 	var m := StandardMaterial3D.new()
@@ -81,7 +86,7 @@ static func _material(kind: String, tint := Color.WHITE) -> Material:
 			m.normal_enabled = true
 			m.normal_texture = _noise_normal(0.09, 1.2)
 			m.normal_scale = 0.35
-			m.uv1_triplanar = true
+			m.uv1_triplanar = not uv
 			m.uv1_scale = Vector3.ONE * 90.0    # grain fin (le modèle est en mètres)
 		"steel":
 			m.albedo_color = Color(0.62, 0.62, 0.63)
@@ -104,7 +109,7 @@ static func _material(kind: String, tint := Color.WHITE) -> Material:
 		"wood":
 			m.albedo_texture = _wood_texture()
 			m.roughness = 0.55
-			m.uv1_triplanar = true
+			m.uv1_triplanar = not uv
 			m.uv1_scale = Vector3.ONE * 2.0
 	_cache[key] = m
 	return m
