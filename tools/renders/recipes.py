@@ -89,7 +89,6 @@ RECIPES = {
                 part("Parts/Lid/Parts/Lid Shell.FCStd", visible_only=True)],
         "sources": {"0": {"tint": [0.78, 0.62, 0.42]},
                     "1": {"shift": [0, 0, 120], "tint": [0.35, 0.85, 0.35], "xray": True}},
-        "edges": True,
         "view": [25, 30]},
     "24-lid-assembly": {
         "src": [part("Parts/Lid/Assembly/Lid Assembly.FCStd")], "view": [20, 40]},
@@ -122,3 +121,7 @@ RECIPES = {
         "edges": {"hidden": True},
         "aim": [0.0, 1.0, 0.6], "zoom": 4.0, "view": [-135, 22]},
 }
+
+# Arêtes tracées partout, comme dans FreeCAD, sauf si la recette en décide autrement.
+for _r in RECIPES.values():
+    _r.setdefault("edges", True)
