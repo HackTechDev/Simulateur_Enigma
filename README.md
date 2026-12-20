@@ -1,6 +1,6 @@
 # Simulateur Enigma 3D
 
-Simulateur 3D d'une machine Enigma, réalisé avec **Godot 4.7**. Il s'appuie sur les fichiers CAO de la réplique imprimable en 3D « Simplified Enigma Replica », conçue par **wooddragon48** et publiée sur GrabCAD et Hackaday.io.
+Simulateur 3D d'une machine Enigma, réalisé avec **Godot 4.7**. Il est basé sur l'article [« Simplified Enigma Replica »](https://hackaday.io/project/184288-simplified-enigma-replica) publié sur Hackaday.io par **wooddragon48**, concepteur d'une réplique imprimable en 3D. Les modèles 3D proviennent de ses fichiers CAO, publiés sur GrabCAD : [3D Printable Enigma Machine](https://grabcad.com/library/3d-printable-enigma-machine-1).
 
 Le modèle représente une Enigma à 3 rotors, équipée du réflecteur programmable « D ».
 
@@ -10,7 +10,7 @@ L'avancement est détaillé dans [ETAPES.md](ETAPES.md).
 
 - Linux, Python 3.14.
 - Godot 4.7 (exécutable autonome, par exemple `Godot_v4.7.2-stable_linux.x86_64`).
-- Les sources CAO de la réplique, téléchargées depuis GrabCAD et placées à la racine : `FreeCad Files/` et `STEPs/`. Elles ne sont **pas** dans le dépôt git, car elles sont trop lourdes.
+- Les sources CAO de la réplique, téléchargées depuis [GrabCAD](https://grabcad.com/library/3d-printable-enigma-machine-1) et placées à la racine : `FreeCad Files/` et `STEPs/`. Elles ne sont **pas** dans le dépôt git, car elles sont trop lourdes.
 
 FreeCAD n'est pas nécessaire : la conversion passe par OpenCascade (`cadquery-ocp`).
 
@@ -112,5 +112,7 @@ Le projet est réglé pour un GPU intégré (Intel HD 630), avec lequel il tourn
 
 ## Crédits
 
-- Conception mécanique et fichiers CAO de la réplique : **wooddragon48**. Voir le projet « Simplified Enigma Replica » sur Hackaday.io et les fichiers sur GrabCAD.
+- Conception mécanique et fichiers CAO de la réplique : **wooddragon48**.
+  - Article de référence : [Simplified Enigma Replica](https://hackaday.io/project/184288-simplified-enigma-replica) (Hackaday.io). Les fiches d'information du simulateur en résument le contenu.
+  - Modèles 3D : [3D Printable Enigma Machine](https://grabcad.com/library/3d-printable-enigma-machine-1) (GrabCAD).
 - La machine Enigma originale : Arthur Scherbius, Chiffriermaschinen AG (années 1920–1940).
