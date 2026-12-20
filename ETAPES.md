@@ -10,7 +10,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 | 2 | Projet Godot et machine statique | ✅ validée |
 | 3 | Logique de chiffrement | ✅ validée |
 | 4 | Interaction : touches, rotors, lampes | ✅ validée |
-| 5 | Réglages dans la 3D | ⬜ |
+| 5 | Réglages dans la 3D | ✅ validée |
 | 6 | Finitions | ⬜ |
 | 7 | Export | ⬜ |
 
@@ -74,15 +74,24 @@ Limite : aucun message de référence publié avec le réflecteur D n'a été tr
 
 Tests : `godot/tests/test_interaction.gd` simule de vrais événements souris et clavier, 14 vérifications, toutes réussies. Les 30 tests de l'étape 3 passent toujours. Environ 38 images par seconde.
 
-Prévu pour l'étape 5 : la vraie machine se lit couvercle fermé, les lampes apparaissant derrière des lettres. Dans le modèle, ce couvercle est ouvert ; pour l'instant, la lettre allumée s'affiche aussi en grand à l'écran.
+La lecture couvercle fermé, avec les lampes derrière les lettres, a été ajoutée à l'étape 5.
 
-## 5. Réglages dans la 3D — ⬜
+## 5. Réglages dans la 3D — ✅ validée
 
-- Choisir et ordonner les rotors.
-- Régler les bagues avec les molettes.
-- Brancher les câbles du tableau de connexions.
-- Câbler le réflecteur D.
-- Ouvrir et fermer le couvercle.
+- **Panneau de réglages** (F1 ou bouton « Réglages ») : `godot/scripts/settings_panel.gd`.
+  - Il règle les rotors I–V (chacun une seule fois), les bagues 01–26, les positions, le réflecteur B, C ou D, le câblage du réflecteur D et les fiches.
+  - Rien n'est appliqué avant « Appliquer », et une saisie invalide est refusée avec un message en français.
+  - Tant que le panneau est ouvert, les lettres vont dans les champs, pas à la machine.
+- **Molettes** : la molette de la souris sur un rotor le fait tourner d'un cran, sans faire avancer les autres. Ailleurs, la molette zoome toujours.
+- **Tableau de connexions en 3D** : `godot/scripts/plugboard_3d.gd`.
+  - Un clic sur deux douilles les relie par un câble : la fiche vient de la CAO, le cordon pend sous le tableau. Un clic sur une douille câblée retire le câble.
+  - Les douilles suivent la disposition de la vraie machine : QWERTZUIO / ASDFGHJK / PYXCVBNML.
+  - Les câbles restent synchronisés avec le panneau. `tools/build_models.sh` sépare désormais les pièces du « Patch Panel Assembly ».
+- **Couvercle** (F5) : il pivote de 45° autour de sa charnière. Couvercle fermé, la lettre allumée brille derrière sa fenêtre, comme sur la vraie machine.
+- **Correction de l'étape 4** : couvercle fermé, les fenêtres montraient la lettre précédant le réglage. Le calibrage des rotors est décalé d'un cran : les fenêtres affichent maintenant exactement les positions.
+- Options de démo : `--settings "rotors=II IV V;rings=BUL;positions=BLA;reflector=B;plugboard=AV BS"`, `--lid-closed`, `--show-settings`.
+
+Tests : `test_interaction.gd` passe de 14 à 37 vérifications, toutes réussies. Elles couvrent la molette, les câbles, les réglages refusés, le déchiffrement Barbarossa depuis les réglages, F1 et F5. Les 30 tests de chiffrement passent toujours. Avec 10 câbles branchés, l'affichage tourne à environ 29 images par seconde, contre 31 sans câble.
 
 ## 6. Finitions — ⬜
 

@@ -1,4 +1,4 @@
-# Test d'interaction (étape 4) : simule de vrais événements souris et clavier dans la scène.
+# Test d'interaction (étapes 4 et 5) : simule de vrais événements souris et clavier dans la scène.
 # Nécessite un affichage (pas --headless) car on projette des points 3D à l'écran.
 # Lancer : Godot --path godot --script res://tests/test_interaction.gd
 extends SceneTree
@@ -55,6 +55,66 @@ func _run() -> void:
 	await _key_code(KEY_F4)
 	check("fenêtres revenues à AAA", ctrl.enigma.get_positions(), "AAA")
 	check("lettres reçues : H->I puis Q", outputs.size() == 2 and outputs[0] == "HI" and outputs[1][0] == "Q", true)
+
+	print("Molette sur un rotor (étape 5)")
+	var dist_before: float = cam.distance
+	var mid: Vector3 = ctrl._rotor_pivots[1].global_position + Vector3(0, 0.03, 0)
+	await _wheel(cam.unproject_position(mid), MOUSE_BUTTON_WHEEL_UP)
+	check("molette sur le rotor du milieu : AAA -> ABA", ctrl.enigma.get_positions(), "ABA")
+	check("la caméra n'a pas zoomé", cam.distance, dist_before)
+	await _wheel(cam.unproject_position(mid), MOUSE_BUTTON_WHEEL_DOWN)
+	await _wheel(cam.unproject_position(mid), MOUSE_BUTTON_WHEEL_DOWN)
+	check("deux crans en arrière : AZA", ctrl.enigma.get_positions(), "AZA")
+	await _wheel(Vector2(60, 300), MOUSE_BUTTON_WHEEL_UP)
+	check("molette dans le vide : zoom", cam.distance != dist_before, true)
+
+	print("Câbles du tableau de connexions (étape 5)")
+	cam.target = Vector3(0, 0.05, 0.12)
+	cam.yaw_deg = 0
+	cam.pitch_deg = -10
+	cam.distance = 0.45
+	cam._apply()
+	await _frames(4)
+	var pb: Node = main.get_node("Plugboard")
+	await _socket("A")
+	check("1er clic sur A : douille sélectionnée", pb._selected, "A")
+	await _socket("V")
+	check("2e clic sur V : câble AV", ctrl.enigma.get_plugboard(), "AV")
+	check("un câble 3D", pb._cables.size(), 1)
+	await _socket("Q")
+	await _socket("P")
+	check("câble PQ ajouté", ctrl.enigma.get_plugboard(), "AV PQ")
+	await _socket("V")
+	check("clic sur V câblée : câble AV retiré", ctrl.enigma.get_plugboard(), "PQ")
+	check("un câble 3D restant", pb._cables.size(), 1)
+	check("le câble suit les réglages", ctrl.apply_settings({"plugboard": "AB CD EF"}), "")
+	check("trois câbles 3D", pb._cables.size(), 3)
+
+	print("Réglages (étape 5)")
+	check("rotor en double refusé", ctrl.apply_settings({"rotors": PackedStringArray(["I", "I", "III"])}) != "", true)
+	check("fiche en double refusée", ctrl.apply_settings({"plugboard": "AB AC"}) != "", true)
+	check("réglages inchangés après refus", ctrl.enigma.get_plugboard(), "AB CD EF")
+	check("Barbarossa appliqué", ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]),
+		"rings": "BUL", "positions": "BLA", "reflector": "B",
+		"plugboard": "AV BS CG DL FU HZ IN KM OW RX"}), "")
+	check("déchiffrement EDPUD -> AUFKL", ctrl.enigma.encode("EDPUD"), "AUFKL")
+	await _key_code(KEY_F1)
+	var hud: Node = main.get_node("Hud")
+	check("F1 ouvre le panneau", hud.settings.visible, true)
+	var pos_before: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _key("h", false)
+	check("panneau ouvert : les lettres ne tapent pas", ctrl.enigma.get_positions(), pos_before)
+	hud.settings.toggle(false)
+	check("panneau fermé : frappe réactivée", ctrl.typing_enabled, true)
+
+	print("Couvercle (F5)")
+	await _key_code(KEY_F5)
+	check("couvercle fermé", ctrl.is_lid_closed(), true)
+	await _frames(60)
+	check("couvercle tourné de 45°", is_equal_approx(ctrl._lid_pivot.rotation.x, deg_to_rad(45.0)), true)
+	await _key_code(KEY_F5)
+	check("couvercle rouvert", ctrl.is_lid_closed(), false)
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -113,6 +173,25 @@ func _click(pos: Vector2, pressed: bool) -> void:
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	root.push_input(e)
 	await _frames(8)
+
+
+func _wheel(pos: Vector2, button: MouseButton) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = button
+	e.pressed = true
+	e.position = pos
+	e.global_position = pos
+	root.push_input(e)
+	await _frames(4)
+
+
+## Clique (appui + relâchement) sur la face avant d'une douille.
+func _socket(letter: String) -> void:
+	var pb: Node = main.get_node("Plugboard")
+	var c: Vector3 = pb.machine_root.global_transform * pb._sockets[letter]
+	var p := cam.unproject_position(c + Vector3(0, 0, 0.009))
+	await _click(p, true)
+	await _click(p, false)
 
 
 func _drag(delta: Vector2) -> void:

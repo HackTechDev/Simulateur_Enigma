@@ -38,18 +38,24 @@ godot --path godot
 |---|---|
 | Lettres A–Z (clavier) | Taper : la touche s'enfonce, les rotors avancent, la lampe s'allume |
 | Clic gauche sur une touche | Taper avec la souris |
+| Molette sur un rotor | Tourner ce rotor d'un cran |
+| Clic sur deux douilles du tableau de connexions | Brancher un câble entre ces deux lettres |
+| Clic sur une douille câblée | Retirer le câble |
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
-| Molette | Zoom |
+| Molette (ailleurs) | Zoom |
+| F1 | Panneau de réglages : rotors, bagues, positions, réflecteur B/C/D, câblage D, fiches |
 | F2 | Afficher ou masquer le coffret en bois |
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
+| F5 | Fermer ou ouvrir le couvercle (fermé, la lampe s'allume derrière sa lettre) |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
 
 ```bash
 godot --path godot -- --hide-box --view 20,-30,0.6 --screenshot capture.png
-godot --path godot -- --hide-box --hide "Lid Assembly" --type BONJOUR --screenshot lampe.png
+godot --path godot -- --hide-box --lid-closed --type BONJOUR --screenshot lampe.png
+godot --path godot -- --settings "rotors=II IV V;rings=BUL;positions=BLA;plugboard=AV BS CG" --show-settings --screenshot reglages.png
 godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BONJOUR --quit-when-done
 ```
 
@@ -57,7 +63,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (14 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (37 tests, affichage requis)
 ```
 
 ## Organisation

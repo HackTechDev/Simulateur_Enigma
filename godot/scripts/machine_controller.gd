@@ -1,7 +1,8 @@
-# Relie la logique Enigma (EnigmaMachine) au modèle 3D : touches, lampes, rotors.
+# Relie la logique Enigma (EnigmaMachine) au modèle 3D : touches, lampes, rotors, couvercle.
 #
 #  - Clavier physique : A–Z (selon la disposition du clavier, AZERTY compris).
-#  - Souris : clic gauche sur une touche 3D.
+#  - Souris : clic gauche sur une touche 3D ; molette sur un rotor pour changer sa position ;
+#    clic gauche sur une douille du tableau de connexions (délégué à `plugboard`).
 #  Tant que la touche est enfoncée, la lampe de la lettre chiffrée reste allumée,
 #  comme sur la vraie machine. Une seule touche à la fois (blocage mécanique).
 extends Node
@@ -9,9 +10,15 @@ extends Node
 signal key_pressed(input: String, output: String)
 signal key_released()
 signal positions_changed(positions: String)
+## Émis après tout changement de réglage (rotors, bagues, réflecteur, fiches).
+signal settings_changed()
 
 @export var machine_root: Node3D
 @export var camera: Camera3D
+## Gère les douilles et câbles 3D du tableau de connexions (plugboard_3d.gd).
+@export var plugboard: Node
+## Faux pendant la saisie dans le panneau de réglages : les lettres ne tapent pas.
+var typing_enabled := true
 
 ## Course d'une touche (m).
 const KEY_TRAVEL := 0.008
@@ -20,11 +27,19 @@ const KEY_TIME := 0.06
 const ROTOR_AXIS_Y := 0.076
 const ROTOR_AXIS_Z := -0.0695
 const ROTOR_STEP_TIME := 0.09
-## Calibrage du modèle (vue de dessus, couvercle masqué) : lettre visible en haut de chaque
-## rotor quand il est à l'angle 0. Le rotor 3 est monté retourné dans la CAO : il montre N.
-const ROTOR_ZERO_LETTER: Array[int] = [0, 0, 13]   # A, A, N
+## Calibrage du modèle : à l'angle 0, le sommet de chaque rotor porte A, A et N (le rotor 3
+## est monté retourné dans la CAO). Les fenêtres du couvercle sont un cran en avant du sommet :
+## elles montrent la lettre précédente, d'où le décalage de -1 (vérifié couvercle fermé).
+const ROTOR_ZERO_LETTER: Array[int] = [-1, -1, 12]
 ## Sens de rotation pour que la fenêtre passe de A à B (B est vers l'arrière de la machine).
 const ROTOR_DIRECTION := 1.0
+## Couvercle : charnière (repère glTF, m) et angle d'ouverture du modèle CAO.
+const LID_HINGE := Vector3(0.0, 0.1049, -0.1423)
+const LID_OPEN_ANGLE := 0.0                 # le modèle est enregistré ouvert (45°)
+const LID_CLOSED_ANGLE := deg_to_rad(45.0)  # rotation qui le referme
+const LID_TIME := 0.6
+## Hauteur de la surface du couvercle fermé au-dessus des lampes (mesurée sur le modèle).
+const LID_WINDOW_Y := 0.1212
 ## Couleur d'une ampoule allumée.
 const LAMP_COLOR := Color(1.0, 0.86, 0.55)
 
@@ -43,12 +58,16 @@ var _lamp_light: OmniLight3D
 var _lamp_material: StandardMaterial3D
 var _key_tweens := {}
 var _rotor_tweens: Array = [null, null, null]
+var _lid_pivot: Node3D
+var _lid_closed := false
+var _window_glow: MeshInstance3D   # halo sur la fenêtre à lettre quand le couvercle est fermé
 
 
 func _ready() -> void:
 	_setup_keys()
 	_setup_lamps()
 	_setup_rotors()
+	_setup_lid()
 	reset()
 
 
@@ -66,6 +85,7 @@ func _setup_keys() -> void:
 		# Zone cliquable : la boîte englobante de la tige et du capuchon.
 		var aabb: AABB = n.get_aabb()
 		var body := StaticBody3D.new()
+		body.set_meta("kind", "key")
 		body.set_meta("letter", letter)
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -112,6 +132,31 @@ func _setup_lamps() -> void:
 	_lamp_light.visible = false
 	machine_root.add_child(_lamp_light)
 
+	# Halo additif posé sur la fenêtre à lettre du couvercle fermé.
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var glow_mat := StandardMaterial3D.new()
+	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	glow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_mat.albedo_texture = tex
+	glow_mat.albedo_color = LAMP_COLOR * 1.6
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.016, 0.016)
+	_window_glow = MeshInstance3D.new()
+	_window_glow.mesh = quad
+	_window_glow.material_override = glow_mat
+	_window_glow.rotation.x = -PI / 2   # à plat, face vers le haut
+	_window_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_window_glow.visible = false
+	machine_root.add_child(_window_glow)
+
 
 ## Chaque rotor est placé sous un pivot situé sur l'axe, pour pouvoir le faire tourner.
 func _setup_rotors() -> void:
@@ -124,6 +169,31 @@ func _setup_rotors() -> void:
 		pivot.global_position = Vector3(rotor.get_aabb().get_center().x, ROTOR_AXIS_Y, ROTOR_AXIS_Z)
 		rotor.reparent(pivot)
 		_rotor_pivots.append(pivot)
+		# Zone de la molette : un cylindre autour de l'axe (fixe, ne tourne pas avec le rotor).
+		var body := StaticBody3D.new()
+		body.set_meta("kind", "rotor")
+		body.set_meta("index", i)
+		var shape := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.05
+		cyl.height = 0.026
+		shape.shape = cyl
+		shape.rotation.z = PI / 2   # axe du cylindre le long de X
+		body.add_child(shape)
+		rotor.get_parent().add_child(body)
+		body.global_position = pivot.global_position
+
+
+## Le couvercle intérieur (« Lid Assembly ») pivote autour de sa charnière.
+func _setup_lid() -> void:
+	var lid := machine_root.find_child("Lid Assembly", true, false) as Node3D
+	if lid == null:
+		return
+	_lid_pivot = Node3D.new()
+	_lid_pivot.name = "Lid Pivot"
+	lid.get_parent().add_child(_lid_pivot)
+	_lid_pivot.global_position = LID_HINGE
+	lid.reparent(_lid_pivot)
 
 
 # --- Actions -----------------------------------------------------------------
@@ -135,6 +205,75 @@ func reset(positions := "AAA") -> void:
 	for i in 3:
 		_rotor_steps[i] = enigma.get_positions().unicode_at(i) - 65
 		_set_rotor_angle(i, _rotor_steps[i], false)
+	positions_changed.emit(enigma.get_positions())
+
+
+## Applique un ensemble de réglages ; rien n'est modifié si l'un d'eux est invalide.
+## Clés : rotors (PackedStringArray), reflector, rings ("AAA"), positions ("AAA"),
+## ukw_d ("AC BZ …"), plugboard ("AV BS …"). Renvoie un message d'erreur ou "".
+func apply_settings(st: Dictionary) -> String:
+	var rotors: PackedStringArray = st.get("rotors", enigma.rotor_names)
+	if rotors.size() != 3 or rotors[0] == rotors[1] or rotors[0] == rotors[2] or rotors[1] == rotors[2]:
+		return "Chaque rotor ne peut être utilisé qu'une fois."
+	var ukw: String = st.get("ukw_d", enigma.get_ukw_d_wiring())
+	var err := EnigmaMachine.validate_ukw_d_wiring(ukw)
+	if err != "":
+		return "Réflecteur D : " + err
+	var plugs: String = st.get("plugboard", enigma.get_plugboard())
+	err = EnigmaMachine.validate_pairs(plugs, 13)
+	if err != "":
+		return "Tableau de connexions : " + err
+	release_key()
+	enigma.set_rotors(rotors)
+	enigma.set_rings(st.get("rings", enigma.get_rings()))
+	enigma.set_ukw_d_wiring(ukw)
+	enigma.set_reflector(st.get("reflector", enigma.reflector_name))
+	enigma.set_plugboard(plugs)
+	if st.has("positions"):
+		_show_positions(st.positions)
+	settings_changed.emit()
+	return ""
+
+
+## Change le tableau de connexions seul (utilisé par les câbles 3D).
+func set_plugboard(pairs: String) -> String:
+	return apply_settings({"plugboard": pairs})
+
+
+## Tourne un rotor d'un cran à la main (molette), sans faire avancer les autres.
+func turn_rotor(i: int, delta: int) -> void:
+	var pos := enigma.get_positions()
+	var letter := String.chr(65 + posmod(pos.unicode_at(i) - 65 + delta, 26))
+	enigma.set_positions(pos.left(i) + letter + pos.substr(i + 1))
+	_rotor_steps[i] += delta
+	_set_rotor_angle(i, _rotor_steps[i], true)
+	positions_changed.emit(enigma.get_positions())
+
+
+func is_lid_closed() -> bool:
+	return _lid_closed
+
+
+## Ouvre ou ferme le couvercle intérieur.
+func set_lid_closed(closed: bool, animate := true) -> void:
+	if _lid_pivot == null:
+		return
+	_lid_closed = closed
+	var angle := LID_CLOSED_ANGLE if closed else LID_OPEN_ANGLE
+	if animate:
+		create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
+			.tween_property(_lid_pivot, "rotation:x", angle, LID_TIME)
+	else:
+		_lid_pivot.rotation.x = angle
+
+
+func _show_positions(positions: String) -> void:
+	enigma.set_positions(positions)
+	for i in 3:
+		var target := positions.unicode_at(i) - 65
+		var delta := posmod(target - posmod(_rotor_steps[i], 26), 26)
+		_rotor_steps[i] += delta
+		_set_rotor_angle(i, _rotor_steps[i], true)
 	positions_changed.emit(enigma.get_positions())
 
 
@@ -186,7 +325,7 @@ func auto_type(text: String, interval := 0.6, hold := 0.35) -> void:
 # --- Entrées -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and not event.echo:
+	if event is InputEventKey and not event.echo and typing_enabled:
 		if event.pressed:
 			var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""
 			if ch.length() == 1 and _keys.has(ch) and _held_letter == "":
@@ -198,23 +337,38 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			var letter := _key_under_mouse(event.position)
-			if letter != "" and _held_letter == "":
-				press_key(letter)
-				_held_by_mouse = true
-				get_viewport().set_input_as_handled()
+			var hit := _pick(event.position)
+			if hit == null:
+				return
+			match hit.get_meta("kind"):
+				"key":
+					if _held_letter == "":
+						press_key(hit.get_meta("letter"))
+						_held_by_mouse = true
+					get_viewport().set_input_as_handled()
+				"socket":
+					if plugboard:
+						plugboard.socket_clicked(hit.get_meta("letter"))
+					get_viewport().set_input_as_handled()
 		elif _held_by_mouse:
 			release_key()
 			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var hit := _pick(event.position)
+		if hit and hit.get_meta("kind") == "rotor":
+			turn_rotor(hit.get_meta("index"), 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			get_viewport().set_input_as_handled()
 
 
-func _key_under_mouse(screen_pos: Vector2) -> String:
+## Objet 3D cliquable sous la souris (touche, rotor, douille), ou null.
+func _pick(screen_pos: Vector2) -> Object:
 	var from := camera.project_ray_origin(screen_pos)
 	var to := from + camera.project_ray_normal(screen_pos) * 5.0
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
-	if hit and hit.collider.has_meta("letter"):
-		return hit.collider.get_meta("letter")
-	return ""
+	if hit and hit.collider.has_meta("kind"):
+		return hit.collider
+	return null
 
 
 # --- Animation ---------------------------------------------------------------
@@ -248,9 +402,11 @@ func _light_lamp(letter: String) -> void:
 			b.material_override = null
 	_lit_letter = letter
 	_lamp_light.visible = letter != ""
+	_window_glow.visible = letter != "" and _lid_closed
 	if letter == "":
 		return
 	for b in _lamps[letter]:
 		b.material_override = _lamp_material
 	var c: Vector3 = _lamps[letter][0].get_aabb().get_center()
 	_lamp_light.position = c + Vector3(0, 0.015, 0)
+	_window_glow.position = Vector3(c.x, LID_WINDOW_Y, c.z)

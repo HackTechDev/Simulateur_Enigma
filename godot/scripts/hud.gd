@@ -3,6 +3,9 @@ extends CanvasLayer
 
 @export var controller: Node
 
+const SettingsPanel := preload("res://scripts/settings_panel.gd")
+var settings: PanelContainer
+
 const TAPE_LETTERS := 60   # lettres gardées sur le ruban
 const TEXT_COLOR := Color(0.93, 0.89, 0.80)
 const LIT_COLOR := Color(1.0, 0.82, 0.45)
@@ -17,9 +20,10 @@ var _lit: Label
 
 func _ready() -> void:
 	var help := _label(16, Color(TEXT_COLOR, 0.85))
-	help.text = ("Tapez au clavier ou cliquez sur les touches\n"
+	help.text = ("Tapez au clavier ou cliquez sur les touches · Molette sur un rotor : le tourner\n"
+		+ "Clic sur deux douilles du tableau : câble · Clic sur une fiche : la retirer\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
-		+ "F2 : coffret · F3 : recentrer · F4 : remettre les rotors sur AAA et effacer")
+		+ "F1 : réglages · F2 : coffret · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)
@@ -34,7 +38,7 @@ func _ready() -> void:
 	_lit.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_lit.offset_left = -200
 	_lit.offset_right = -24
-	_lit.offset_top = 130
+	_lit.offset_top = 140
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -60,6 +64,26 @@ func _ready() -> void:
 	controller.key_pressed.connect(_on_key_pressed)
 	controller.key_released.connect(func(): _lit.text = "")
 	controller.positions_changed.connect(func(_p): _refresh_settings())
+	controller.settings_changed.connect(_refresh_settings)
+
+	var open := Button.new()
+	open.text = "Réglages (F1)"
+	open.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	open.offset_left = -150
+	open.offset_right = -16
+	open.offset_top = 104
+	open.offset_bottom = 136
+	open.focus_mode = Control.FOCUS_NONE
+	open.pressed.connect(func(): settings.toggle(not settings.visible))
+	add_child(open)
+	settings = SettingsPanel.new()
+	settings.controller = controller
+	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # s'étend vers la gauche
+	settings.offset_right = -16
+	settings.offset_left = -16
+	settings.offset_top = 146
+	add_child(settings)
 	_refresh_settings()
 	_refresh_tape()
 

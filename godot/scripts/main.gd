@@ -1,6 +1,6 @@
 # Scène principale du simulateur.
-# Touches : F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
-#           F4 = remettre les rotors sur AAA et effacer le ruban.
+# Touches : F1 = réglages, F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
+#           F4 = remettre les rotors sur AAA et effacer le ruban, F5 = couvercle.
 # Les lettres A–Z sont réservées à la frappe (voir machine_controller.gd).
 #
 # Options de ligne de commande (après « -- »), pour les captures et démos :
@@ -8,6 +8,9 @@
 #   --hide "Nom1,Nom2"            masque les nœuds dont le nom commence par ces préfixes
 #   --view yaw,pitch,distance     angle de caméra
 #   --target x,y,z                point visé par la caméra (m)
+#   --settings "clé=valeur;…"     réglages, ex. "rotors=II IV V;rings=BUL;positions=BLA;plugboard=AV BS"
+#   --lid-closed                  couvercle fermé
+#   --show-settings               ouvre le panneau de réglages
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
 #   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
 #   --quit-when-done              quitte après la frappe (utile avec --write-movie)
@@ -32,6 +35,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:
+		KEY_F1:
+			hud.settings.toggle(not hud.settings.visible)
+		KEY_F5:
+			controller.set_lid_closed(not controller.is_lid_closed())
 		KEY_F2:
 			_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
 		KEY_F4:
@@ -52,6 +59,21 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		for prefix in hide.split(","):
 			for n in machine.find_children(prefix + "*", "Node3D", true, false):
 				n.visible = false
+	var settings := _arg(args, "--settings")
+	if settings != "":
+		var st := {}
+		for kv in settings.split(";", false):
+			var parts := kv.split("=")
+			st[parts[0].strip_edges()] = parts[1].strip_edges()
+		if st.has("rotors"):
+			st.rotors = st.rotors.split(" ", false)
+		var err: String = controller.apply_settings(st)
+		if err != "":
+			push_error(err)
+	if "--lid-closed" in args:
+		controller.set_lid_closed(true, false)
+	if "--show-settings" in args:
+		hud.settings.toggle(true)
 	var target := _arg(args, "--target")
 	if target != "":
 		var t := target.split_floats(",")
