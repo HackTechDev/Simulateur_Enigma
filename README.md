@@ -68,6 +68,7 @@ godot --path godot
 | F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche |
 | F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
+| Croix de la fenêtre | Demande confirmation avant de quitter |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
 
@@ -82,7 +83,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (52 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (57 tests, affichage requis)
 ```
 
 ## Export
@@ -99,7 +100,18 @@ tools/export_web.sh --sans-images   # sans les images des fiches (export plus l�
 
 La version web utilise WebGL 2 et ne s'ouvre pas en `file://`. Elle n'a pas besoin des en-têtes COOP/COEP, car elle est exportée sans threads. Les options de ligne de commande (`--type`, `--screenshot`…) n'existent que dans la version Linux.
 
-Les images des fiches sont des rendus Blender du modèle CAO, produits par `tools/build_renders.sh` ; l'export les inclut si elles ont été générées.
+Les images des fiches sont des rendus Blender du modèle CAO, produits par `tools/build_renders.sh` ; l'export les inclut si elles ont été générées. Les recettes de rendu (pièces, cadrage, vues éclatées, transparence, arêtes) sont dans `tools/renders/recipes.py`.
+
+## Site web
+
+`website/` contient une page de présentation du projet, en français : une Enigma I jouable directement dans la page, les captures, une galerie de rendus Blender, le principe du chiffrement et les crédits. Elle n'utilise aucune bibliothèque.
+
+```bash
+website/build.sh            # copie les captures, les rendus et la version navigateur (build/web) dans website/
+website/build.sh --serve    # … puis sert le site sur http://localhost:8070/
+```
+
+Le lien « Version 3D dans le navigateur » pointe vers `website/jouer/`, copié depuis `build/web/` : lancer `tools/export_web.sh` avant pour l'avoir.
 
 ## Organisation
 
@@ -111,14 +123,17 @@ tools/
   build_renders.sh Rend avec Blender les images des fiches (recettes dans renders/)
   export_linux.sh Export Linux (exécutable unique et archive)
   export_web.sh   Export web (WebGL 2), avec un serveur local en option
+  renders/        Recettes et script Blender des images des fiches
   step2glb.py     Conversion STEP → .glb (fonctionne, mais très lente)
   preview/        Mini-projet Godot qui rend un .glb en image
+website/          Site de présentation (page, styles, démo Enigma en JavaScript)
 ETAPES.md         Plan du projet et avancement
+IMPROVEMENTS.md   Améliorations possibles, numérotées
 CLAUDE.md         Notes techniques pour Claude Code
 docs/captures/    Captures d'écran du README
 ```
 
-Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images rendues dans `godot/info/images/` et les exports dans `build/`.
+Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images rendues dans `godot/info/images/`, les exports dans `build/`, et ce que `website/build.sh` copie dans `website/`.
 
 ## Performances
 

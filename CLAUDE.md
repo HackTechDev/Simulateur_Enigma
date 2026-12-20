@@ -60,6 +60,7 @@ The 3D Enigma simulator in `godot/` is built step by step. The user validates ea
   - `fcstd2glb.py --visible-only` reads plain part files: it skips hidden objects and the steps of visible PartDesign bodies.
   - `edges` draws the CAD face edges with Freestyle, like FreeCAD. They come from a second render where every part is a holdout, composited over the first: in the same pass, Eevee's blended translucent surfaces hide the lines.
   - A2plus labels can keep a suffix (`Box Lid Assembly_002` in the top assembly), and `--explode` paths must use it.
+- `website/` is a static presentation page in French (`index.html`, `style.css`, no library). `enigma.js` is a JavaScript Enigma I (rotors I–V, reflectors B and C, plugboard, double stepping) for the in-page demo: test it with Node, `require("./website/enigma.js")`, against the Barbarossa strings of `test_enigma.gd`. `website/build.sh [--serve]` copies the README captures, 8 Blender renders (as JPEG) and `build/web` into `website/`. Those copies are git-ignored.
 - `tools/preview/` is a small Godot project that renders a `.glb` to a PNG: `Godot --path tools/preview -- in.glb out.png`.
 
 ## Assembly architecture

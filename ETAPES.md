@@ -104,7 +104,7 @@ Tests : `test_interaction.gd` passe de 14 à 37 vérifications, toutes réussies
 - **Sons** (`godot/scripts/sound_fx.gd`, F8 pour couper) : 7 bruitages synthétisés au démarrage, sans fichier audio. Ils couvrent l'appui et le relâchement des touches, le cran des rotors (plus fort au double pas), la molette, les fiches et le couvercle.
 - **Vue éclatée** (F6, `godot/scripts/exploded_view.gd`) : 18 groupes de sous-ensembles s'écartent les uns des autres, avec les câbles qui suivent le tableau. Au survol, le sous-ensemble s'éclaire et son nom s'affiche ; un clic ouvre sa fiche. La frappe est suspendue tant que la vue est éclatée.
 - **Fiches d'information** (F7, `godot/scripts/info_sheets.gd` et `info_panel.gd`) : 13 fiches en français résumant l'article de wooddragon48, avec les 33 images de l'article, une légende et la source.
-  - Les images, contenu tiers, ne sont pas versionnées : `tools/copy_info_images.sh` les copie de la page sauvegardée vers `godot/info/images/`.
+  - Les images, contenu tiers, ne sont pas versionnées : `tools/copy_info_images.sh` les copie de la page sauvegardée vers `godot/info/images/`. Depuis, elles sont remplacées par des rendus Blender (voir « Après l'étape 7 »).
 - Options de démo : `--exploded`, `--info FICHE`, `--mute`.
 
 Tests : `test_interaction.gd` passe à 52 vérifications, toutes réussies. Elles couvrent les matériaux, les sons, F8, la vue éclatée (survol, surbrillance, clic vers la fiche, frappe suspendue puis rétablie), F7, et le retour en place. Les 30 tests de chiffrement passent toujours. Environ 35 images par seconde, vue normale ou éclatée.
@@ -119,7 +119,7 @@ Deux scripts, qui s'appuient sur `godot/export_presets.cfg` et sur les modèles 
 - **`tools/export_web.sh`** produit `build/web/` (87 Mo : 40 Mo de moteur, 50 Mo de données). Avec `--serve [port]`, il sert la page sur `http://localhost:8060/`.
   - Variante sans threads : n'importe quel serveur statique convient, sans en-têtes particuliers. La page ne s'ouvre pas en `file://`.
   - Le navigateur utilise le moteur de rendu Compatibility (WebGL 2). Pour ce moteur, `main.gd` ajuste les ombres, qui produisaient des moirés sur la table, et baisse un peu l'éclairage.
-- **`--sans-images`** (pour les deux scripts) exporte sans les 33 images de l'article Hackaday, à utiliser avant toute publication, car ce sont des contenus tiers. Les fiches restent lisibles et indiquent alors que les images sont absentes.
+- **`--sans-images`** (pour les deux scripts) exporte sans les 33 images de l'article Hackaday, à utiliser avant toute publication, car ce sont des contenus tiers. Les fiches restent lisibles et indiquent alors que les images sont absentes. Depuis que les images sont des rendus Blender, l'option sert seulement à alléger l'export.
 - Les flèches des fiches (◀ ▶) sont remplacées par < > : la police embarquée, seule disponible dans le navigateur, ne contient pas ces symboles.
 
 Vérifications :
@@ -127,3 +127,13 @@ Vérifications :
 - La page web a été testée dans Firefox, piloté par Marionette. Elle se charge en 5 s en local, et la frappe d'ENIGMA donne FQGAH W, comme sur ordinateur. F5 ne recharge pas la page ; F1, F6 et F7 arrivent bien au simulateur.
 - Les 52 tests d'interaction et les 30 tests de chiffrement passent.
 - Le moteur Compatibility tourne à environ 40 images par seconde sur l'Intel HD 630.
+
+## Après l'étape 7
+
+Ajouts faits après la fin du plan, à la demande :
+
+- **Images des fiches rendues avec Blender** : `tools/build_renders.sh` remplace les 33 images de l'article Hackaday par des rendus Blender 5.2 du modèle FreeCAD, un par vue de l'article (environ 16 minutes pour les 33). Les recettes sont dans `tools/renders/recipes.py` : pièces gardées ou masquées, cadrage, vue éclatée, transparence, couleurs imposées, angle de vue. Les arêtes des faces sont tracées comme dans FreeCAD (Freestyle, en seconde passe). `tools/copy_info_images.sh` est retiré.
+- **Site de présentation** dans `website/` : une page en français avec une Enigma I jouable directement dans la page (`website/enigma.js`, testée sur le message Barbarossa), les captures, une galerie de rendus Blender, le principe du chiffrement, la chaîne technique et les crédits. `website/build.sh` y copie les images et la version navigateur (`website/jouer/`).
+- **Confirmation de fermeture** : la croix de la fenêtre demande « Quitter le simulateur Enigma ? » avant de quitter.
+
+Tests : 57 vérifications d'interaction et 30 de chiffrement, toutes réussies.

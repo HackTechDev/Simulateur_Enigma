@@ -2,9 +2,9 @@
 
 Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont classées par thème ; l'ordre au sein d'un thème va du plus utile au plus accessoire. La numérotation est continue d'un thème à l'autre, pour pouvoir désigner une piste par son numéro. Les estimations (petit, moyen, gros) sont indicatives.
 
-## En cours
+## Réalisé
 
-1. **Rendus Blender des fiches** : remplacer les 33 images de l'article Hackaday par des rendus faits avec Blender depuis les fichiers FreeCAD (`tools/build_renders.sh`). Une fois cela terminé, les exports ne contiendront plus de contenu tiers, et l'option `--sans-images` pourra être simplifiée ou retirée.
+1. ~~**Rendus Blender des fiches**~~ : fait. Les 33 images de l'article Hackaday sont remplacées par des rendus Blender du modèle FreeCAD, avec les arêtes tracées (`tools/build_renders.sh`). Les exports ne contiennent plus de contenu tiers ; `--sans-images` sert seulement à alléger un export.
 
 ## Fidélité historique et chiffrement
 
@@ -38,7 +38,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 20. **Taille du téléchargement** (moyen) : 87 Mo aujourd'hui. On peut compresser les maillages à l'import, retirer les pièces jamais visibles et précompresser le site (Brotli, gzip), ce qui ramènerait sans doute le tout autour de 30 à 40 Mo.
 21. **Écrans tactiles** (moyen) : touches et rotors au doigt, pincement pour zoomer, et boutons à l'écran pour remplacer F1 à F8, absentes des tablettes.
 22. **Réglages dans l'adresse** (petit) : par exemple `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`, pour partager une configuration par lien. Cela remplacerait les options de ligne de commande, qui n'existent pas sur le web.
-23. **Page d'accueil** (petit) : un écran de chargement aux couleurs du projet, avec les crédits et les liens vers l'article et GrabCAD.
+23. **Page d'accueil** (petit) : un écran de chargement aux couleurs du projet, avec les crédits et les liens vers l'article et GrabCAD. Le site de `website/` peut en fournir le style.
 
 ## Ergonomie
 
@@ -55,3 +55,9 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 31. **Mesure de performance automatique** (petit) : un script qui relève les FPS sur quelques vues fixes, pour repérer une régression comme celles de l'étape 2.
 32. **Conversion plus rapide** (moyen) : paralléliser `fcstd2glb.py` par sous-ensemble, et ne régénérer que ce qui a changé.
 33. **Exports Windows et macOS** (petit à moyen) : ajouter des préréglages. Il faudra des modèles d'export et, pour macOS, la signature.
+
+## Site web
+
+34. **Mise en ligne** (petit) : publier `website/` sur GitHub Pages par une action GitHub qui exporte la version navigateur et rend les images. Elles ne sont pas dans le dépôt ; les 87 Mo de la version navigateur dépassent ce qu'il est raisonnable d'y versionner.
+35. **Démo du site plus complète** (petit) : réflecteur D, rotors VI à VIII, et trajet du courant affiché pour la lettre tapée (voir la piste 28).
+36. **Version anglaise du site** (petit) : à faire avec la piste 26.
