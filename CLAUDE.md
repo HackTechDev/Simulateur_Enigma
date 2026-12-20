@@ -13,7 +13,7 @@ This folder holds the CAD sources for a 3D-printable "Simplified Enigma Replica"
 
 ## Git
 
-The repository is local, on branch `main`, with no remote. `.gitignore` deliberately excludes the CAD sources (`FreeCad Files/`, `STEPs/`, the zip, the `iso*.png` renders) because they are too heavy for git. It also excludes the saved Hackaday page and its `_files/` folder: that is third-party content kept locally only. It also excludes everything that can be regenerated: `tools/.venv/` (recreate it with `python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt`), Godot's `.godot/` cache, `godot/models/*.glb` (rebuild with `tools/build_models.sh`), and `godot/info/images/` (the Hackaday images, copied by `tools/copy_info_images.sh` from the saved page). A fresh clone needs the CAD sources copied back in before the models can be rebuilt.
+The repository is on branch `main`. Its remote `origin` is the public GitHub repository https://github.com/HackTechDev/Simulateur_Enigma: push only when the user asks. `.gitignore` deliberately excludes the CAD sources (`FreeCad Files/`, `STEPs/`, the zip, the `iso*.png` renders) because they are too heavy for git. It also excludes the saved Hackaday page and its `_files/` folder: that is third-party content kept locally only. It also excludes everything that can be regenerated: `tools/.venv/` (recreate it with `python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt`), Godot's `.godot/` cache, `godot/models/*.glb` (rebuild with `tools/build_models.sh`), and `godot/info/images/` (the Hackaday images, copied by `tools/copy_info_images.sh` from the saved page). A fresh clone needs the CAD sources copied back in before the models can be rebuilt.
 
 ## Tooling constraints
 
