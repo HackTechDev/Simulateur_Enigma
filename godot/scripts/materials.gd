@@ -69,6 +69,8 @@ static func _classify(src: StandardMaterial3D, in_box: bool, uv := false) -> Mat
 			return _material("aluminium")
 		"00c600":
 			return _material("felt") if in_box else null
+		"0000ff":
+			return _material("enamel") if in_box else null
 		"ffffff", "ebebeb", "eaeaea":
 			return _material("white_fill")
 	return null
@@ -103,6 +105,11 @@ static func _material(kind: String, tint := Color.WHITE, uv := false) -> Materia
 		"felt":
 			m.albedo_color = Color(0.09, 0.16, 0.08)
 			m.roughness = 1.0
+		"enamel":   # insigne du coffret : imprimé et rempli d'émail bleu (article)
+			m.albedo_color = Color(0.05, 0.12, 0.55)
+			m.roughness = 0.12
+			m.clearcoat_enabled = true
+			m.clearcoat = 1.0
 		"white_fill":
 			m.albedo_color = Color(0.86, 0.85, 0.80)
 			m.roughness = 0.75

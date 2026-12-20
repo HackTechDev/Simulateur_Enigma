@@ -45,6 +45,7 @@ func _ready() -> void:
 	var door := box.find_child("Box Front Door Assembly", false, false) as Node3D
 	if lid == null or door == null:
 		return   # modèle construit sans le coffret détaillé (voir tools/build_models.sh)
+	BoxNotice.add(lid as MeshInstance3D)
 	_lid_pivot = _pivot(box, "Box Lid Pivot", LID_HINGE, [lid])
 	_door_pivot = _pivot(box, "Box Door Pivot", DOOR_HINGE, [door])
 	for n in box.get_children():
