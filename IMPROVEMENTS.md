@@ -33,7 +33,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 16. ~~**Couleurs CAO à corriger**~~ : fait. Exceptions par début de nom dans `materials.gd` : molettes des rotors noires, loquet de bague en acier, anneau du câblage des rotors et barrettes derrière le tableau en noir.
 17. ~~**Coordonnées de texture à la conversion**~~ : fait. `fcstd2glb.py` écrit des UV en mètres : chaque face est projetée selon l'axe dominant de sa normale, le fil suivant la plus grande longueur de la pièce, avec un décalage propre à chaque pièce. Le veinage suit chaque planche du coffret ; la peinture givrée les utilise aussi. Les matériaux reviennent au triplanaire sur un maillage sans UV.
 18. ~~**Notice du coffret lisible**~~ : fait. `scripts/box_notice.gd` repère la plaque blanche dans le maillage du couvercle et y pose une feuille « Zur Beachtung! » dessinée au lancement. Le texte est une reconstitution dans l'esprit des notices d'époque, pas une transcription : ni l'article ni la CAO ne donnent celui de la réplique. L'insigne reçoit un émail bleu brillant (imprimé et rempli d'émail bleu, selon l'article).
-19. **Niveaux de détail** (moyen) : alléger les pièces éloignées ou cachées (visserie intérieure, circuits). Cela profiterait surtout à la version web.
+19. ~~**Niveaux de détail**~~ : fait. `scripts/detail_levels.gd` : les pièces de moins de 12 mm ne projettent plus d'ombre, celles de moins de 2 cm disparaissent au-delà de 120 fois leur taille, et les contacts et le basculeur, enfermés sous le clavier, au-delà de 45 cm (sauf en vue éclatée) ; le seuil des LOD d'import passe à 2 pixels. Vue par défaut : 1,29 million de triangles au lieu de 1,96, 675 appels de dessin au lieu de 1 126, sans différence visible ; 36 FPS au lieu de 29 à 34 (Mobile), 41 au lieu de 36 (Compatibility). Le rendu reste limité par le remplissage des pixels (61 FPS à demi-résolution) ; la lumière d'appoint omni en coûte environ 20 %, mais une directionnelle à sa place était plus lente encore. `--full-detail` désactive ces réglages pour comparer.
 
 ## Version web
 
@@ -54,7 +54,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 29. **Tests d'interaction sans écran** (petit) : les lancer sous `xvfb-run`, pour pouvoir les automatiser.
 30. **Intégration continue** (moyen) : tests de chiffrement, tests d'interaction et exports, à chaque commit. Les sources CAO et le modèle n'étant pas dans le dépôt, il faudrait un modèle réduit de test ou un cache des `.glb`.
-31. **Mesure de performance automatique** (petit) : un script qui relève les FPS sur quelques vues fixes, pour repérer une régression comme celles de l'étape 2. Après les pistes 8 à 14, la vue par défaut tourne à 30–34 FPS sur l'Intel HD 630, contre environ 40 notés plus tôt ; la cause (plus de nœuds dans le modèle, éclairage des lampes) reste à mesurer.
+31. **Mesure de performance automatique** (petit) : un script qui relève les FPS sur quelques vues fixes, pour repérer une régression comme celles de l'étape 2. Les mesures de la piste 19 montrent un écart de 10 à 15 % d'un lancement à l'autre : un tel script devrait répéter chaque mesure.
 32. **Conversion plus rapide** (moyen) : paralléliser `fcstd2glb.py` par sous-ensemble, et ne régénérer que ce qui a changé.
 33. **Exports Windows et macOS** (petit à moyen) : ajouter des préréglages. Il faudra des modèles d'export et, pour macOS, la signature.
 

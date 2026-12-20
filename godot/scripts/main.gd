@@ -21,6 +21,7 @@
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
+#   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
 #   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
 #   --quit-when-done              quitte après la frappe (utile avec --write-movie)
@@ -48,6 +49,8 @@ var _typing_before_dialog := true
 
 func _ready() -> void:
 	EnigmaMaterials.apply(machine)
+	if not "--full-detail" in OS.get_cmdline_user_args():
+		DetailLevels.apply(machine)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility":
 		_tune_for_compatibility()
 	exploded.info_panel = hud.info

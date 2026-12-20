@@ -186,6 +186,8 @@ func _run() -> void:
 	await _key_code(KEY_F6)
 	await _seconds(1.6)
 	check("F6 : vue éclatée", ex.exploded, true)
+	var inner: Array = DetailLevels._inner
+	check("vue éclatée : pièces internes visibles de loin", inner.size() > 0 and inner.all(func(mi): return mi.visibility_range_end == 0.0 or mi.visibility_range_end > DetailLevels.INNER_RANGE), true)
 	check("le rotor du milieu s'est élevé", rotor_root.position.y > rest.y + 0.15, true)
 	var pos_ex: String = ctrl.enigma.get_positions()
 	await _key("h", true)
@@ -213,6 +215,7 @@ func _run() -> void:
 	await _key_code(KEY_F6)
 	await _seconds(1.6)
 	check("F6 : retour à la machine", ex.exploded, false)
+	check("retour : pièces internes de nouveau limitées", inner.all(func(mi): return mi.visibility_range_end <= DetailLevels.INNER_RANGE and mi.visibility_range_end > 0.0), true)
 	check("le rotor est revenu en place", rotor_root.position.is_equal_approx(rest), true)
 	check("second niveau refermé", wheel.position.is_equal_approx(ex._part_rest[wheel]), true)
 	await _key("h", true)

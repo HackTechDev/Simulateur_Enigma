@@ -133,6 +133,7 @@ func set_exploded(on: bool, animate := true) -> void:
 	exploded = on
 	controller.release_key()
 	controller.locked = on
+	DetailLevels.reveal_inner(on)
 	if on:
 		controller.set_lid_closed(false, animate)
 		_box_was_visible = _box[0].visible if _box else false
