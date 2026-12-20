@@ -30,7 +30,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 ## Rendu et contenu 3D
 
 15. **Vue éclatée de chaque sous-ensemble en ses pièces** (moyen) : ajouter un second niveau d'éclatement à la vue F6. C'était annoncé à l'étape 6. Le modèle est déjà détaillé pièce par pièce pour le clavier, le tableau des lampes, le tableau de connexions, les rotors, le réflecteur, le couvercle, la manette d'alimentation et le coffret (pistes 8 à 13) ; il reste à détailler l'interrupteur sous le couvercle (« Power Switch Panel Assembly »), la boîte à piles et le bâti, puis à écrire les décalages par pièce.
-16. **Couleurs CAO à corriger** (petit) : certaines pièces gardent la couleur par défaut de FreeCAD (molettes des rotors blanches au lieu de noires, par exemple). Il faut des exceptions par nom dans `materials.gd`, ou des couleurs corrigées à la conversion.
+16. ~~**Couleurs CAO à corriger**~~ : fait. Exceptions par début de nom dans `materials.gd` : molettes des rotors noires, loquet de bague en acier, anneau du câblage des rotors et barrettes derrière le tableau en noir.
 17. **Coordonnées de texture à la conversion** (moyen) : générer des UV dans `fcstd2glb.py` pour remplacer la projection triplanaire (veinage du bois orienté selon chaque planche, décalcomanies, gravures).
 18. **Notice du coffret lisible** (petit) : appliquer une texture de la notice et de l'insigne Enigma sur les pièces correspondantes du couvercle du coffret.
 19. **Niveaux de détail** (moyen) : alléger les pièces éloignées ou cachées (visserie intérieure, circuits). Cela profiterait surtout à la version web.

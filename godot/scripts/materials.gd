@@ -12,9 +12,14 @@
 class_name EnigmaMaterials
 extends RefCounted
 
-## Pièces dont la couleur CAO ne dit pas la finition voulue.
+## Pièces dont la couleur CAO ne dit pas la finition voulue, par début de nom (les copies
+## d'une même pièce portent un suffixe : « _002 »…).
 const BY_NAME := {
 	"Lamp Board Socket Plate": "black_paint",   # plaque noire autour des lampes, comme l'original
+	"Thumb Wheel Number": "black_paint",        # molettes des rotors : noires, pas blanches
+	"Thumb Wheel Latch": "steel",               # loquet de bague et son ressort
+	"Wire Cover": "black_paint",                # anneau du câblage, entre bague et molette
+	"Cable Tie Bar": "black_paint",             # barrettes isolantes derrière le tableau (bleu CAO)
 }
 
 static var _cache := {}
@@ -24,8 +29,9 @@ static var _cache := {}
 static func apply(root: Node) -> void:
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		var in_box := _under(mi, "Box Assembly")
-		if BY_NAME.has(String(mi.name)):
-			mi.material_override = _material(BY_NAME[String(mi.name)])
+		var kind := _by_name(String(mi.name))
+		if kind != "":
+			mi.material_override = _material(kind)
 			continue
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s) as StandardMaterial3D
@@ -34,6 +40,13 @@ static func apply(root: Node) -> void:
 			var mat := _classify(src, in_box)
 			if mat:
 				mi.set_surface_override_material(s, mat)
+
+
+static func _by_name(name: String) -> String:
+	for prefix in BY_NAME:
+		if name.begins_with(prefix):
+			return BY_NAME[prefix]
+	return ""
 
 
 static func _classify(src: StandardMaterial3D, in_box: bool) -> Material:
