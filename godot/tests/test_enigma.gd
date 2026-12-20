@@ -1,4 +1,5 @@
-# Tests de la logique de chiffrement (étape 3), sans 3D.
+# Tests de la logique de chiffrement (étape 3, puis M4, rotors VI–VIII, réflecteurs A et D,
+# Uhr, messages historiques et carnet de clés), sans 3D.
 # Lancer : Godot --headless --path godot --script res://tests/test_enigma.gd
 # Code de sortie 0 si tout passe, 1 sinon.
 extends SceneTree
@@ -17,6 +18,12 @@ func _init() -> void:
 	test_ukw_d()
 	test_plugboard_validation()
 	test_signals()
+	test_rotors_vi_to_viii()
+	test_m4()
+	test_ukw_d_reference_1945()
+	test_historical_messages()
+	test_uhr()
+	test_key_sheet()
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -100,7 +107,8 @@ func test_reciprocity_and_no_self_encryption() -> void:
 		check("réflecteur %s : aucune lettre ne donne elle-même" % reflector, ok_self, true)
 
 
-## Réflecteur D : 12 paires réglables + paire fixe J–Y, et validation des saisies.
+## Réflecteur D : 12 paires réglables (notation allemande) + paire fixe B–O (notation de
+## Bletchley, l'alphabet du courant), et validation des saisies.
 func test_ukw_d() -> void:
 	print("Réflecteur D programmable")
 	var m := EnigmaMachine.new()
@@ -117,8 +125,9 @@ func test_ukw_d() -> void:
 			fixed_point = true
 	check("involution (A->Z implique Z->A)", involution, true)
 	check("aucune lettre reliée à elle-même", fixed_point, false)
-	check("paire fixe J<->Y", ALPHABET[r[ALPHABET.find("J")]] + ALPHABET[r[ALPHABET.find("Y")]], "YJ")
-	check("paire choisie A<->Z", ALPHABET[r[0]], "Z")
+	check("paire fixe B<->O (Bletchley)", ALPHABET[r[ALPHABET.find("B")]] + ALPHABET[r[ALPHABET.find("O")]], "OB")
+	check("paire allemande A-Z = A<->C (Bletchley)", ALPHABET[r[0]], "C")
+	check("conversion allemand -> Bletchley", EnigmaMachine.german_to_bletchley("B") + EnigmaMachine.german_to_bletchley("Z"), "ZC")
 	check("refus : paire avec J", m.set_ukw_d_wiring("AJ BX CW DV EU FT GS HR IQ KP LO MN") != "", true)
 	check("refus : 11 paires", m.set_ukw_d_wiring("AZ BX CW DV EU FT GS HR IQ KP LO") != "", true)
 	check("refus : lettre en double", m.set_ukw_d_wiring("AZ AX CW DV EU FT GS HR IQ KP LO MN") != "", true)
@@ -174,3 +183,162 @@ func _random_pairs(rng: RandomNumberGenerator, n: int) -> String:
 	for i in n:
 		pairs.append(letters[2 * i] + letters[2 * i + 1])
 	return " ".join(pairs)
+
+
+## Rotors VI à VIII : deux encoches (Z et M), donc le rotor voisin avance deux fois par tour.
+func test_rotors_vi_to_viii() -> void:
+	print("Rotors VI, VII et VIII (deux encoches)")
+	var m := make(["I", "II", "VI"], "B", "AAA", "AAL")
+	var seen := PackedStringArray()
+	for i in 3:
+		m.press_key("A")
+		seen.append(m.get_positions())
+	check("encoche M du rotor VI : AAL -> AAM -> ABN", " ".join(seen), "AAM ABN ABO")
+	m.set_positions("AAY")
+	seen.clear()
+	for i in 3:
+		m.press_key("A")
+		seen.append(m.get_positions())
+	check("encoche Z du rotor VI : AAY -> AAZ -> ABA", " ".join(seen), "AAZ ABA ABB")
+	var d := make(["I", "VII", "III"], "B", "AAA", "ALV")
+	seen.clear()
+	for i in 3:
+		d.press_key("A")
+		seen.append(d.get_positions())
+	check("double pas du rotor VII au milieu (encoche M)", " ".join(seen), "AMW BNX BNY")
+	for r in ["VI", "VII", "VIII"]:
+		var x := make(["I", "II", r], "C", "CDE", "XYZ", "AB CD")
+		var c := x.encode("REZIPROZITAET")
+		x.set_positions("XYZ")
+		check("rotor %s réciproque" % r, x.encode(c), "REZIPROZITAET")
+
+
+## M4 : 4e rotor fin (Beta, Gamma) et réflecteurs minces.
+func test_m4() -> void:
+	print("Machine M4 (Kriegsmarine)")
+	var text := "UBOOTMELDUNGVONDERBISKAYA"
+	var m3 := make(["I", "II", "III"], "B", "AAA", "AAA")
+	var m4 := make(["I", "II", "III"], "B mince", "AAA", "AAA")
+	m4.set_greek("Beta")
+	check("Beta en A + B mince = réflecteur B (compatibilité M3)", m4.encode(text), m3.encode(text))
+	var m3c := make(["I", "II", "III"], "C", "AAA", "AAA")
+	var m4c := make(["I", "II", "III"], "C mince", "AAA", "AAA")
+	m4c.set_greek("Gamma")
+	check("Gamma en A + C mince = réflecteur C", m4c.encode(text), m3c.encode(text))
+	var g := make(["I", "II", "III"], "B mince", "AAA", "AAA")
+	g.set_greek("Beta")
+	g.set_greek_position("Q")
+	var c := g.encode(text)
+	check("le 4e rotor change le chiffrement", c != m3.encode(text), true)
+	check("le 4e rotor ne tourne pas", g.get_greek_position(), "Q")
+	g.set_positions("AAA")
+	check("M4 réciproque", g.encode(c), text)
+	check("refus : 4e rotor sans réflecteur mince", EnigmaMachine.validate_configuration("Beta", "B") != "", true)
+	check("refus : réflecteur mince sans 4e rotor", EnigmaMachine.validate_configuration("", "C mince") != "", true)
+	check("accepté : Gamma + C mince", EnigmaMachine.validate_configuration("Gamma", "C mince"), "")
+
+
+## Vecteur de référence du réflecteur D : message de la Luftwaffe du 11 mars 1945, 2e partie,
+## clé retrouvée par Ostwald et Weierud (Cryptologia, 2016) : D 125 plx, fiches AJ CP DO FU
+## GI MX QZ RW SV TY, câblage AF BO CW DU EL GQ HY IS JR KT MZ NV PX (notation de Bletchley).
+func test_ukw_d_reference_1945() -> void:
+	print("Réflecteur D : message de 1945")
+	var m := make(["I", "II", "V"], "D", "PLX", "HUW", "AJ CP DO FU GI MX QZ RW SV TY")
+	check("câblage allemand accepté", m.set_ukw_d_wiring("AV EZ GX PW LU CT IS KR HQ BO FN DM"), "")
+	var bp := ""
+	for pair in "AF BO CW DU EL GQ HY IS JR KT MZ NV PX".split(" "):
+		bp += ALPHABET[m._reflector[ALPHABET.find(pair[0])]]
+	check("même câblage en notation de Bletchley", bp, "FOWULQYSRTZVX")
+	check("indicateur : XNG en HUW donne la clé REJ", m.encode("XNG"), "REJ")
+	var msg: Dictionary = HistoricalMessages.MESSAGES.filter(func(x): return x.id == "ukw_d_1945")[0]
+	m.set_positions("REJ")
+	var plain := m.encode(msg.cipher)
+	check("début du texte : ZWEITENS JAGDEINSATZ", plain.left(19), "ZWEITENSJAGDEINSATZ")
+	check("position finale SNZ (notée sur le formulaire)", m.get_positions(), "SNZ")
+
+
+## Chaque message de la bibliothèque se déchiffre avec ses réglages.
+func test_historical_messages() -> void:
+	print("Messages historiques")
+	for msg in HistoricalMessages.MESSAGES:
+		var st: Dictionary = msg.settings
+		var m := EnigmaMachine.new()
+		m.set_rotors(PackedStringArray(st.rotors))
+		m.set_greek(st.get("greek", ""))
+		m.set_greek_ring(st.get("greek_ring", "A"))
+		m.set_greek_position(st.get("greek_position", "A"))
+		m.set_rings(st.rings)
+		if st.has("ukw_d"):
+			m.set_ukw_d_wiring(st.ukw_d)
+		m.set_reflector(st.reflector)
+		m.set_plugboard(st.plugboard)
+		m.set_positions(st.positions)
+		check(msg.title, m.encode(msg.cipher), msg.plain.replace(" ", ""))
+
+
+## Uhr : 40 positions ; en 00, identique aux fiches ordinaires ; la machine reste réciproque.
+func test_uhr() -> void:
+	print("Uhr")
+	var pairs := "AZ BN GI KL PC ED QT HV MF JR"
+	var text := "GEHEIMEKOMMANDOSACHE"
+	var plain := make(["I", "II", "III"], "B", "AAA", "AAA", pairs)
+	var uhr := make(["I", "II", "III"], "B", "AAA", "AAA", pairs)
+	check("Uhr activée", uhr.set_uhr(true, 0), "")
+	check("position 00 = fiches ordinaires", uhr.encode(text), plain.encode(text))
+	var e := EnigmaMachine.new()
+	check("refus : Uhr sans 10 paires", e.set_uhr(true, 0) != "", true)
+	var reciprocal := PackedInt32Array()
+	var all_bijective := true
+	var all_machine_reciprocal := true
+	for p in 40:
+		var m := make(["I", "II", "III"], "B", "AAA", "AAA", pairs)
+		m.set_uhr(true, p)
+		var seen := {}
+		var involution := true
+		for i in 26:
+			seen[m._entry[i]] = true
+			if m._entry[m._entry[i]] != i:
+				involution = false
+		if seen.size() != 26:
+			all_bijective = false
+		if involution:
+			reciprocal.append(p)
+		var c := m.encode(text)
+		m.set_positions("AAA")
+		if m.encode(c) != text:
+			all_machine_reciprocal = false
+	check("bijection à chaque position", all_bijective, true)
+	check("substitution réciproque toutes les 4 positions", reciprocal, PackedInt32Array([0, 4, 8, 12, 16, 20, 24, 28, 32, 36]))
+	check("la machine reste réciproque à toutes les positions", all_machine_reciprocal, true)
+	# Exemple de Crypto Museum, position 03 : 1a (A) -> 5b (C), 5b -> 4a (K).
+	var m3 := make(["I", "II", "III"], "B", "AAA", "AAA", pairs)
+	m3.set_uhr(true, 3)
+	check("position 03 : A (1a) vers C (5b)", ALPHABET[m3._entry[0]], "C")
+	check("position 03 : C (5b) vers K (4a)", ALPHABET[m3._entry[2]], "K")
+	var u := make(["I", "II", "III"], "B", "AAA", "AAA", pairs)
+	u.set_uhr(true, 27)
+	check("une autre position change le chiffrement", u.encode(text) != make(["I", "II", "III"], "B", "AAA", "AAA", pairs).encode(text), true)
+	u.set_plugboard("AB CD")
+	check("moins de 10 câbles : Uhr désactivée", u.uhr_enabled, false)
+
+
+## Carnet de clés : 31 jours valides, du 31 au 1er, reproductible avec la même graine.
+func test_key_sheet() -> void:
+	print("Carnet de clés")
+	var sheet := KeySheet.generate(1941)
+	check("31 jours", sheet.size(), 31)
+	check("du 31 au 1er", [sheet[0].day, sheet[30].day], [31, 1])
+	var valid := true
+	for e in sheet:
+		var r: PackedStringArray = e.rotors
+		if r.size() != 3 or r[0] == r[1] or r[0] == r[2] or r[1] == r[2]:
+			valid = false
+		if EnigmaMachine.validate_pairs(e.plugboard, 13) != "" or e.plugboard.split(" ").size() != 10:
+			valid = false
+		if e.groups.size() != 4:
+			valid = false
+	check("rotors distincts, 10 câbles valides, 4 Kenngruppen", valid, true)
+	check("même graine, même carnet", KeySheet.format_line(KeySheet.generate(1941)[5]), KeySheet.format_line(sheet[5]))
+	check("autre graine, autre carnet", KeySheet.format_line(KeySheet.generate(1942)[0]) != KeySheet.format_line(sheet[0]), true)
+	var st := KeySheet.settings_for(sheet[0])
+	check("réglages du jour : 3 lettres de bagues", st.rings.length(), 3)
