@@ -88,7 +88,8 @@ RECIPES = {
         "src": [part("Parts/Lid/Parts/Lid Buck.FCStd", visible_only=True),
                 part("Parts/Lid/Parts/Lid Shell.FCStd", visible_only=True)],
         "sources": {"0": {"tint": [0.78, 0.62, 0.42]},
-                    "1": {"shift": [0, 0, 70], "tint": [0.35, 0.85, 0.35], "xray": True}},
+                    "1": {"shift": [0, 0, 120], "tint": [0.35, 0.85, 0.35], "xray": True}},
+        "edges": True,
         "view": [25, 30]},
     "24-lid-assembly": {
         "src": [part("Parts/Lid/Assembly/Lid Assembly.FCStd")], "view": [20, 40]},
