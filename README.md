@@ -21,6 +21,7 @@ L'avancement est détaillé dans [ETAPES.md](ETAPES.md).
 
 - Linux, Python 3.14.
 - Godot 4.7 (exécutable autonome, par exemple `Godot_v4.7.2-stable_linux.x86_64`).
+- Blender 5.2, seulement pour produire les images des fiches d'information.
 - Les sources CAO de la réplique, téléchargées depuis [GrabCAD](https://grabcad.com/library/3d-printable-enigma-machine-1) et placées à la racine : `FreeCad Files/` et `STEPs/`. Elles ne sont **pas** dans le dépôt git, car elles sont trop lourdes.
 
 FreeCAD n'est pas nécessaire : la conversion passe par OpenCascade (`cadquery-ocp`).
@@ -35,8 +36,9 @@ tools/.venv/bin/pip install -r tools/requirements.txt
 # Génère godot/models/enigma_full.glb depuis l'assemblage FreeCAD (~1 min, ~1 Go de RAM)
 tools/build_models.sh
 
-# Copie les 33 images de la page Hackaday sauvegardée, pour les fiches d'information (facultatif)
-tools/copy_info_images.sh
+# Rend avec Blender les 33 images des fiches d'information (facultatif, ~15 min)
+# Blender : variable BLENDER=/chemin/vers/blender
+tools/build_renders.sh
 
 # Importe le modèle et les images dans le projet Godot
 godot --headless --path godot --import
@@ -64,7 +66,7 @@ godot --path godot
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
 | F5 | Fermer ou ouvrir le couvercle (fermé, la lampe s'allume derrière sa lettre) |
 | F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche |
-| F7 | Fiches d'information (texte et images de l'article Hackaday) |
+| F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
@@ -92,12 +94,12 @@ tools/export_linux.sh            # build/linux/SimulateurEnigma.x86_64 (un seul 
 tools/export_linux.sh --run      # … puis le lance
 tools/export_web.sh              # build/web/ : à déposer sur n'importe quel serveur statique
 tools/export_web.sh --serve      # … puis le sert sur http://localhost:8060/
-tools/export_web.sh --sans-images   # sans les images de l'article Hackaday (à faire avant de publier)
+tools/export_web.sh --sans-images   # sans les images des fiches (export plus léger)
 ```
 
 La version web utilise WebGL 2 et ne s'ouvre pas en `file://`. Elle n'a pas besoin des en-têtes COOP/COEP, car elle est exportée sans threads. Les options de ligne de commande (`--type`, `--screenshot`…) n'existent que dans la version Linux.
 
-Les 33 images de l'article Hackaday sont un contenu tiers. Elles sont incluses par défaut pour un usage personnel ; utilisez `--sans-images` avant de diffuser un export.
+Les images des fiches sont des rendus Blender du modèle CAO, produits par `tools/build_renders.sh` ; l'export les inclut si elles ont été générées.
 
 ## Organisation
 
@@ -106,7 +108,7 @@ godot/            Projet Godot (scènes, scripts ; models/*.glb est généré)
 tools/
   fcstd2glb.py    Conversion .FCStd → .glb (formes, couleurs, --explode)
   build_models.sh Génère le modèle utilisé par le simulateur
-  copy_info_images.sh Copie les images de la page Hackaday pour les fiches
+  build_renders.sh Rend avec Blender les images des fiches (recettes dans renders/)
   export_linux.sh Export Linux (exécutable unique et archive)
   export_web.sh   Export web (WebGL 2), avec un serveur local en option
   step2glb.py     Conversion STEP → .glb (fonctionne, mais très lente)
@@ -116,7 +118,7 @@ CLAUDE.md         Notes techniques pour Claude Code
 docs/captures/    Captures d'écran du README
 ```
 
-Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images copiées dans `godot/info/images/` et les exports dans `build/`.
+Non suivis par git : les sources CAO, la page Hackaday sauvegardée, `tools/.venv/`, le cache `.godot/`, les `.glb` générés, les images rendues dans `godot/info/images/` et les exports dans `build/`.
 
 ## Performances
 

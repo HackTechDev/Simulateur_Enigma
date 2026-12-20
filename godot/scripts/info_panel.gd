@@ -48,7 +48,7 @@ func _ready() -> void:
 	_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	box.add_child(_image)
 	_missing = Label.new()
-	_missing.text = "Images absentes : lancer tools/copy_info_images.sh puis réimporter le projet."
+	_missing.text = "Images absentes : lancer tools/build_renders.sh puis réimporter le projet."
 	_missing.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_missing.add_theme_color_override("font_color", Color(1.0, 0.6, 0.4))
 	box.add_child(_missing)

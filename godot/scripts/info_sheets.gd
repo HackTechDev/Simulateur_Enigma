@@ -1,11 +1,11 @@
 # Fiches d'information par sous-ensemble, résumées en français d'après l'article de
 # wooddragon48 « Simplified Enigma Replica » (Hackaday.io, 7 mars 2022).
-# Les images sont celles de l'article : tools/copy_info_images.sh les copie dans
-# res://info/images/ (dossier non versionné, comme le modèle 3D).
+# Les images sont des rendus Blender du modèle CAO, une par vue de l'article :
+# tools/build_renders.sh les produit dans res://info/images/ (non versionné, comme le modèle 3D).
 class_name InfoSheets
 extends RefCounted
 
-const SOURCE := "D'après « Simplified Enigma Replica » de wooddragon48 (Hackaday.io, 2022)"
+const SOURCE := "Textes d'après « Simplified Enigma Replica » de wooddragon48 (Hackaday.io, 2022). Images : rendus Blender de son modèle CAO."
 const IMAGE_DIR := "res://info/images/"
 
 ## Ordre d'affichage dans le sommaire.
@@ -20,7 +20,7 @@ const SHEETS := {
 			["10-rotors-assembled.png", "Les trois rotors assemblés"],
 			["11-rotors-letter-ring.png", "La bague des lettres"],
 			["12-rotors-exploded.png", "Rotor en vue éclatée"],
-			["13-rotors-input-pcb-pogo-pins.png", "Circuit d'entrée et ses pointes à ressort"],
+			["13-rotors-input-pcb-pogo-pins.png", "Couronne à cliquet et circuit d'entrée"],
 			["14-rotors-pcb-pair-contacts.png", "Les deux circuits et leurs contacts"],
 		],
 	},

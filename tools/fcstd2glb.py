@@ -53,6 +53,33 @@ def read_objects(z):
     return out
 
 
+def body_members(z, visible):
+    """Étapes des corps PartDesign visibles : le corps contient déjà leur forme, il ne faut pas la doubler."""
+    doc = ET.fromstring(z.read("Document.xml"))
+    members = set()
+    for o in doc.find("ObjectData").iter("Object"):
+        if not visible.get(o.get("name"), False):
+            continue
+        for p in o.iter("Property"):
+            if p.get("name") == "Group" and p.find("LinkList") is not None:
+                members.update(l.get("value") for l in p.find("LinkList").iter("Link"))
+    types = {o.get("name"): o.get("type") for o in doc.find("Objects").iter("Object")}
+    return {m for m in members if types.get(m, "").startswith("PartDesign::") and types[m] != "PartDesign::Body"}
+
+
+def read_visibility(z):
+    """Renvoie {nom interne: visible} depuis GuiDocument.xml (objets masqués dans FreeCAD)."""
+    gui = ET.fromstring(z.read("GuiDocument.xml"))
+    vis = {}
+    for vp in gui.iter("ViewProvider"):
+        for p in vp.iter("Property"):
+            if p.get("name") == "Visibility":
+                b = p.find("Bool")
+                if b is not None:
+                    vis[vp.get("name")] = b.get("value") == "true"
+    return vis
+
+
 def read_face_colors(z):
     """Renvoie {nom interne: [couleur packée RGBT par face]} depuis GuiDocument.xml."""
     gui = ET.fromstring(z.read("GuiDocument.xml"))
@@ -212,9 +239,15 @@ def convert_doc(path, w, args, trsf=None, explode=(), parent=None, depth=0):
     """Convertit un document ; renvoie le nombre de triangles écrits."""
     z = zipfile.ZipFile(path)
     colors = read_face_colors(z)
+    visible = read_visibility(z) if args.visible_only else {}
+    skip = body_members(z, visible) if args.visible_only else set()
     total = 0
     for name, label, brp, src in read_objects(z):
         clean = clean_label(label)
+        if args.visible_only and not visible.get(name, True):
+            continue
+        if name in skip:
+            continue   # étape d'un corps PartDesign : le corps la contient déjà
         if depth == 0 and any(clean.startswith(e) for e in args.exclude):
             continue
         t0 = time.time()
@@ -249,6 +282,8 @@ def main():
     ap.add_argument("--angle", type=float, default=0.5, help="écart angulaire max en radians")
     ap.add_argument("--exclude", nargs="*", default=[], help="libellés de premier niveau à ignorer (préfixe)")
     ap.add_argument("--explode", nargs="*", default=[], help="sous-ensembles à détailler, ex. \"A/B\"")
+    ap.add_argument("--visible-only", action="store_true",
+                    help="ignore les objets masqués dans FreeCAD (utile pour un fichier de pièce, dont chaque étape a une forme)")
     ap.add_argument("--verbose", action="store_true", help="affiche aussi les pièces des sous-ensembles détaillés")
     a = ap.parse_args()
 
