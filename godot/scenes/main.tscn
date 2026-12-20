@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/enigma_full.glb" id="2"]
@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://scripts/plugboard_3d.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/sound_fx.gd" id="7"]
 [ext_resource type="Script" path="res://scripts/exploded_view.gd" id="8"]
+[ext_resource type="Script" path="res://scripts/rotor_handling.gd" id="9"]
+[ext_resource type="Script" path="res://scripts/reflector_wiring.gd" id="10"]
+[ext_resource type="Script" path="res://scripts/box_3d.gd" id="11"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.36, 0.40, 0.48, 1)
@@ -99,3 +102,20 @@ script = ExtResource("8")
 machine_root = NodePath("../Machine")
 controller = NodePath("../MachineController")
 camera = NodePath("../OrbitCamera")
+
+[node name="RotorHandling" type="Node" parent="." node_paths=PackedStringArray("controller", "camera", "machine_root")]
+script = ExtResource("9")
+controller = NodePath("../MachineController")
+camera = NodePath("../OrbitCamera")
+machine_root = NodePath("../Machine")
+
+[node name="ReflectorWiring" type="Node" parent="." node_paths=PackedStringArray("controller", "camera", "machine_root")]
+script = ExtResource("10")
+controller = NodePath("../MachineController")
+camera = NodePath("../OrbitCamera")
+machine_root = NodePath("../Machine")
+
+[node name="Box" type="Node" parent="." node_paths=PackedStringArray("controller", "machine_root")]
+script = ExtResource("11")
+controller = NodePath("../MachineController")
+machine_root = NodePath("../Machine")

@@ -8,22 +8,22 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Fidélité historique et chiffrement
 
-2. **Machine M4 à 4 rotors** (moyen) : ajouter le quatrième rotor fin (Beta, Gamma) et les réflecteurs minces B et C, pour déchiffrer les messages de la Kriegsmarine. La logique se prête bien à l'ajout ; il n'existe pas de modèle 3D, mais le réflecteur D en tient lieu sur la réplique.
-3. **Rotors VI, VII et VIII** (petit) : ce sont les rotors navals à deux encoches, ce qui change le double pas. Il faudra un test dédié.
-4. **Messages historiques à déchiffrer** (petit) : une bibliothèque de messages authentiques (Barbarossa 1941, messages navals du projet M4), avec leurs réglages, chargeables en un clic. Le test Barbarossa existe déjà.
-5. **Vecteur de référence pour le réflecteur D** (petit) : il manque un message chiffré publié avec un câblage D connu pour valider cette partie, comme indiqué à l'étape 3. À chercher dans les archives de la Luftwaffe ou de la Reichsbahn.
-6. **Uhr** (moyen) : le boîtier accessoire qui brouillait le tableau de connexions. On peut le simuler sans modèle 3D.
-7. **Carnet de clés** (petit) : générer une feuille de clés du jour au format d'époque (Walzenlage, Ringstellung, Steckerverbindungen, Kenngruppen), puis l'appliquer d'un clic.
+2. ~~**Machine M4 à 4 rotors**~~ : fait. 4e rotor Beta ou Gamma et réflecteurs B mince et C mince, sans modèle 3D ; vérifié sur un message réel de l'U-264 (1942).
+3. ~~**Rotors VI, VII et VIII**~~ : fait, avec un test du double pas sur les deux encoches (Z et M).
+4. ~~**Messages historiques à déchiffrer**~~ : fait. `scripts/enigma/historical_messages.gd` : Barbarossa 1941, manuel de 1930 (réflecteur A), U-264 1942 (M4) et Luftwaffe 1945 (réflecteur D), chargeables et tapés automatiquement depuis l'onglet « Messages » du panneau F1.
+5. ~~**Vecteur de référence pour le réflecteur D**~~ : fait. Message de la Luftwaffe du 11 mars 1945 (2e partie), clé retrouvée par Ostwald et Weierud, « History and Modern Cryptanalysis of Enigma's Pluggable Reflector », Cryptologia, 2016. Il a révélé une erreur de notation : la paire fixe est B–O dans l'alphabet du courant, et les feuilles de clés notent les 12 autres paires sans J ni Y, dans un ordre inversé. Le câblage se saisit maintenant dans cette notation allemande.
+6. ~~**Uhr**~~ : fait, sans modèle 3D. Le câblage du disque est reconstitué et vérifié contre les faits publiés par Crypto Museum (connexions 00-06, 02-04, 03-29, 17-27, réciprocité toutes les 4 positions, exemple de la position 03), mais pas contre un message chiffré réel avec l'Uhr.
+7. ~~**Carnet de clés**~~ : fait. `scripts/enigma/key_sheet.gd`, onglet « Carnet de clés » du panneau F1.
 
 ## Interaction dans la 3D
 
-8. **Bagues réglées sur le rotor lui-même** (moyen) : sortir un rotor de la machine, tourner sa bague dans la vue, et voir l'encoche se déplacer. Les bagues ne se règlent aujourd'hui que dans le panneau F1.
-9. **Échanger les rotors en 3D** (moyen) : soulever le couvercle intérieur, retirer l'arbre et réordonner les rotors par glisser-déposer.
-10. **Câbles par glisser-déposer** (petit) : tirer une fiche d'une douille à l'autre, en plus des deux clics actuels, avec un câble qui suit la souris.
-11. **Câblage du réflecteur D en 3D** (moyen) : brancher les paires sur la face du réflecteur, comme sur la réplique (douilles bananes de 3 mm).
-12. **Interrupteur d'alimentation fonctionnel** (petit) : le sélecteur du couvercle éteint les lampes, et les deux lampes d'essai en plus servent au test des lampes et des câbles, comme sur la réplique.
-13. **Porte avant et couvercle du coffret animés** (petit) : ouvrir le coffret au début, puis rabattre la porte pour dégager le tableau de connexions.
-14. **Lampe plus réaliste** (petit) : un léger temps de chauffe et d'extinction, et une lueur qui éclaire la lettre et la plaque déflectrice.
+8. ~~**Bagues réglées sur le rotor lui-même**~~ : fait. Double-clic sur un rotor (couvercle ouvert) : il sort de la machine ; la molette tourne sa bague à lettres, qui porte l'encoche, sur le corps du rotor. Double-clic ou Échap pour le remettre.
+9. ~~**Échanger les rotors en 3D**~~ : fait. Glisser un rotor le long de l'axe : le couvercle se relève, l'arbre sort, et le rotor lâché sur un autre emplacement échange sa place (il garde sa bague et sa lettre).
+10. ~~**Câbles par glisser-déposer**~~ : fait, en plus des deux clics. Une fiche branchée se déplace de la même façon ; lâchée dans le vide, elle est retirée.
+11. ~~**Câblage du réflecteur D en 3D**~~ : fait. Double-clic sur le réflecteur : il sort, face aux 24 douilles (cercle de 31,3 mm mesuré sur la CAO), repérées en notation allemande ; les cavaliers se posent d'un clic sur deux douilles. Le sens et l'origine de la numérotation sont un choix : la CAO ne grave pas de lettres face aux douilles.
+12. ~~**Interrupteur d'alimentation fonctionnel**~~ : fait. La manette du couvercle (clic, molette ou F11) passe par hell, dkl., aus et Sammler 4V, aux angles des repères de sa plaque. La lampe d'essai de droite allume toutes les lampes tant qu'on la tient, celle de gauche teste chaque câble à son tour.
+13. ~~**Porte avant et couvercle du coffret animés**~~ : fait (F10). Le coffret s'ouvre de lui-même au lancement interactif ; les compas du couvercle suivent le mouvement.
+14. ~~**Lampe plus réaliste**~~ : fait. Allumage et extinction progressifs, lumière plus portée sous le couvercle fermé, halo de la fenêtre proportionnel à l'éclat.
 
 ## Rendu et contenu 3D
 

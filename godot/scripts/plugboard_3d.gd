@@ -3,6 +3,9 @@
 #  - 1er clic sur une douille libre : elle est sélectionnée (repère lumineux).
 #  - 2e clic sur une autre douille libre : un câble relie les deux lettres.
 #  - Clic sur une douille déjà câblée : le câble est retiré.
+#  - Glisser depuis une douille libre jusqu'à une autre : un câble les relie ; le câble suit
+#    la souris pendant le geste. Glisser une fiche branchée : elle se débranche et se rebranche
+#    là où on la lâche (dans le vide : le câble est retiré).
 # Les douilles suivent la disposition du clavier : rangées QWERTZUIO / ASDFGHJK / PYXCVBNML.
 # Le modèle de fiche vient de la CAO (« Patch Panel Plug Assembly », branchée sur Q à l'origine).
 extends Node
@@ -25,6 +28,14 @@ var _cables := {}             # paire triée « AB » -> Node3D
 var _selected := ""
 var _marker: MeshInstance3D
 var _cable_material: StandardMaterial3D
+# Glisser en cours : douille de départ, extrémité fixe, câble déplacé et câble provisoire.
+var _press_letter := ""
+var _press_pos := Vector2.ZERO
+var _dragging := false
+var _drag_anchor := ""
+var _drag_pair := ""
+var _drag_node: Node3D
+const DRAG_THRESHOLD := 8.0
 
 
 func _ready() -> void:
@@ -99,6 +110,112 @@ func _setup_plug(panel: Node) -> void:
 
 # --- Actions -----------------------------------------------------------------
 
+## Appui sur une douille (appelé par le contrôleur) : le geste devient un clic ou un glisser.
+## Renvoie vrai pour recevoir la suite du geste (drag_motion, drag_release).
+func press(letter: String, screen_pos: Vector2) -> bool:
+	_press_letter = letter
+	_press_pos = screen_pos
+	_dragging = false
+	return true
+
+
+func drag_motion(screen_pos: Vector2) -> void:
+	if _press_letter == "":
+		return
+	if not _dragging:
+		if screen_pos.distance_to(_press_pos) < DRAG_THRESHOLD:
+			return
+		_begin_drag()
+		if not _dragging:
+			return
+	_update_drag(screen_pos)
+
+
+func drag_release(screen_pos: Vector2) -> void:
+	var start := _press_letter
+	_press_letter = ""
+	if start == "":
+		return
+	if not _dragging:
+		socket_clicked(start)
+		return
+	_dragging = false
+	if _drag_node:
+		_drag_node.queue_free()
+		_drag_node = null
+	var target: String = controller.socket_at(screen_pos)
+	var pairs := _pairs_without(_drag_pair)
+	var free := target != "" and target != _drag_anchor and _pair_of(target) in ["", _drag_pair]
+	if free:
+		pairs.append(_sorted_pair(_drag_anchor, target))
+		_sound("plug_in")
+	elif _drag_pair != "" and target == "":
+		_sound("plug_out")   # fiche lâchée dans le vide : le câble est retiré
+	else:
+		pairs = _pairs_without("")   # geste annulé
+		if _drag_pair != "":
+			_cables[_drag_pair].visible = true
+	_drag_pair = ""
+	_commit(pairs)
+
+
+## Début du glisser : une fiche branchée se débranche, sinon un nouveau câble part de la douille.
+func _begin_drag() -> void:
+	_selected = ""
+	_marker.visible = false
+	_drag_pair = _pair_of(_press_letter)
+	if _drag_pair != "":
+		_drag_anchor = _drag_pair.replace(_press_letter, "")
+		_cables[_drag_pair].visible = false
+		_sound("plug_out")
+	else:
+		if _cables.size() >= MAX_CABLES:
+			return
+		_drag_anchor = _press_letter
+	_dragging = true
+	_drag_node = Node3D.new()
+	_drag_node.name = "Cable en cours"
+	_panel.add_child(_drag_node)
+
+
+## Le câble provisoire va de la fiche fixe à une fiche tenue sous la souris, devant le tableau.
+func _update_drag(screen_pos: Vector2) -> void:
+	for c in _drag_node.get_children():
+		c.queue_free()
+	var cam: Camera3D = controller.camera
+	var plane := Plane(Vector3(0, 0, 1), _plug_tail_z + 0.02)
+	var hit = plane.intersects_ray(cam.project_ray_origin(screen_pos), cam.project_ray_normal(screen_pos))
+	if hit == null:
+		return
+	var local: Vector3 = _panel.to_local(hit)
+	var anchor_tail := _plug_tail(_drag_anchor)
+	var plug := MeshInstance3D.new()
+	plug.mesh = _plug_template.mesh
+	plug.position = _plug_template.position + Vector3(local.x - _plug_origin.x, local.y - _plug_origin.y, 0.02)
+	_drag_node.add_child(plug)
+	var fixed := MeshInstance3D.new()
+	fixed.mesh = _plug_template.mesh
+	fixed.position = _plug_template.position + _socket_offset(_drag_anchor)
+	_drag_node.add_child(fixed)
+	var tail := _plug_template.get_aabb().get_center() + Vector3(local.x - _plug_origin.x, local.y - _plug_origin.y, 0)
+	var cable := MeshInstance3D.new()
+	cable.mesh = _tube(_cable_path(anchor_tail, Vector3(tail.x, tail.y, _plug_tail_z + 0.016)), CABLE_RADIUS)
+	cable.material_override = _cable_material
+	_drag_node.add_child(cable)
+
+
+func _socket_offset(letter: String) -> Vector3:
+	var offset: Vector3 = _sockets[letter] - _plug_origin
+	offset.z = 0.0   # toutes les douilles sont dans le plan du panneau
+	return offset
+
+
+## Départ du câble à l'arrière de la fiche branchée sur une douille.
+func _plug_tail(letter: String) -> Vector3:
+	var tail := _plug_template.get_aabb().get_center() + _socket_offset(letter)
+	return Vector3(tail.x, tail.y, _plug_tail_z - 0.004)
+
+
 func socket_clicked(letter: String) -> void:
 	var pair := _pair_of(letter)
 	if pair != "":
@@ -158,12 +275,9 @@ func _make_cable(a: String, b: String) -> Node3D:
 	for letter in [a, b]:
 		var plug := MeshInstance3D.new()
 		plug.mesh = _plug_template.mesh
-		var offset: Vector3 = _sockets[letter] - _plug_origin
-		offset.z = 0.0   # toutes les douilles sont dans le plan du panneau
-		plug.position = _plug_template.position + offset
+		plug.position = _plug_template.position + _socket_offset(letter)
 		root.add_child(plug)
-		var tail := _plug_template.get_aabb().get_center() + offset
-		ends.append(Vector3(tail.x, tail.y, _plug_tail_z - 0.004))
+		ends.append(_plug_tail(letter))
 	var cable := MeshInstance3D.new()
 	cable.mesh = _tube(_cable_path(ends[0], ends[1]), CABLE_RADIUS)
 	cable.material_override = _cable_material

@@ -119,6 +119,30 @@ func _run() -> void:
 	hud.settings.toggle(false)
 	check("panneau fermé : frappe réactivée", ctrl.typing_enabled, true)
 
+	print("Messages historiques et carnet de clés (panneau F1)")
+	var panel: Node = hud.settings
+	panel.toggle(true)
+	panel._msg_opt.select(1)   # manuel de 1930 : réflecteur A
+	panel._show_message()
+	panel._load_message(true)
+	check("message : machine réglée (réflecteur A, II I III)", [ctrl.enigma.reflector_name, " ".join(ctrl.enigma.rotor_names)], ["A", "II I III"])
+	check("message : le panneau se ferme pour la frappe", panel.visible, false)
+	await _seconds(1.5)
+	ctrl.stop_auto_type()
+	await _seconds(0.4)
+	check("message : frappe arrêtée", ctrl.auto_typing, false)
+	check("message : le ruban montre le texte clair", hud._output_text.begins_with("FEIN"), true)
+	panel.toggle(true)
+	panel._sheet_list.select(0)
+	panel._apply_day()
+	var day0: Dictionary = panel._sheet[0]
+	check("carnet : rotors du jour appliqués", ctrl.enigma.rotor_names, day0.rotors)
+	check("carnet : fiches du jour appliquées", ctrl.enigma.get_plugboard(), day0.plugboard)
+	panel.toggle(false)
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA",
+		"reflector": "B", "plugboard": "", "greek": "", "uhr": false})
+	hud.clear_tape()
+
 	print("Couvercle (F5)")
 	await _key_code(KEY_F5)
 	check("couvercle fermé", ctrl.is_lid_closed(), true)
@@ -157,7 +181,7 @@ func _run() -> void:
 
 	print("Vue éclatée (F6) et fiches")
 	var ex: Node = main.get_node("Exploded")
-	var rotor_root: Node3D = ctrl._rotor_pivots[1]
+	var rotor_root: Node3D = ctrl.rotor_carriers[ctrl.slot_model[1]]
 	var rest := rotor_root.position
 	await _key_code(KEY_F6)
 	await _seconds(1.6)
@@ -167,7 +191,7 @@ func _run() -> void:
 	await _key("h", true)
 	await _key("h", false)
 	check("vue éclatée : la frappe est suspendue", ctrl.enigma.get_positions(), pos_ex)
-	var rotor_screen := cam.unproject_position(rotor_root.global_position + Vector3(0, 0.03, 0))
+	var rotor_screen := cam.unproject_position(ctrl.model_center(ctrl.slot_model[1]) + Vector3(0, 0.03, 0))
 	var mv := InputEventMouseMotion.new()
 	mv.position = rotor_screen
 	mv.global_position = rotor_screen
@@ -189,6 +213,7 @@ func _run() -> void:
 	await _key("h", true)
 	await _key("h", false)
 	check("frappe rétablie", ctrl.enigma.get_positions() != pos_ex, true)
+	await _hands_on()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -281,3 +306,185 @@ func _drag(delta: Vector2) -> void:
 	e.button_mask = MOUSE_BUTTON_MASK_LEFT
 	root.push_input(e)
 	await _frames(4)
+
+
+
+## Manipulations dans la 3D (améliorations 8 à 14) : câbles et rotors à la souris, bague,
+## réflecteur D, alimentation, lampes d'essai, coffret.
+func _hands_on() -> void:
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA",
+		"positions": "AAA", "reflector": "B", "plugboard": "", "greek": "", "uhr": false})
+	var pb: Node = main.get_node("Plugboard")
+	var rh: Node = main.get_node("RotorHandling")
+	var rw: Node = main.get_node("ReflectorWiring")
+	var box: Node = main.get_node("Box")
+
+	print("Câble par glisser-déposer (10)")
+	cam.target = Vector3(0, 0.05, 0.12)
+	cam.yaw_deg = 0
+	cam.pitch_deg = -10
+	cam.distance = 0.45
+	cam._apply()
+	await _frames(4)
+	var sa := cam.unproject_position(pb._sockets["A"] + Vector3(0, 0, 0.009))
+	var sl := cam.unproject_position(pb._sockets["L"] + Vector3(0, 0, 0.009))
+	await _click(sa, true)
+	await _drag((sl - sa) * 0.5)
+	check("un câble suit la souris", pb._drag_node != null and pb._drag_node.get_child_count() > 0, true)
+	await _drag((sl - sa) * 0.5)
+	await _click(sl, false)
+	check("glisser A -> L : câble AL", ctrl.enigma.get_plugboard(), "AL")
+	var sp := cam.unproject_position(pb._sockets["P"] + Vector3(0, 0, 0.009))
+	await _click(sl, true)
+	await _drag((sp - sl) * 0.5)
+	await _drag((sp - sl) * 0.5)
+	await _click(sp, false)
+	check("fiche L déplacée sur P : câble AP", ctrl.enigma.get_plugboard(), "AP")
+	await _click(sp, true)
+	await _drag(Vector2(0, 260))
+	await _click(_mouse, false)
+	check("fiche lâchée dans le vide : câble retiré", ctrl.enigma.get_plugboard(), "")
+
+	print("Échange des rotors par glisser-déposer (9)")
+	cam.target = Vector3(-0.02, 0.08, -0.07)
+	cam.yaw_deg = 0
+	cam.pitch_deg = -35
+	cam.distance = 0.45
+	cam._apply()
+	await _frames(4)
+	ctrl.apply_settings({"rings": "ABC", "positions": "DEF"})
+	var p0 := cam.unproject_position(Vector3(ctrl.slot_x[0], 0.12, -0.07))
+	var p2 := cam.unproject_position(Vector3(ctrl.slot_x[2], 0.12, -0.07))
+	await _click(p0, true)
+	await _drag((p2 - p0) * 0.5)
+	check("le rotor glissé suit la souris", rh._dragging, true)
+	await _drag((p2 - p0) * 0.5)
+	await _click(p2, false)
+	check("gauche et droite échangés : III II I", " ".join(ctrl.enigma.rotor_names), "III II I")
+	check("chaque rotor garde sa bague", ctrl.enigma.get_rings(), "CBA")
+	check("et sa lettre de fenêtre", ctrl.enigma.get_positions(), "FED")
+	check("modèles 3D échangés", ctrl.slot_model, PackedInt32Array([2, 1, 0]))
+	await _seconds(0.9)
+	check("le rotor de gauche est à sa place",
+		ctrl.model_center(ctrl.slot_model[0]).distance_to(Vector3(ctrl.slot_x[0], ctrl.ROTOR_AXIS_Y, ctrl.ROTOR_AXIS_Z)) < 0.001, true)
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA"})
+
+	print("Bague réglée sur le rotor sorti (8)")
+	var pm := cam.unproject_position(Vector3(ctrl.slot_x[1], 0.12, -0.07))
+	await _double_click(pm)
+	await _seconds(1.2)
+	check("double-clic : le rotor du milieu est sorti", rh.inspected_slot(), 1)
+	var before: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _key("h", false)
+	check("rotor sorti : pas de frappe", ctrl.enigma.get_positions(), before)
+	var ring_screen := cam.unproject_position(ctrl.model_center(ctrl.slot_model[1]) + Vector3(0, 0.03, 0.02))
+	await _wheel(ring_screen, MOUSE_BUTTON_WHEEL_UP)
+	await _wheel(ring_screen, MOUSE_BUTTON_WHEEL_UP)
+	check("molette : bague 03 (C)", ctrl.enigma.get_rings(), "ACA")
+	check("la fenêtre tourne avec la bague", ctrl.enigma.get_positions(), "ACA")
+	await _key_code(KEY_ESCAPE)
+	await _seconds(1.2)
+	check("Échap : rotor remis en place", rh.busy(), false)
+
+	print("Câblage du réflecteur D (11)")
+	var refl_screen := cam.unproject_position(Vector3(-0.09, 0.115, -0.07))
+	await _double_click(refl_screen)
+	await _seconds(1.3)
+	check("double-clic : réflecteur sorti", rw.is_out(), true)
+	await _ukw_socket(rw, "A")   # A est relié à C dans le câblage par défaut
+	check("clic sur A câblée : cavalier retiré", rw._pairs.size(), 11)
+	await _ukw_socket(rw, "A")
+	await _ukw_socket(rw, "C")
+	check("A puis C : 12 paires, câblage appliqué", ctrl.enigma.get_ukw_d_wiring().split(" ").size(), 12)
+	var wired: String = ctrl.enigma.get_ukw_d_wiring()
+	await _ukw_socket(rw, "A")
+	await _ukw_socket(rw, "B")   # B est déjà câblée : son cavalier BZ est retiré
+	await _key_code(KEY_ESCAPE)
+	await _seconds(1.3)
+	check("câblage incomplet abandonné, réflecteur remis", [rw.is_out(), ctrl.enigma.get_ukw_d_wiring()], [false, wired])
+
+	print("Alimentation et lampes d'essai (12, 14)")
+	await _key_code(KEY_F11)
+	check("F11 : Batterie dunkel", ctrl.power_label(), "Batterie dunkel")
+	await _key("h", true)
+	await _seconds(0.3)
+	var lamp: MeshInstance3D = ctrl._lamps[ctrl._lit_letter][0]
+	check("lampe atténuée", ctrl._lamp_levels.get(lamp, 0.0) > 0.2 and ctrl._lamp_levels.get(lamp, 0.0) < 0.4, true)
+	await _key("h", false)
+	ctrl.press_key("H")
+	await process_frame
+	var rising: float = ctrl._lamp_levels.get(ctrl._lamps[ctrl._lit_letter][0], 0.0)
+	check("allumage progressif", rising > 0.0 and rising < 0.3, true)
+	ctrl.release_key()
+	await _key_code(KEY_F11)
+	check("F11 : aus", ctrl.power_level(), 0.0)
+	var pos_off: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _seconds(0.2)
+	check("sans courant : les rotors avancent", ctrl.enigma.get_positions() != pos_off, true)
+	check("sans courant : aucune lampe", ctrl._lamp_levels.values().all(func(v): return v == 0.0), true)
+	await _key("h", false)
+	await _key_code(KEY_F11)
+	await _key_code(KEY_F11)
+	check("F11 deux fois : retour à Batterie hell", ctrl.power_position, 0)
+	cam.target = Vector3(0, 0.1, 0.02)
+	cam.yaw_deg = 0
+	cam.pitch_deg = -60
+	cam.distance = 0.4
+	cam._apply()
+	await _frames(4)
+	var test_lamp: MeshInstance3D = ctrl._test_lamps["lamp"]
+	var tl := cam.unproject_position(test_lamp.global_transform * test_lamp.get_aabb().get_center())
+	await _click(tl, true)
+	await _seconds(0.3)
+	var lit := 0
+	for letter in ctrl._lamps:
+		if ctrl._lamp_levels.get(ctrl._lamps[letter][0], 0.0) > 0.5:
+			lit += 1
+	check("test des lampes : les 26 lampes allumées", lit, 26)
+	await _click(tl, false)
+	check("bouton relâché : test terminé", ctrl._test_hold, false)
+	ctrl.set_plugboard("AB CD")
+	var cable_lamp: MeshInstance3D = ctrl._test_lamps["cable"]
+	await _click(cam.unproject_position(cable_lamp.global_transform * cable_lamp.get_aabb().get_center()), true)
+	await _click(_mouse, false)
+	await _seconds(0.25)
+	check("test des câbles : lampe d'essai allumée", ctrl._lamp_levels.get(cable_lamp, 0.0) > 0.5, true)
+	await _seconds(1.4)
+	check("test des câbles terminé", ctrl._cable_test_running, false)
+
+	print("Coffret (13)")
+	await _key_code(KEY_F10)
+	await _seconds(3.4)
+	check("F10 : coffret fermé", [box.is_open, ctrl.box_closed, ctrl.is_lid_closed()], [false, true, true])
+	var pos_box: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _key("h", false)
+	check("coffret fermé : pas de frappe", ctrl.enigma.get_positions(), pos_box)
+	await _key_code(KEY_F10)
+	await _seconds(2.4)
+	check("F10 : coffret rouvert, porte rabattue", [box.is_open, ctrl.box_closed, ctrl.door_closed], [true, false, false])
+	check("la porte est à plat", is_zero_approx(box._door_pivot.rotation.x), true)
+
+
+func _double_click(pos: Vector2) -> void:
+	await _click(pos, true)
+	await _click(pos, false)
+	_mouse = pos
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.double_click = true
+	e.position = pos
+	e.global_position = pos
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT
+	root.push_input(e)
+	await _frames(4)
+	await _click(pos, false)
+
+
+func _ukw_socket(rw: Node, letter: String) -> void:
+	var p := cam.unproject_position(rw._carrier.global_transform * rw._sockets[letter])
+	await _click(p, true)
+	await _click(p, false)

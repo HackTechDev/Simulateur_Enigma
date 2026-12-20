@@ -1,7 +1,9 @@
 # Scène principale du simulateur.
 # Touches : F1 = réglages, F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
 #           F4 = remettre les rotors sur AAA et effacer le ruban, F5 = couvercle,
-#           F6 = vue éclatée, F7 = fiches d'information, F8 = son, F9 = volet des rotors.
+#           F6 = vue éclatée, F7 = fiches d'information, F8 = son, F9 = volet des rotors,
+#           F10 = ouvrir ou fermer le coffret, F11 = manette d'alimentation,
+#           Échap = remettre en place le rotor ou le réflecteur sorti.
 # Les lettres A–Z sont réservées à la frappe (voir machine_controller.gd).
 #
 # Options de ligne de commande (après « -- »), pour les captures et démos :
@@ -10,6 +12,9 @@
 #   --view yaw,pitch,distance     angle de caméra
 #   --target x,y,z                point visé par la caméra (m)
 #   --settings "clé=valeur;…"     réglages, ex. "rotors=II IV V;rings=BUL;positions=BLA;plugboard=AV BS"
+#                                 autres clés : reflector (A, B, C, D, B mince, C mince), ukw_d,
+#                                 greek (Beta, Gamma), greek_ring, greek_position, uhr (oui/non),
+#                                 uhr_position (0–39)
 #   --lid-closed                  couvercle fermé
 #   --cover-closed                volet des rotors fermé
 #   --show-settings               ouvre le panneau de réglages
@@ -19,6 +24,11 @@
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
 #   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
 #   --quit-when-done              quitte après la frappe (utile avec --write-movie)
+#   --box-closed                  coffret fermé (couvercle et porte)
+#   --power N                     manette d'alimentation : 0 hell, 1 dunkel, 2 aus, 3 Sammler
+#   --no-intro                    pas d'ouverture animée du coffret au lancement
+# L'ouverture animée du coffret n'a lieu qu'en lancement interactif : ni script de test,
+# ni capture, ni frappe automatique.
 extends Node3D
 
 @onready var machine: Node3D = $Machine
@@ -27,6 +37,9 @@ extends Node3D
 @onready var exploded: Node = $Exploded
 @onready var sfx: Node = $Sfx
 @onready var hud: CanvasLayer = $Hud
+@onready var box: Node = $Box
+@onready var rotor_handling: Node = $RotorHandling
+@onready var reflector_wiring: Node = $ReflectorWiring
 
 var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
@@ -86,10 +99,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_F1:
 			hud.settings.toggle(not hud.settings.visible)
 		KEY_F5:
-			if not exploded.exploded:
+			if _machine_reachable("le couvercle"):
 				controller.set_lid_closed(not controller.is_lid_closed())
 		KEY_F6:
-			exploded.toggle()
+			if exploded.exploded or _machine_reachable("la vue éclatée"):
+				exploded.toggle()
+		KEY_F10:
+			if exploded.exploded or _parts_out():
+				controller.show_hint("Revenez d'abord à la machine assemblée (F6, Échap).", 2.5)
+			else:
+				box.toggle()
+		KEY_F11:
+			if not box.is_open:
+				controller.show_hint("Coffret fermé : F10 pour l'ouvrir.", 2.5)
+			else:
+				controller.set_power_position((controller.power_position + 1) % controller.POWER_POSITIONS.size())
+		KEY_ESCAPE:
+			rotor_handling.put_back()
+			reflector_wiring.put_back()
 		KEY_F7:
 			hud.info.visible = not hud.info.visible
 		KEY_F8:
@@ -101,8 +128,34 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not exploded.exploded:
 				_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
 		KEY_F4:
+			controller.stop_auto_type()
 			controller.reset()
 			hud.clear_tape()
+
+
+func _parts_out() -> bool:
+	return rotor_handling.busy() or reflector_wiring.busy()
+
+
+## Vrai si on peut agir sur la machine : coffret ouvert, rien de sorti. Sinon, une consigne.
+func _machine_reachable(what: String) -> bool:
+	if box.busy() or not box.is_open:
+		controller.show_hint("Coffret fermé : F10 pour l'ouvrir.", 2.5)
+		return false
+	if _parts_out():
+		controller.show_hint("Remettez d'abord le rotor ou le réflecteur en place avant %s (Échap)." % what, 2.5)
+		return false
+	return true
+
+
+## Ouverture animée au lancement : coffret et couvercle fermés, puis tout s'ouvre.
+func _intro() -> void:
+	box.set_open(false, false)
+	controller.set_lid_closed(true, false)
+	controller.show_hint("")
+	await get_tree().create_timer(0.8).timeout
+	await box.set_open(true)
+	controller.set_lid_closed(false)
 
 
 ## Moteur Compatibility (navigateur, WebGL 2) : ombres plus tolérantes contre l'acné
@@ -139,6 +192,16 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		var err: String = controller.apply_settings(st)
 		if err != "":
 			push_error(err)
+	if "--box-closed" in args:
+		box.set_open(false, false)
+	var power := _arg(args, "--power")
+	if power != "":
+		controller.set_power_position(int(power), false)
+	var interactive := not ("--script" in OS.get_cmdline_args() or "--no-intro" in args
+		or "--box-closed" in args or "--hide-box" in args or _arg(args, "--screenshot") != ""
+		or _arg(args, "--type") != "" or "--quit-when-done" in args or "--exploded" in args)
+	if interactive:
+		_intro()
 	if "--lid-closed" in args:
 		controller.set_lid_closed(true, false)
 	if "--cover-closed" in args:

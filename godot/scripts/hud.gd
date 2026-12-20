@@ -18,21 +18,24 @@ var _settings: Label
 var _tape_in: Label
 var _tape_out: Label
 var _lit: Label
+var _hint: Label
 
 
 func _ready() -> void:
 	var help := _label(16, Color(TEXT_COLOR, 0.85))
 	help.text = ("Tapez au clavier ou cliquez sur les touches · Molette sur un rotor : le tourner\n"
-		+ "Clic sur deux douilles du tableau : câble · Clic sur une fiche : la retirer\n"
+		+ "Douilles : clic sur deux douilles, ou glisser de l'une à l'autre · Clic sur une fiche : la retirer\n"
+		+ "Rotors : glisser pour les échanger · double-clic : sortir (bague) · Double-clic sur le réflecteur : câblage D\n"
+		+ "Manette du couvercle : alimentation · Lampes d'essai (bords du tableau) : test des lampes, des câbles\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
-		+ "F1 : réglages · F2 : coffret · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
-		+ "F6 : vue éclatée · F7 : fiches d'information · F8 : son · F9 : volet des rotors")
+		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
+		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)
 	_settings.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_settings.offset_left = -520
+	_settings.offset_left = -900   # assez large pour une M4 avec 13 fiches et l'Uhr
 	_settings.offset_right = -16
 	_settings.offset_top = 12
 
@@ -42,6 +45,14 @@ func _ready() -> void:
 	_lit.offset_left = -200
 	_lit.offset_right = -24
 	_lit.offset_top = 140
+
+	_hint = _label(18, Color(1.0, 0.85, 0.55))
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint.offset_bottom = -108
+	_hint.add_theme_constant_override("outline_size", 6)
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -68,6 +79,8 @@ func _ready() -> void:
 	controller.key_released.connect(func(): _lit.text = "")
 	controller.positions_changed.connect(func(_p): _refresh_settings())
 	controller.settings_changed.connect(_refresh_settings)
+	controller.hint_changed.connect(func(t: String): _hint.text = t)
+	controller.power_changed.connect(func(_p): _refresh_settings())
 
 	var open := Button.new()
 	open.text = "Réglages (F1)"
@@ -81,6 +94,7 @@ func _ready() -> void:
 	add_child(open)
 	settings = SettingsPanel.new()
 	settings.controller = controller
+	settings.hud = self
 	settings.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	settings.grow_horizontal = Control.GROW_DIRECTION_BEGIN   # s'étend vers la gauche
 	settings.offset_right = -16
@@ -91,7 +105,7 @@ func _ready() -> void:
 	info.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	info.offset_left = 16
 	info.offset_right = 16 + 560
-	info.offset_top = 160
+	info.offset_top = 190
 	info.offset_bottom = -130
 	add_child(info)
 	_refresh_settings()
@@ -113,11 +127,18 @@ func _on_key_pressed(input: String, output: String) -> void:
 
 func _refresh_settings() -> void:
 	var e: EnigmaMachine = controller.enigma
-	_settings.text = ("Rotors : %s   ·   Réflecteur : %s\nBagues : %s   ·   Fiches : %s\nFenêtres : %s" % [
-		" ".join(e.rotor_names), e.reflector_name, _spaced(e.get_rings(), " "),
-		e.get_plugboard() if e.get_plugboard() != "" else "aucune",
-		_spaced(e.get_positions(), "  "),
-	])
+	var rotors := " ".join(e.rotor_names)
+	var rings := e.get_rings()
+	var windows := e.get_positions()
+	if e.greek_name != "":   # M4 : le 4e rotor, à gauche, n'a pas de modèle 3D
+		rotors = e.greek_name + " " + rotors
+		rings = e.get_greek_ring() + rings
+		windows = e.get_greek_position() + windows
+	var plugs := e.get_plugboard() if e.get_plugboard() != "" else "aucune"
+	if e.uhr_enabled:
+		plugs += "   ·   Uhr : %02d" % e.uhr_position
+	_settings.text = ("Rotors : %s   ·   Réflecteur : %s\nBagues : %s   ·   Fiches : %s\nFenêtres : %s   ·   Alimentation : %s" % [
+		rotors, e.reflector_name, _spaced(rings, " "), plugs, _spaced(windows, "  "), controller.power_label()])
 
 
 func _refresh_tape() -> void:

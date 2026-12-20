@@ -1,20 +1,46 @@
-# Panneau de réglages de la machine (F1) : rotors, bagues, positions, réflecteur,
-# câblage du réflecteur D et tableau de connexions. Rien n'est appliqué tant que
-# « Appliquer » n'est pas cliqué ; une saisie invalide est refusée avec un message.
+# Panneau de réglages (F1), en trois onglets :
+#  - Machine : rotors (dont le 4e de la M4), bagues, positions, réflecteur, câblage du
+#    réflecteur D, tableau de connexions et Uhr. Rien n'est appliqué avant « Appliquer » ;
+#    une saisie invalide est refusée avec un message.
+#  - Messages : messages historiques authentiques ; un clic règle la machine, un autre
+#    tape le texte chiffré sur la machine 3D, et le ruban montre le texte clair.
+#  - Carnet de clés : un mois de clés au format d'époque ; un clic applique un jour.
 extends PanelContainer
 
 var controller: Node
+var hud: Node   # pour effacer le ruban avant de taper un message
 
-const ROTOR_NAMES := ["I", "II", "III", "IV", "V"]
-const SIDES := ["Gauche", "Milieu", "Droite"]
+const ROTOR_NAMES := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+const GREEK_NAMES := ["", "Beta", "Gamma"]
+const REFLECTORS := ["A", "B", "C", "D", "B mince", "C mince"]
+const REFLECTOR_LABELS := ["A (1930)", "B", "C", "D (programmable)", "B mince (M4)", "C mince (M4)"]
+const COLUMNS := ["4e (M4)", "Gauche", "Milieu", "Droite"]
+const TYPE_INTERVAL := 0.25   # frappe d'un message : 4 lettres par seconde
+const TYPE_HOLD := 0.15
 
+var _greek_opt: OptionButton
+var _greek_ring_opt: OptionButton
+var _greek_pos_opt: OptionButton
 var _rotor_opts: Array[OptionButton] = []
 var _ring_opts: Array[OptionButton] = []
 var _pos_opts: Array[OptionButton] = []
 var _reflector_opt: OptionButton
 var _ukw_edit: LineEdit
 var _plug_edit: LineEdit
+var _uhr_check: CheckBox
+var _uhr_spin: SpinBox
 var _error: Label
+
+var _msg_opt: OptionButton
+var _msg_info: Label
+var _msg_status: Label
+
+var _sheet: Array = []
+var _sheet_seed := 0
+var _sheet_title: Label
+var _sheet_list: ItemList
+var _sheet_status: Label
+var _mono: SystemFont
 
 
 func _ready() -> void:
@@ -23,68 +49,287 @@ func _ready() -> void:
 	style.set_content_margin_all(16)
 	style.set_corner_radius_all(8)
 	add_theme_stylebox_override("panel", style)
+	_mono = SystemFont.new()
+	_mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
 
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 8)
 	add_child(box)
-	box.add_child(_title("Réglages de la machine"))
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(560, 0)
+	box.add_child(tabs)
+	_build_machine_tab(tabs)
+	_build_messages_tab(tabs)
+	_build_key_sheet_tab(tabs)
+	tabs.set_tab_title(0, "Machine")
+	tabs.set_tab_title(1, "Messages")
+	tabs.set_tab_title(2, "Carnet de clés")
 
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", 10)
-	box.add_child(grid)
-	grid.add_child(Label.new())
-	for side in SIDES:
-		grid.add_child(_small(side))
-	grid.add_child(_small("Rotor"))
-	for i in 3:
-		_rotor_opts.append(_option(grid, ROTOR_NAMES))
-	grid.add_child(_small("Bague"))
-	var ring_items := []
-	for k in 26:
-		ring_items.append("%02d (%s)" % [k + 1, char(65 + k)])
-	for i in 3:
-		_ring_opts.append(_option(grid, ring_items))
-	grid.add_child(_small("Position"))
-	var letters := []
-	for k in 26:
-		letters.append(char(65 + k))
-	for i in 3:
-		_pos_opts.append(_option(grid, letters))
-
-	var refl := HBoxContainer.new()
-	refl.add_child(_small("Réflecteur  "))
-	_reflector_opt = _option(refl, ["B", "C", "D (programmable)"])
-	_reflector_opt.item_selected.connect(func(_i): _update_ukw_state())
-	box.add_child(refl)
-
-	box.add_child(_small("Réflecteur D : 12 paires (J–Y est fixe)"))
-	_ukw_edit = _line(box, "AC BZ DF EG HK IL MN OP QR ST UV WX")
-	box.add_child(_small("Fiches : paires de lettres, ou clic sur les douilles"))
-	_plug_edit = _line(box, "AV BS CG DL FU HZ IN KM OW RX")
-
-	_error = Label.new()
-	_error.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
-	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_error.custom_minimum_size.x = 380
-	box.add_child(_error)
-
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_END
-	var apply := Button.new()
-	apply.text = "Appliquer"
-	apply.pressed.connect(_apply)
 	var close := Button.new()
 	close.text = "Fermer (F1)"
 	close.pressed.connect(func(): toggle(false))
-	buttons.add_child(apply)
-	buttons.add_child(close)
-	box.add_child(buttons)
+	var bottom := HBoxContainer.new()
+	bottom.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_child(close)
+	box.add_child(bottom)
 
 	visible = false
 	controller.settings_changed.connect(_on_machine_changed)
 	controller.positions_changed.connect(_on_positions_changed)
 
+
+# --- Onglet Machine --------------------------------------------------------------
+
+func _build_machine_tab(tabs: TabContainer) -> void:
+	var box := _tab(tabs)
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	box.add_child(grid)
+	grid.add_child(Label.new())
+	for c in COLUMNS:
+		grid.add_child(_small(c))
+	var letters := []
+	var ring_items := []
+	for k in 26:
+		letters.append(char(65 + k))
+		ring_items.append("%02d (%s)" % [k + 1, char(65 + k)])
+
+	grid.add_child(_small("Rotor"))
+	_greek_opt = _option(grid, ["aucun", "Beta", "Gamma"])
+	_greek_opt.item_selected.connect(func(_i): _update_states())
+	for i in 3:
+		_rotor_opts.append(_option(grid, ROTOR_NAMES))
+	grid.add_child(_small("Bague"))
+	_greek_ring_opt = _option(grid, ring_items)
+	for i in 3:
+		_ring_opts.append(_option(grid, ring_items))
+	grid.add_child(_small("Position"))
+	_greek_pos_opt = _option(grid, letters)
+	for i in 3:
+		_pos_opts.append(_option(grid, letters))
+
+	var refl := HBoxContainer.new()
+	refl.add_child(_small("Réflecteur  "))
+	_reflector_opt = _option(refl, REFLECTOR_LABELS)
+	_reflector_opt.item_selected.connect(func(_i): _update_states())
+	box.add_child(refl)
+
+	box.add_child(_small("Réflecteur D : 12 paires, notation allemande (sans J ni Y)"))
+	_ukw_edit = _line(box, "AC BZ DF EG HK IL MN OP QR ST UV WX")
+	box.add_child(_small("Fiches : paires de lettres, ou clic sur les douilles"))
+	_plug_edit = _line(box, "AV BS CG DL FU HZ IN KM OW RX")
+
+	var uhr := HBoxContainer.new()
+	_uhr_check = CheckBox.new()
+	_uhr_check.text = "Uhr (10 fiches : 1re lettre rouge, 2e noire)"
+	_uhr_check.toggled.connect(func(_b): _update_states())
+	uhr.add_child(_uhr_check)
+	uhr.add_child(_small("   Position "))
+	_uhr_spin = SpinBox.new()
+	_uhr_spin.min_value = 0
+	_uhr_spin.max_value = 39
+	uhr.add_child(_uhr_spin)
+	box.add_child(uhr)
+
+	_error = _status(box)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	var apply := Button.new()
+	apply.text = "Appliquer"
+	apply.pressed.connect(_apply)
+	buttons.add_child(apply)
+	box.add_child(buttons)
+
+
+func _apply() -> void:
+	var rotors := PackedStringArray()
+	var rings := ""
+	var positions := ""
+	for i in 3:
+		rotors.append(ROTOR_NAMES[_rotor_opts[i].selected])
+		rings += char(65 + _ring_opts[i].selected)
+		positions += char(65 + _pos_opts[i].selected)
+	var err: String = controller.apply_settings({
+		"rotors": rotors,
+		"rings": rings,
+		"positions": positions,
+		"greek": GREEK_NAMES[_greek_opt.selected],
+		"greek_ring": char(65 + _greek_ring_opt.selected),
+		"greek_position": char(65 + _greek_pos_opt.selected),
+		"reflector": REFLECTORS[_reflector_opt.selected],
+		"ukw_d": _ukw_edit.text.strip_edges().to_upper(),
+		"plugboard": _plug_edit.text.strip_edges().to_upper(),
+		"uhr": _uhr_check.button_pressed,
+		"uhr_position": int(_uhr_spin.value),
+	})
+	_report(_error, err, "Réglages appliqués.")
+
+
+## Remplit l'onglet Machine avec l'état actuel de la machine.
+func _load() -> void:
+	var e: EnigmaMachine = controller.enigma
+	for i in 3:
+		_rotor_opts[i].select(ROTOR_NAMES.find(e.rotor_names[i]))
+		_ring_opts[i].select(e.get_rings().unicode_at(i) - 65)
+	_greek_opt.select(GREEK_NAMES.find(e.greek_name))
+	_greek_ring_opt.select(e.get_greek_ring().unicode_at(0) - 65)
+	_greek_pos_opt.select(e.get_greek_position().unicode_at(0) - 65)
+	_load_positions()
+	_reflector_opt.select(REFLECTORS.find(e.reflector_name))
+	_ukw_edit.text = e.get_ukw_d_wiring()
+	_plug_edit.text = e.get_plugboard()
+	_uhr_check.button_pressed = e.uhr_enabled
+	_uhr_spin.value = e.uhr_position
+	_update_states()
+
+
+func _load_positions() -> void:
+	var pos: String = controller.enigma.get_positions()
+	for i in 3:
+		_pos_opts[i].select(pos.unicode_at(i) - 65)
+
+
+func _update_states() -> void:
+	_ukw_edit.editable = REFLECTORS[_reflector_opt.selected] == "D"
+	var m4 := _greek_opt.selected > 0
+	_greek_ring_opt.disabled = not m4
+	_greek_pos_opt.disabled = not m4
+	_uhr_spin.editable = _uhr_check.button_pressed
+
+
+# --- Onglet Messages -------------------------------------------------------------
+
+func _build_messages_tab(tabs: TabContainer) -> void:
+	var box := _tab(tabs)
+	box.add_child(_small("Messages authentiques, avec les réglages retrouvés :"))
+	var titles := []
+	for m in HistoricalMessages.MESSAGES:
+		titles.append(m.title)
+	_msg_opt = _option(box, titles)
+	_msg_opt.item_selected.connect(func(_i): _show_message())
+	_msg_info = Label.new()
+	_msg_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg_info.custom_minimum_size = Vector2(540, 0)
+	box.add_child(_msg_info)
+	var buttons := HBoxContainer.new()
+	var load_btn := Button.new()
+	load_btn.text = "Régler la machine"
+	load_btn.pressed.connect(func(): _load_message(false))
+	var type_btn := Button.new()
+	type_btn.text = "Régler et taper le message"
+	type_btn.pressed.connect(func(): _load_message(true))
+	var stop_btn := Button.new()
+	stop_btn.text = "Arrêter la frappe"
+	stop_btn.pressed.connect(func(): controller.stop_auto_type())
+	buttons.add_child(load_btn)
+	buttons.add_child(type_btn)
+	buttons.add_child(stop_btn)
+	box.add_child(buttons)
+	_msg_status = _status(box)
+	_show_message()
+
+
+func _show_message() -> void:
+	var m: Dictionary = HistoricalMessages.MESSAGES[_msg_opt.selected]
+	var st: Dictionary = m.settings
+	var rotors := " ".join(PackedStringArray(st.rotors))
+	if st.get("greek", "") != "":
+		rotors = "%s %s" % [st.greek, rotors]
+	var rings: String = st.rings
+	var positions: String = st.positions
+	if st.get("greek", "") != "":
+		rings = st.greek_ring + rings
+		positions = st.greek_position + positions
+	var text := "%s\n\n%s\nRotors : %s · Réflecteur : %s · Bagues : %s · Départ : %s\nFiches : %s" % [
+		m.description, m.machine, rotors, st.reflector, rings, positions, st.plugboard]
+	if st.has("ukw_d"):
+		text += "\nRéflecteur D : " + st.ukw_d
+	text += "\n\nChiffré (%d lettres) : %s…" % [m.cipher.replace(" ", "").length(), m.cipher.left(35)]
+	_msg_info.text = text
+	_msg_status.text = ""
+
+
+func _load_message(type_it: bool) -> void:
+	var m: Dictionary = HistoricalMessages.MESSAGES[_msg_opt.selected]
+	var st: Dictionary = m.settings.duplicate()
+	st.rotors = PackedStringArray(st.rotors)
+	for k in ["greek", "greek_ring", "greek_position"]:
+		if not st.has(k):
+			st[k] = "" if k == "greek" else "A"
+	st.uhr = false
+	controller.stop_auto_type()
+	var err: String = controller.apply_settings(st)
+	_report(_msg_status, err, "Machine réglée pour « %s »." % m.title)
+	if err != "" or not type_it:
+		return
+	if hud:
+		hud.clear_tape()
+	toggle(false)
+	controller.auto_type(m.cipher.replace(" ", ""), TYPE_INTERVAL, TYPE_HOLD)
+
+
+# --- Onglet Carnet de clés -------------------------------------------------------
+
+func _build_key_sheet_tab(tabs: TabContainer) -> void:
+	var box := _tab(tabs)
+	_sheet_title = _small("")
+	box.add_child(_sheet_title)
+	var head := _small(" Tag | Walzenlage  | Ringst.  | Steckerverbindungen           | Kenngruppen")
+	head.add_theme_font_override("font", _mono)
+	head.add_theme_font_size_override("font_size", 13)
+	box.add_child(head)
+	_sheet_list = ItemList.new()
+	_sheet_list.custom_minimum_size = Vector2(640, 260)
+	_sheet_list.add_theme_font_override("font", _mono)
+	_sheet_list.add_theme_font_size_override("font_size", 13)
+	_sheet_list.item_activated.connect(func(_i): _apply_day())
+	box.add_child(_sheet_list)
+	var buttons := HBoxContainer.new()
+	var apply := Button.new()
+	apply.text = "Appliquer le jour choisi"
+	apply.pressed.connect(_apply_day)
+	var renew := Button.new()
+	renew.text = "Nouveau carnet"
+	renew.pressed.connect(func(): _new_sheet(randi()))
+	var copy := Button.new()
+	copy.text = "Copier le carnet"
+	copy.pressed.connect(_copy_sheet)
+	buttons.add_child(apply)
+	buttons.add_child(renew)
+	buttons.add_child(copy)
+	box.add_child(buttons)
+	_sheet_status = _status(box)
+	var d := Time.get_date_dict_from_system()
+	_new_sheet(d.year * 100 + d.month)   # carnet du mois en cours, le même à chaque lancement
+
+
+func _new_sheet(seed_value: int) -> void:
+	_sheet_seed = seed_value
+	_sheet = KeySheet.generate(seed_value)
+	_sheet_title.text = "Geheim! · Heeres-Maschinenschlüssel Nr. %d · réflecteur B, 10 câbles" % (seed_value % 10000)
+	_sheet_list.clear()
+	for e in _sheet:
+		_sheet_list.add_item(KeySheet.format_line(e))
+	_sheet_status.text = ""
+
+
+func _apply_day() -> void:
+	var sel := _sheet_list.get_selected_items()
+	if sel.is_empty():
+		_report(_sheet_status, "Choisissez d'abord un jour dans la liste.", "")
+		return
+	var e: Dictionary = _sheet[sel[0]]
+	var err: String = controller.apply_settings(KeySheet.settings_for(e))
+	_report(_sheet_status, err, "Clé du %d appliquée (positions de départ inchangées)." % e.day)
+
+
+func _copy_sheet() -> void:
+	DisplayServer.clipboard_set(KeySheet.to_text(_sheet, _sheet_title.text))
+	_report(_sheet_status, "", "Carnet copié dans le presse-papiers.")
+
+
+# --- Commun ----------------------------------------------------------------------
 
 func _on_machine_changed() -> void:
 	if visible:
@@ -100,62 +345,37 @@ func toggle(show: bool) -> void:
 	visible = show
 	controller.typing_enabled = not show   # les lettres vont aux champs, pas à la machine
 	if show:
+		controller.stop_auto_type()
 		_load()
 		_error.text = ""
 
 
-## Remplit le panneau avec l'état actuel de la machine.
-func _load() -> void:
-	var e: EnigmaMachine = controller.enigma
-	for i in 3:
-		_rotor_opts[i].select(ROTOR_NAMES.find(e.rotor_names[i]))
-		_ring_opts[i].select(e.get_rings().unicode_at(i) - 65)
-	_load_positions()
-	_reflector_opt.select(["B", "C", "D"].find(e.reflector_name))
-	_ukw_edit.text = e.get_ukw_d_wiring()
-	_plug_edit.text = e.get_plugboard()
-	_update_ukw_state()
+func _tab(tabs: TabContainer) -> VBoxContainer:
+	var margin := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 8)
+	tabs.add_child(margin)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	margin.add_child(box)
+	return box
 
 
-func _load_positions() -> void:
-	var pos: String = controller.enigma.get_positions()
-	for i in 3:
-		_pos_opts[i].select(pos.unicode_at(i) - 65)
-
-
-func _apply() -> void:
-	var rotors := PackedStringArray()
-	var rings := ""
-	var positions := ""
-	for i in 3:
-		rotors.append(ROTOR_NAMES[_rotor_opts[i].selected])
-		rings += char(65 + _ring_opts[i].selected)
-		positions += char(65 + _pos_opts[i].selected)
-	var err: String = controller.apply_settings({
-		"rotors": rotors,
-		"rings": rings,
-		"positions": positions,
-		"reflector": ["B", "C", "D"][_reflector_opt.selected],
-		"ukw_d": _ukw_edit.text.strip_edges().to_upper(),
-		"plugboard": _plug_edit.text.strip_edges().to_upper(),
-	})
-	_error.text = err
-	if err == "":
-		_error.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
-		_error.text = "Réglages appliqués."
-	else:
-		_error.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
-
-
-func _update_ukw_state() -> void:
-	_ukw_edit.editable = _reflector_opt.selected == 2
-
-
-func _title(text: String) -> Label:
+func _status(parent: Node) -> Label:
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", 22)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size.x = 380
+	parent.add_child(l)
 	return l
+
+
+func _report(label: Label, err: String, ok_text: String) -> void:
+	if err == "":
+		label.add_theme_color_override("font_color", Color(0.6, 0.9, 0.6))
+		label.text = ok_text
+	else:
+		label.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+		label.text = err
 
 
 func _small(text: String) -> Label:

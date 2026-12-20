@@ -59,10 +59,16 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Molette sur un rotor | Tourner ce rotor d'un cran |
 | Clic sur deux douilles du tableau de connexions | Brancher un câble entre ces deux lettres |
 | Clic sur une douille câblée | Retirer le câble |
+| Glisser d'une douille à une autre | Brancher un câble ; glisser une fiche branchée la déplace, lâchée dans le vide elle est retirée |
+| Glisser un rotor le long de l'axe | Échanger deux rotors (couvercle ouvert) |
+| Double-clic sur un rotor | Le sortir ; la molette tourne sa bague ; double-clic ou Échap pour le remettre |
+| Double-clic sur le réflecteur | Le sortir et poser ses 12 cavaliers (réflecteur D) |
+| Clic ou molette sur la manette du couvercle | Alimentation : hell, dkl., aus, Sammler 4V |
+| Lampe d'essai de droite (tenue) / de gauche (clic) | Test des lampes / test des câbles |
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
 | Molette (ailleurs) | Zoom |
-| F1 | Panneau de réglages : rotors, bagues, positions, réflecteur B/C/D, câblage D, fiches |
+| F1 | Panneau de réglages en trois onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr. Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic |
 | F2 | Afficher ou masquer le coffret en bois |
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
@@ -71,6 +77,9 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
 | F9 | Fermer ou ouvrir le volet des rotors (sur le couvercle, au-dessus des molettes) |
+| F10 | Fermer ou ouvrir le coffret (couvercle et porte avant) ; il s'ouvre seul au lancement |
+| F11 | Tourner la manette d'alimentation |
+| Échap | Remettre en place le rotor ou le réflecteur sorti |
 | Croix de la fenêtre | Demande confirmation avant de quitter |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
@@ -85,8 +94,8 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ## Tests
 
 ```bash
-godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (63 tests, affichage requis)
+godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (70 tests)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (103 tests, affichage requis)
 ```
 
 ## Export

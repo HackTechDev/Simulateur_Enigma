@@ -42,7 +42,7 @@ Convertir les fichiers FreeCAD en un modèle 3D lisible par Godot, sans installe
 - rotors I à V avec leur câblage historique, bagues (Ringstellung) et positions de départ ;
 - avancement des rotors, avec le double pas du rotor du milieu ;
 - tableau de connexions (jusqu'à 13 paires) ;
-- réflecteurs B et C, et réflecteur D programmable : 12 paires au choix plus la paire fixe J–Y (notation de Bletchley).
+- réflecteurs B et C, et réflecteur D programmable : 12 paires au choix plus la paire fixe J–Y (notation de Bletchley). *Corrigé après l'étape 7 : la paire fixe est B–O en notation de Bletchley, et les 12 paires se saisissent en notation allemande, sans J ni Y.*
 - Les saisies invalides (lettre en double, paire avec J ou Y pour le réflecteur D…) sont refusées avec un message en français, sans modifier le réglage en cours.
 - Signaux `letter_encoded` et `positions_changed`, prévus pour piloter la 3D à l'étape 4.
 
@@ -56,7 +56,7 @@ Tests : `godot/tests/test_enigma.gd`, 30 vérifications, toutes réussies :
 
 Contrôle : casser volontairement le double pas ou les bagues fait bien échouer les tests correspondants.
 
-Limite : aucun message de référence publié avec le réflecteur D n'a été trouvé. Ce réflecteur est vérifié par ses propriétés (réciprocité, paire fixe J–Y, pas d'auto-chiffrement), pas par un message historique.
+Limite (levée après l'étape 7, voir plus bas) : aucun message de référence publié avec le réflecteur D n'a été trouvé. Ce réflecteur est vérifié par ses propriétés (réciprocité, paire fixe J–Y, pas d'auto-chiffrement), pas par un message historique.
 
 ## 4. Interaction : touches, rotors, lampes — ✅ validée
 
@@ -138,4 +138,15 @@ Ajouts faits après la fin du plan, à la demande :
 
 - **Volet des rotors** (F9) : le volet du couvercle qui recouvre les molettes, avec ses trois fenêtres, est séparé du couvercle à la conversion. Il pivote sur sa propre charnière, côté arrière, et suit le couvercle quand F5 le ferme. Le modèle CAO l'enregistre relevé ; fermé, son bord avant vient sous les deux loquets à ressort. Option de démo : `--cover-closed`.
 
-Tests : 63 vérifications d'interaction et 30 de chiffrement, toutes réussies.
+- **Chiffrement étendu** (améliorations 2 à 7) :
+  - **M4** : 4e rotor fin Beta ou Gamma (réglable, il ne tourne pas) et réflecteurs B mince et C mince. Le 4e rotor n'a pas de modèle 3D : il apparaît dans les réglages et dans l'affichage en haut à droite.
+  - **Rotors VI, VII et VIII**, à deux encoches (Z et M), et **réflecteur A** (1930).
+  - **Réflecteur D corrigé** : les feuilles de clés allemandes notent ce réflecteur sans J ni Y, dans un autre ordre ; la paire fixe est B–O dans l'alphabet du courant. Le câblage se saisit désormais en notation allemande, et il est validé par un message réel de la Luftwaffe (11 mars 1945), déchiffré par Ostwald et Weierud (Cryptologia, 2016).
+  - **Uhr** : 40 positions, 10 fiches (1re lettre en fiche rouge, 2e en noire). Câblage du disque cohérent avec les faits publiés par Crypto Museum : position 00 = fiches ordinaires, réciproque toutes les 4 positions, exemple de la position 03.
+  - **Messages historiques** (onglet « Messages » du panneau F1) : Barbarossa 1941, manuel de 1930, U-264 1942 (M4) et Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré sur la machine 3D ; le ruban affiche le texte clair.
+  - **Carnet de clés** (onglet « Carnet de clés ») : un mois au format d'époque (Walzenlage, Ringstellung, Steckerverbindungen, Kenngruppen), reproductible (graine = année et mois), appliqué d'un double-clic, copiable dans le presse-papiers.
+  - `--settings` accepte les clés `greek`, `greek_ring`, `greek_position`, `uhr`, `uhr_position` et les réflecteurs `A`, `B mince`, `C mince`.
+
+- **Manipulations dans la 3D** (améliorations 8 à 14) : rotors sortis pour régler leur bague, rotors échangés par glisser-déposer, câbles par glisser-déposer, câblage du réflecteur D sur sa face, manette d'alimentation et lampes d'essai, coffret animé (F10, ouverture au lancement), lampes progressives. Le modèle est reconstruit avec plus de sous-ensembles détaillés : rotors (bague à lettres séparée), réflecteur, manette, coffret. Corrigé au passage : la touche K allumait aussi la lampe d'essai voisine.
+
+Tests : 103 vérifications d'interaction et 70 de chiffrement, toutes réussies.
