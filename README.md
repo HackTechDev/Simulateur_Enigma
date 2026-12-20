@@ -50,6 +50,8 @@ godot --headless --path godot --import
 godot --path godot
 ```
 
+Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, menu en haut à droite, décocher « Embed Game on Next Play ». Sinon l'éditeur intercepte les touches de fonction du simulateur (F5 lance le projet, F9 met en pause…) et F5 ou F9 semblent ne marcher qu'au deuxième appui.
+
 | Commande | Action |
 |---|---|
 | Lettres A–Z (clavier) | Taper : la touche s'enfonce, les rotors avancent, la lampe s'allume |
