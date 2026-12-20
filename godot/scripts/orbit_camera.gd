@@ -1,8 +1,9 @@
 # Caméra orbitale autour d'un point cible.
 #  - clic gauche + glisser : tourner autour de la machine
+#    (sauf si le clic commence sur une touche : le contrôleur de la machine le consomme)
 #  - clic droit ou molette enfoncée + glisser : déplacer la cible
 #  - molette : zoom
-#  - F : recentrer la vue par défaut
+#  - F3 : recentrer la vue par défaut
 extends Camera3D
 
 @export var target := Vector3(0.0, 0.13, 0.0)
@@ -15,18 +16,25 @@ extends Camera3D
 @export var zoom_step := 1.12
 
 var _defaults := {}
+var _rotating := false   # vrai seulement si le clic gauche a commencé « dans le vide »
+var _panning := false
 
 func _ready() -> void:
 	_defaults = {"target": target, "distance": distance, "yaw": yaw_deg, "pitch": pitch_deg}
 	_apply()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			_rotating = event.pressed
+		elif event.button_index in [MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_panning = event.pressed
 	if event is InputEventMouseMotion:
-		if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		if _rotating and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 			yaw_deg -= event.relative.x * rotate_speed
 			pitch_deg = clampf(pitch_deg - event.relative.y * rotate_speed, -89.0, 10.0)
 			_apply()
-		elif event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
+		elif _panning and event.button_mask & (MOUSE_BUTTON_MASK_RIGHT | MOUSE_BUTTON_MASK_MIDDLE):
 			# Déplacement dans le plan de l'écran, proportionnel à la distance.
 			var k := distance * 0.0015
 			target += (-global_basis.x * event.relative.x + global_basis.y * event.relative.y) * k
@@ -38,7 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			distance = minf(max_distance, distance * zoom_step)
 			_apply()
-	elif event is InputEventKey and event.pressed and event.keycode == KEY_F:
+	elif event is InputEventKey and event.pressed and event.keycode == KEY_F3:
 		target = _defaults.target
 		distance = _defaults.distance
 		yaw_deg = _defaults.yaw

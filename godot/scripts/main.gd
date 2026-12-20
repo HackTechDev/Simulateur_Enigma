@@ -1,42 +1,88 @@
-# Scène principale : machine Enigma fixe (étape 2).
-# Touches : B = afficher/masquer le coffret en bois, F = recentrer la vue.
-# Option de ligne de commande : -- --screenshot chemin.png [--hide-box] [--view yaw,pitch,distance]
+# Scène principale du simulateur.
+# Touches : F2 = coffret en bois, F3 = recentrer la vue (géré par la caméra),
+#           F4 = remettre les rotors sur AAA et effacer le ruban.
+# Les lettres A–Z sont réservées à la frappe (voir machine_controller.gd).
+#
+# Options de ligne de commande (après « -- »), pour les captures et démos :
+#   --hide-box                    masque le coffret en bois
+#   --hide "Nom1,Nom2"            masque les nœuds dont le nom commence par ces préfixes
+#   --view yaw,pitch,distance     angle de caméra
+#   --target x,y,z                point visé par la caméra (m)
+#   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
+#   --screenshot fichier.png      capture puis quitte (après la frappe éventuelle)
+#   --quit-when-done              quitte après la frappe (utile avec --write-movie)
 extends Node3D
 
 @onready var machine: Node3D = $Machine
 @onready var camera: Camera3D = $OrbitCamera
+@onready var controller: Node = $MachineController
+@onready var hud: CanvasLayer = $Hud
 
 var _box_nodes: Array[Node3D] = []
+
 
 func _ready() -> void:
 	# Le coffret en bois (« Box Assembly ») se masque pour mieux voir la machine.
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
-	var args := OS.get_cmdline_user_args()
-	if "--hide-box" in args:
-		_set_box_visible(false)
-	var vi := args.find("--view")
-	if vi >= 0 and vi + 1 < args.size():
-		var v := args[vi + 1].split(",")
-		camera.yaw_deg = float(v[0])
-		camera.pitch_deg = float(v[1])
-		camera.distance = float(v[2])
-		camera._apply()
-	var si := args.find("--screenshot")
-	if si >= 0 and si + 1 < args.size():
-		_screenshot(args[si + 1])
+	_apply_cmdline(OS.get_cmdline_user_args())
+
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_B:
-		_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	match event.keycode:
+		KEY_F2:
+			_set_box_visible(not _box_nodes[0].visible if _box_nodes else true)
+		KEY_F4:
+			controller.reset()
+			hud.clear_tape()
+
 
 func _set_box_visible(v: bool) -> void:
 	for n in _box_nodes:
 		n.visible = v
 
-func _screenshot(path: String) -> void:
-	for i in 120:  # laisse le temps aux ombres et à l'occlusion ambiante de se stabiliser
+
+func _apply_cmdline(args: PackedStringArray) -> void:
+	if "--hide-box" in args:
+		_set_box_visible(false)
+	var hide := _arg(args, "--hide")
+	if hide != "":
+		for prefix in hide.split(","):
+			for n in machine.find_children(prefix + "*", "Node3D", true, false):
+				n.visible = false
+	var target := _arg(args, "--target")
+	if target != "":
+		var t := target.split_floats(",")
+		camera.target = Vector3(t[0], t[1], t[2])
+	var view := _arg(args, "--view")
+	if view != "":
+		var v := view.split_floats(",")
+		camera.yaw_deg = v[0]
+		camera.pitch_deg = v[1]
+		camera.distance = v[2]
+	camera._apply()
+	_run_script(_arg(args, "--type"), _arg(args, "--screenshot"), "--quit-when-done" in args)
+
+
+func _run_script(text: String, shot: String, quit_when_done: bool) -> void:
+	if text == "" and shot == "":
+		return
+	for i in 30:  # laisse le temps au rendu (ombres) de se stabiliser
 		await RenderingServer.frame_post_draw
-	print("FPS=", Engine.get_frames_per_second(), " draw_calls=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-	get_viewport().get_texture().get_image().save_png(path)
-	get_tree().quit()
+	if text != "":
+		await controller.auto_type(text.left(-1))
+		controller.press_key(text.right(1))   # dernière lettre tenue : lampe allumée
+		await get_tree().create_timer(0.4).timeout
+	if shot != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(shot)
+		print("Capture : ", shot, "  FPS=", Engine.get_frames_per_second())
+	if shot != "" or quit_when_done:
+		get_tree().quit()
+
+
+static func _arg(args: PackedStringArray, name: String) -> String:
+	var i := args.find(name)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else ""

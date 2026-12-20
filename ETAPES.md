@@ -9,7 +9,7 @@ Légende : ✅ validée · 🟡 terminée, en attente de validation · ⬜ à fa
 | 1 | Conversion CAO → glTF | ✅ validée |
 | 2 | Projet Godot et machine statique | ✅ validée |
 | 3 | Logique de chiffrement | ✅ validée |
-| 4 | Interaction : touches, rotors, lampes | ⬜ |
+| 4 | Interaction : touches, rotors, lampes | ✅ validée |
 | 5 | Réglages dans la 3D | ⬜ |
 | 6 | Finitions | ⬜ |
 | 7 | Export | ⬜ |
@@ -58,12 +58,23 @@ Contrôle : casser volontairement le double pas ou les bagues fait bien échouer
 
 Limite : aucun message de référence publié avec le réflecteur D n'a été trouvé. Ce réflecteur est vérifié par ses propriétés (réciprocité, paire fixe J–Y, pas d'auto-chiffrement), pas par un message historique.
 
-## 4. Interaction : touches, rotors, lampes — ⬜
+## 4. Interaction : touches, rotors, lampes — ✅ validée
 
-- On tape au clavier physique ou on clique sur les touches 3D.
-- La touche s'enfonce, les rotors tournent, et la lampe de la lettre chiffrée s'allume.
+`godot/scripts/machine_controller.gd` relie la logique de l'étape 3 au modèle 3D. `godot/scripts/hud.gd` gère l'affichage à l'écran.
 
-Validation : une courte démo.
+- On tape au clavier physique (AZERTY compris : c'est la lettre produite qui compte, pas la position de la touche) ou on clique sur les touches 3D.
+- La touche s'enfonce de 8 mm, les rotors avancent avec une petite animation, et la lampe de la lettre chiffrée s'allume tant que la touche est tenue.
+- Une seule touche à la fois, comme le blocage mécanique de la vraie machine.
+- Rotors calibrés sur le modèle : la lettre du haut de chaque rotor correspond à la fenêtre. Le rotor 3 est monté retourné dans la CAO, d'où un décalage de 13 lettres.
+- Les lampes reçoivent leur lettre d'après la touche la plus proche dans la même rangée.
+- À l'écran : les réglages, les fenêtres, la lettre allumée en grand, et un ruban du texte tapé et chiffré par groupes de 5.
+- Nouvelles touches, puisque les lettres servent désormais à taper : F2 pour le coffret, F3 pour recentrer, F4 pour remettre les rotors sur AAA et effacer le ruban.
+- Le clic gauche ne fait tourner la vue que s'il commence en dehors des touches.
+- Options de démo : `--type TEXTE`, `--hide "Lid Assembly"`, `--target x,y,z`, `--quit-when-done`. Une vidéo s'obtient avec `--write-movie demo.avi`.
+
+Tests : `godot/tests/test_interaction.gd` simule de vrais événements souris et clavier, 14 vérifications, toutes réussies. Les 30 tests de l'étape 3 passent toujours. Environ 38 images par seconde.
+
+Prévu pour l'étape 5 : la vraie machine se lit couvercle fermé, les lampes apparaissant derrière des lettres. Dans le modèle, ce couvercle est ouvert ; pour l'instant, la lettre allumée s'affiche aussi en grand à l'écran.
 
 ## 5. Réglages dans la 3D — ⬜
 

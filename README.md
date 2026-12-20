@@ -36,16 +36,28 @@ godot --path godot
 
 | Commande | Action |
 |---|---|
-| Clic gauche + glisser | Tourner autour de la machine |
+| Lettres A–Z (clavier) | Taper : la touche s'enfonce, les rotors avancent, la lampe s'allume |
+| Clic gauche sur une touche | Taper avec la souris |
+| Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
 | Molette | Zoom |
-| F | Recentrer la vue |
-| B | Afficher ou masquer le coffret en bois |
+| F2 | Afficher ou masquer le coffret en bois |
+| F3 | Recentrer la vue |
+| F4 | Remettre les rotors sur AAA et effacer le ruban |
 
-Faire une capture d'écran sans interaction :
+Faire une capture d'écran ou une vidéo de démonstration sans interaction :
 
 ```bash
 godot --path godot -- --hide-box --view 20,-30,0.6 --screenshot capture.png
+godot --path godot -- --hide-box --hide "Lid Assembly" --type BONJOUR --screenshot lampe.png
+godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BONJOUR --quit-when-done
+```
+
+## Tests
+
+```bash
+godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (30 tests)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (14 tests, affichage requis)
 ```
 
 ## Organisation

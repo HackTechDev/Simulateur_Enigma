@@ -33,9 +33,17 @@ The 3D Enigma simulator in `godot/` is built step by step. The user validates ea
 - It calls `tools/fcstd2glb.py`, which reads the `.FCStd` archive directly. It uses the A2plus shapes stored in `PartShape*.brp`, which are already placed in world coordinates, and the per-face colours in `DiffuseColor*`, which are sRGB and get converted to linear for glTF. It converts FreeCAD's Z-up millimetres to glTF's Y-up metres and writes one glTF node per subassembly.
 - A2plus fuses each subassembly into a single solid. `--explode "A/B"` replaces a fused subassembly with the separate parts from its own `.FCStd` file. The build uses it for the 26 key shafts, named `Keyboard <Back|Middle|Front> Key Shaft <letter> Assembly`, and the 28 `E10 LED Bulb` nodes. A bulb's letter is the one on the nearest key in the same row; the 2 extra bulbs are test lamps. The top assembly holds only 6 of the 26 keys, because A2plus skipped a FreeCAD group.
 - `tools/step2glb.py` converts STEP files. It works but is very slow on the large STEPs (over 10 minutes for the lamp board), so prefer `fcstd2glb.py`.
-- The Godot project is in `godot/`. Run it with `/home/util01/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64 --path godot`. To capture a screenshot from the command line: `... --path godot -- [--hide-box] [--view yaw,pitch,dist] --screenshot out.png`. After rebuilding the `.glb`, reimport it with `--headless --path godot --import`.
+- The Godot project is in `godot/`. Run it with `/home/util01/JEUX/GODOT/Godot_v4.7.2-stable_linux.x86_64 --path godot`. After rebuilding the `.glb`, reimport it with `--headless --path godot --import`.
+- Command-line options for screenshots and demos, handled in `scripts/main.gd`: `-- [--hide-box] [--hide "Lid Assembly,..."] [--target x,y,z] [--view yaw,pitch,dist] [--type TEXT] [--screenshot out.png] [--quit-when-done]`. `--type` holds the last letter down, so its lamp stays lit in the capture. For video, add Godot's `--write-movie out.avi --fixed-fps 25` before `--`. ffmpeg is installed to convert the result.
+- The letters A–Z are reserved for typing. The other controls are F2 (wooden box), F3 (recentre the view) and F4 (reset the rotors to AAA).
 - Performance is set for the machine's GPU, an Intel HD 630 (about 40 FPS). The project uses the **Mobile** renderer, which was twice as fast as Forward+ here, with 2048 shadows, FXAA, no MSAA, single-sided materials, and 0.25 mm tessellation. Measure FPS with `--print-fps` before you add heavy effects.
 - The cipher logic is in `godot/scripts/enigma/enigma_machine.gd` (`class_name EnigmaMachine`; it has no 3D dependency). Run its tests with `Godot --headless --path godot --script res://tests/test_enigma.gd`, which exits with 0 when they all pass. A newly added `class_name` is only recognised after `--headless --path godot --import`.
+- `scripts/machine_controller.gd` connects `EnigmaMachine` to the 3D model:
+  - It finds the key shafts and bulbs by node name and adds clickable `StaticBody3D` boxes to the keys.
+  - It reparents each `Rotor N Assembly` under a pivot on the rotor axis (glTF y = 0.076, z = -0.0695).
+  - Rotor calibration: at angle 0 the top letter, which is the window, is A, A, N. Rotor 3 is mounted flipped in the CAD. A positive rotation about X takes the window from A to B.
+- `scripts/hud.gd` draws the on-screen display.
+- `tests/test_interaction.gd` pushes real input events into the scene. It needs a display, so do not run it with `--headless`.
 - `tools/preview/` is a small Godot project that renders a `.glb` to a PNG: `Godot --path tools/preview -- in.glb out.png`.
 
 ## Assembly architecture

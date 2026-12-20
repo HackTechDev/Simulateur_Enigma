@@ -1,8 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="PackedScene" path="res://models/enigma_full.glb" id="2"]
 [ext_resource type="Script" path="res://scripts/orbit_camera.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/machine_controller.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="5"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.36, 0.40, 0.48, 1)
@@ -26,10 +28,6 @@ ambient_light_source = 3
 ambient_light_energy = 0.8
 reflected_light_source = 2
 tonemap_mode = 3
-ssao_enabled = true
-ssao_radius = 0.02
-ssao_intensity = 1.5
-ssao_detail = 0.8
 glow_enabled = true
 glow_intensity = 0.4
 
@@ -74,13 +72,11 @@ near = 0.01
 far = 20.0
 script = ExtResource("3")
 
-[node name="Aide" type="Label" parent="."]
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 600.0
-offset_bottom = 120.0
-theme_override_colors/font_color = Color(0.92, 0.88, 0.8, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 4
-text = "Clic gauche : tourner    Clic droit : déplacer    Molette : zoom
-F : recentrer    B : coffret en bois"
+[node name="MachineController" type="Node" parent="." node_paths=PackedStringArray("machine_root", "camera")]
+script = ExtResource("4")
+machine_root = NodePath("../Machine")
+camera = NodePath("../OrbitCamera")
+
+[node name="Hud" type="CanvasLayer" parent="." node_paths=PackedStringArray("controller")]
+script = ExtResource("5")
+controller = NodePath("../MachineController")
