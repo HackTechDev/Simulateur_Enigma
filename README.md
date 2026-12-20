@@ -73,7 +73,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
 | F5 | Fermer ou ouvrir le couvercle (fermé, la lampe s'allume derrière sa lettre) |
-| F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche |
+| F6 | Vue éclatée : survoler un sous-ensemble pour son nom, cliquer pour sa fiche et écarter ses pièces (second clic : les rassembler) |
 | F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
 | F9 | Fermer ou ouvrir le volet des rotors (sur le couvercle, au-dessus des molettes) |
@@ -95,7 +95,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (70 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (103 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (106 tests, affichage requis)
 ```
 
 ## Export

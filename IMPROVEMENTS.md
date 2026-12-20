@@ -29,7 +29,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Rendu et contenu 3D
 
-15. **Vue éclatée de chaque sous-ensemble en ses pièces** (moyen) : ajouter un second niveau d'éclatement à la vue F6. C'était annoncé à l'étape 6. Le modèle est déjà détaillé pièce par pièce pour le clavier, le tableau des lampes, le tableau de connexions, les rotors, le réflecteur, le couvercle, la manette d'alimentation et le coffret (pistes 8 à 13) ; il reste à détailler l'interrupteur sous le couvercle (« Power Switch Panel Assembly »), la boîte à piles et le bâti, puis à écrire les décalages par pièce.
+15. ~~**Vue éclatée de chaque sous-ensemble en ses pièces**~~ : fait. En vue éclatée (F6), un clic sur un sous-ensemble ouvre sa fiche et écarte ses pièces autour de son centre, davantage le long de ses dimensions courtes (les rotors, empilés sur leur axe) ; le survol nomme alors chaque pièce. Un second clic le referme. `build_models.sh` détaille en plus l'interrupteur, la boîte à piles, les contacts du clavier, le basculeur, le couvercle du clavier et le bâti des rotors : le modèle passe à 513 pièces et 2,07 millions de triangles (28 FPS au lieu de 30).
 16. ~~**Couleurs CAO à corriger**~~ : fait. Exceptions par début de nom dans `materials.gd` : molettes des rotors noires, loquet de bague en acier, anneau du câblage des rotors et barrettes derrière le tableau en noir.
 17. **Coordonnées de texture à la conversion** (moyen) : générer des UV dans `fcstd2glb.py` pour remplacer la projection triplanaire (veinage du bois orienté selon chaque planche, décalcomanies, gravures).
 18. **Notice du coffret lisible** (petit) : appliquer une texture de la notice et de l'insigne Enigma sur les pièces correspondantes du couvercle du coffret.

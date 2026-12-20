@@ -3,7 +3,8 @@
 # Maillage volontairement grossier (0,25 mm) : la carte graphique cible est un Intel HD 630.
 # Les sous-ensembles animés sont détaillés pièce par pièce avec --explode : touches, ampoules,
 # douilles et fiche du tableau de connexions, volet des rotors, manette d'alimentation,
-# rotors (bague à lettres séparée du corps), réflecteur D, coffret (couvercle, porte, compas).
+# rotors (bague à lettres séparée du corps), réflecteur D, coffret (couvercle, porte, compas),
+# et, pour la vue éclatée en pièces (F6), interrupteur, boîte à piles, contacts, basculeur, bâti.
 set -e
 cd "$(dirname "$0")"
 mkdir -p ../godot/models
@@ -13,4 +14,7 @@ mkdir -p ../godot/models
             "Patch Panel Assembly" "Lid Assembly/Lid Rotor Cover Assembly_002" \
             "Lid Assembly/Lid Power Switch And External Power Assembly/Lid Power Switch Actuator Assembly" \
             "Rotor 1 Assembly/Thumb Wheel Number 1 Assembly" "Rotor 2 Assembly/Thumb Wheel Number 2 Assembly" \
-            "Rotor 3 Assembly/Thumb Wheel Number 3 Assembly" "Reflector Assembly" "Box Assembly" "$@"
+            "Rotor 3 Assembly/Thumb Wheel Number 3 Assembly" "Reflector Assembly" "Box Assembly" \
+            "Power Switch Panel Assembly" "Battery Box Assembly" "Switch Board Micro Switch Mount Plate Assembly" \
+            "Rocker Assembly" "Frame Rotor Detent Hold Off Assembly" "Keyboard Top Cover Assembly" \
+            "Frame Left Rotor Bearing Plate Assembly" "Frame Right Rotor Bearing Plate Assembly" "$@"
