@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulateur Enigma 3D</title>
+  <meta name="description" content="Simulateur 3D de machine Enigma réalisé avec Godot, à partir des fichiers CAO de la réplique imprimable « Simplified Enigma Replica » de wooddragon48.">
+  <link rel="icon" href="images/icone.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="entete">
+  <a class="marque" href="#haut"><img src="images/icone.svg" alt="" width="28" height="28"> Simulateur Enigma 3D</a>
+  <nav>
+    <a href="#essayer">Essayer</a>
+    <a href="#fonctionnalites">Fonctionnalités</a>
+    <a href="#principe">Principe</a>
+    <a href="#replique">La réplique</a>
+    <a href="#technique">Technique</a>
+    <a href="#demarrer">Démarrer</a>
+    <a class="bouton-petit" href="https://github.com/HackTechDev/Simulateur_Enigma">GitHub</a>
+  </nav>
+</header>
+
+<main id="haut">
+
+<section class="accroche">
+  <div class="accroche-texte">
+    <p class="surtitre">Godot 4.7 · FreeCAD · Blender</p>
+    <h1>Une Enigma en 3D, pièce par pièce</h1>
+    <p class="chapeau">Tapez sur le clavier, regardez les rotors avancer et la lampe s'allumer. Le simulateur reprend les fichiers CAO de la réplique imprimable en 3D conçue par <strong>wooddragon48</strong>, et chiffre comme une véritable Enigma I.</p>
+    <div class="actions">
+      <a class="bouton" href="#essayer">Essayer ici</a>
+      <a class="bouton secondaire" href="jouer/">Version 3D dans le navigateur</a>
+      <a class="bouton secondaire" href="https://github.com/HackTechDev/Simulateur_Enigma">Code source</a>
+    </div>
+  </div>
+  <figure class="accroche-image">
+    <img src="images/captures/coffret.jpg" alt="La machine Enigma dans son coffret en bois, câbles branchés sur le tableau de connexions" width="1280" height="800">
+  </figure>
+</section>
+
+<section id="essayer" class="bande">
+  <div class="conteneur">
+    <h2>Essayez la machine</h2>
+    <p class="intro">Une Enigma I simplifiée, directement dans la page : tapez au clavier en gardant la souris sur la machine, ou cliquez sur les touches. La lampe de la lettre chiffrée reste allumée tant que la touche est enfoncée.</p>
+
+    <div id="demo-machine" class="demo" tabindex="-1">
+      <div class="demo-reglages">
+        <label>Rotors
+          <span class="groupe">
+            <select id="rotor-g" aria-label="Rotor gauche"><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option></select>
+            <select id="rotor-m" aria-label="Rotor du milieu"><option>I</option><option selected>II</option><option>III</option><option>IV</option><option>V</option></select>
+            <select id="rotor-d" aria-label="Rotor droit"><option>I</option><option>II</option><option selected>III</option><option>IV</option><option>V</option></select>
+          </span>
+        </label>
+        <label>Réflecteur
+          <select id="reflecteur"><option>B</option><option>C</option></select>
+        </label>
+        <label>Bagues
+          <input id="bagues" value="AAA" maxlength="3" size="4" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="large">Fiches
+          <input id="fiches" placeholder="AV BS CG…" spellcheck="false" autocomplete="off">
+        </label>
+        <button id="effacer" type="button" class="bouton-petit">Remettre à AAA</button>
+      </div>
+      <p id="demo-erreur" class="erreur" role="alert"></p>
+
+      <div class="fenetres" aria-label="Positions des rotors">
+        <div class="molette"><button type="button" data-molette="0,1" aria-label="Rotor gauche, cran suivant">▲</button><span class="fenetre">A</span><button type="button" data-molette="0,-1" aria-label="Rotor gauche, cran précédent">▼</button></div>
+        <div class="molette"><button type="button" data-molette="1,1" aria-label="Rotor du milieu, cran suivant">▲</button><span class="fenetre">A</span><button type="button" data-molette="1,-1" aria-label="Rotor du milieu, cran précédent">▼</button></div>
+        <div class="molette"><button type="button" data-molette="2,1" aria-label="Rotor droit, cran suivant">▲</button><span class="fenetre">A</span><button type="button" data-molette="2,-1" aria-label="Rotor droit, cran précédent">▼</button></div>
+      </div>
+      <div id="lampes" class="clavier lampes" aria-label="Tableau des lampes"></div>
+      <div id="touches" class="clavier touches" aria-label="Clavier"></div>
+      <div class="ruban" aria-live="polite">
+        <div><span class="etiquette">Tapé</span><span id="ruban-tape"></span></div>
+        <div><span class="etiquette chiffre">Chiffré</span><span id="ruban-chiffre"></span></div>
+      </div>
+    </div>
+    <p class="note">Un défi : réglez les rotors sur II IV V, les bagues sur BUL, les fiches sur <code>AV BS CG DL FU HZ IN KM OW RX</code> et les fenêtres sur B L A, puis tapez <code>EDPUD NRGYS ZRCXN</code>. C'est le début d'un message réel de l'opération Barbarossa (1941).</p>
+  </div>
+</section>
+
+<section id="fonctionnalites">
+  <div class="conteneur">
+    <h2>Ce que fait le simulateur</h2>
+    <div class="grille-deux">
+      <figure class="carte">
+        <img src="images/captures/lampe.jpg" alt="Couvercle fermé : la lampe de la lettre chiffrée brille derrière sa fenêtre" loading="lazy" width="1280" height="800">
+        <figcaption><h3>Taper et lire les lampes</h3><p>Clavier physique (AZERTY compris) ou clic sur les touches 3D. Les rotors avancent avec le double pas, et couvercle fermé, la lampe s'allume derrière sa lettre.</p></figcaption>
+      </figure>
+      <figure class="carte">
+        <img src="images/captures/tableau-connexions.jpg" alt="Tableau de connexions avec dix câbles branchés" loading="lazy" width="1280" height="800">
+        <figcaption><h3>Brancher les câbles</h3><p>Un clic sur deux douilles les relie par un câble ; un clic sur une fiche le retire. Le cordon pend sous le tableau, et les fiches viennent du modèle CAO.</p></figcaption>
+      </figure>
+      <figure class="carte">
+        <img src="images/captures/reglages.jpg" alt="Panneau de réglages et déchiffrement du message Barbarossa" loading="lazy" width="1280" height="800">
+        <figcaption><h3>Régler la machine</h3><p>Rotors I à V dans l'ordre voulu, bagues, positions à la molette, réflecteurs B, C ou D programmable, fiches. Toute saisie invalide est refusée avec un message clair.</p></figcaption>
+      </figure>
+      <figure class="carte">
+        <img src="images/captures/vue-eclatee.jpg" alt="Vue éclatée des sous-ensembles de la machine" loading="lazy" width="1280" height="800">
+        <figcaption><h3>Explorer la mécanique</h3><p>La vue éclatée écarte 18 groupes de pièces ; un clic sur l'un d'eux ouvre sa fiche d'information, illustrée par des rendus Blender.</p></figcaption>
+      </figure>
+    </div>
+    <ul class="liste-points">
+      <li>Bruitages synthétisés : touches, crans des rotors, fiches, couvercle.</li>
+      <li>Matériaux de finition : peinture noire givrée, laiton, acier, coffret en chêne.</li>
+      <li>13 fiches en français sur la conception de la réplique.</li>
+      <li>Versions Linux et navigateur (WebGL 2).</li>
+    </ul>
+  </div>
+</section>
+
+<section id="principe" class="bande">
+  <div class="conteneur">
+    <h2>Comment Enigma chiffre</h2>
+    <div class="grille-texte-figure">
+      <div>
+        <p>Chaque touche ferme un circuit électrique. Le courant traverse le <strong>tableau de connexions</strong>, qui échange des paires de lettres, puis les <strong>trois rotors</strong> de droite à gauche. Le <strong>réflecteur</strong> le renvoie à travers les rotors en sens inverse, puis de nouveau dans le tableau, jusqu'à une <strong>lampe</strong>.</p>
+        <p>Avant chaque lettre, le rotor de droite avance d'un cran ; à certaines positions, il entraîne celui du milieu, qui entraîne à son tour celui de gauche (avec le fameux <em>double pas</em>). Le chemin change donc à chaque lettre.</p>
+        <p>Grâce au réflecteur, la machine est réciproque : avec les mêmes réglages, taper le texte chiffré redonne le texte clair. Revers de la médaille, une lettre ne se chiffre jamais en elle-même, une faiblesse exploitée à Bletchley Park.</p>
+      </div>
+      <figure class="schema">
+        <svg viewBox="0 0 520 300" role="img" aria-labelledby="schema-titre">
+          <title id="schema-titre">Trajet du courant dans Enigma : clavier, tableau de connexions, rotors droit, milieu et gauche, réflecteur, puis retour jusqu'à la lampe</title>
+          <defs>
+            <marker id="fleche" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+            <marker id="fleche-retour" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#f2c14e"/></marker>
+          </defs>
+          <g class="bloc"><rect x="10" y="30" width="80" height="50" rx="6"/><text x="50" y="60">Clavier</text></g>
+          <g class="bloc"><rect x="10" y="210" width="80" height="50" rx="6"/><text x="50" y="240">Lampe</text></g>
+          <g class="bloc"><rect x="120" y="100" width="80" height="90" rx="6"/><text x="160" y="140">Tableau de</text><text x="160" y="158">connexions</text></g>
+          <g class="bloc rotor"><rect x="230" y="80" width="56" height="130" rx="6"/><text x="258" y="150">D</text></g>
+          <g class="bloc rotor"><rect x="300" y="80" width="56" height="130" rx="6"/><text x="328" y="150">M</text></g>
+          <g class="bloc rotor"><rect x="370" y="80" width="56" height="130" rx="6"/><text x="398" y="150">G</text></g>
+          <g class="bloc reflecteur"><rect x="445" y="80" width="64" height="130" rx="6"/><text x="477" y="140">Réfl.</text><text x="477" y="158">B</text></g>
+          <path class="aller" d="M90,55 H140 V100" marker-end="url(#fleche)"/>
+          <path class="aller" d="M200,120 H445" marker-end="url(#fleche)"/>
+          <path class="retour" d="M445,170 H200" marker-end="url(#fleche-retour)"/>
+          <path class="retour" d="M140,190 V235 H90" marker-end="url(#fleche-retour)"/>
+          <text class="legende" x="258" y="40">Rotors : droit, milieu, gauche</text>
+          <text class="legende" x="320" y="235">aller (gris) · retour (jaune)</text>
+        </svg>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="replique">
+  <div class="conteneur">
+    <h2>La réplique de wooddragon48</h2>
+    <p class="intro">Le simulateur repose sur la <a href="https://hackaday.io/project/184288-simplified-enigma-replica">Simplified Enigma Replica</a>, une réplique conçue pour l'impression 3D avec des pièces du commerce : micro-interrupteurs, ampoules LED E10, douilles bananes, pointes de contact à ressort, tubes de laiton emboîtés. Ses fichiers FreeCAD sont publiés sur <a href="https://grabcad.com/library/3d-printable-enigma-machine-1">GrabCAD</a>. Les images ci-dessous sont des rendus Blender de ce modèle, produits par le projet.</p>
+    <div class="galerie">
+      <figure><img src="images/rendus/rotors.jpg" alt="Les trois rotors" loading="lazy" width="960" height="583"><figcaption>Les trois rotors, chacun avec deux circuits imprimés.</figcaption></figure>
+      <figure><img src="images/rendus/rotor-eclate.jpg" alt="Rotor en vue éclatée" loading="lazy" width="960" height="583"><figcaption>Rotor éclaté : couronne à cliquet, circuits, contacts, bague.</figcaption></figure>
+      <figure><img src="images/rendus/reflecteur-eclate.jpg" alt="Réflecteur D en vue éclatée" loading="lazy" width="960" height="583"><figcaption>Le réflecteur D, programmable avec des douilles bananes.</figcaption></figure>
+      <figure><img src="images/rendus/fiche-eclatee.jpg" alt="Fiche du tableau de connexions en vue éclatée" loading="lazy" width="960" height="583"><figcaption>Une fiche double : broches bananes de 2 et 4 mm.</figcaption></figure>
+      <figure><img src="images/rendus/clavier.jpg" alt="Touches à tige hexagonale" loading="lazy" width="960" height="583"><figcaption>Touches à tige hexagonale et leurs ressorts.</figcaption></figure>
+      <figure><img src="images/rendus/lampes.jpg" alt="Tableau des lampes" loading="lazy" width="960" height="583"><figcaption>Tableau des lampes : douilles E10 sur circuit imprimé.</figcaption></figure>
+      <figure><img src="images/rendus/forme-couvercle.jpg" alt="Forme de cintrage du couvercle" loading="lazy" width="960" height="583"><figcaption>La forme en bois sur laquelle se plie la tôle du couvercle.</figcaption></figure>
+      <figure><img src="images/rendus/boite-piles.jpg" alt="Boîte à piles" loading="lazy" width="960" height="583"><figcaption>La boîte à piles 18650 et son circuit de charge.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="technique" class="bande">
+  <div class="conteneur">
+    <h2>Sous le capot</h2>
+    <ol class="chaine">
+      <li><strong>FreeCAD → glTF</strong><span>Les fichiers <code>.FCStd</code> sont lus directement, sans FreeCAD : formes OpenCascade déjà placées par A2plus, couleurs par face, conversion en mètres et en Y vers le haut. Environ une minute pour la machine entière.</span></li>
+      <li><strong>Godot 4.7</strong><span>Moteur de rendu Mobile pour tenir 35 à 40 images par seconde sur un GPU intégré Intel HD 630 ; Compatibility (WebGL 2) pour le navigateur.</span></li>
+      <li><strong>Logique Enigma</strong><span>Rotors I à V, réflecteurs B, C et D, double pas. Trente tests, dont le déchiffrement complet d'un message de 1941 ; une cinquantaine de tests d'interaction pilotent la scène au clavier et à la souris.</span></li>
+      <li><strong>Blender 5.2</strong><span>Les illustrations des fiches sont rendues depuis le même modèle CAO, à partir de recettes : pièces à isoler, à éclater ou à rendre translucides, angle de vue.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="demarrer">
+  <div class="conteneur">
+    <h2>Démarrer</h2>
+    <p class="intro">Il faut Linux, Python 3, Godot 4.7, et les fichiers CAO de la réplique téléchargés depuis GrabCAD (trop lourds pour le dépôt).</p>
+<pre><code>git clone https://github.com/HackTechDev/Simulateur_Enigma.git
+cd Simulateur_Enigma
+# copier « FreeCad Files/ » de GrabCAD à la racine, puis :
+python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt
+tools/build_models.sh                         # modèle 3D (~1 min)
+godot --headless --path godot --import
+godot --path godot                            # lancer le simulateur
+
+tools/export_linux.sh                         # exécutable Linux autonome
+tools/export_web.sh --serve                   # version navigateur sur http://localhost:8060/</code></pre>
+    <h3>Commandes</h3>
+    <table class="commandes">
+      <tbody>
+        <tr><th>A–Z</th><td>Taper (ou clic sur une touche 3D)</td></tr>
+        <tr><th>Molette sur un rotor</th><td>Le tourner d'un cran</td></tr>
+        <tr><th>Clic sur deux douilles</th><td>Brancher un câble</td></tr>
+        <tr><th>F1</th><td>Réglages</td></tr>
+        <tr><th>F2 · F3 · F4</th><td>Coffret · recentrer la vue · rotors sur AAA</td></tr>
+        <tr><th>F5</th><td>Fermer ou ouvrir le couvercle</td></tr>
+        <tr><th>F6 · F7 · F8</th><td>Vue éclatée · fiches d'information · son</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="credits" class="bande">
+  <div class="conteneur">
+    <h2>Crédits</h2>
+    <ul class="liste-points">
+      <li>Conception de la réplique et fichiers CAO : <strong>wooddragon48</strong>. Article : <a href="https://hackaday.io/project/184288-simplified-enigma-replica">Simplified Enigma Replica</a> (Hackaday.io). Modèles 3D : <a href="https://grabcad.com/library/3d-printable-enigma-machine-1">3D Printable Enigma Machine</a> (GrabCAD).</li>
+      <li>Les fiches d'information résument son article en français ; leurs images sont des rendus Blender de son modèle.</li>
+      <li>La machine Enigma originale : Arthur Scherbius, Chiffriermaschinen AG (années 1920 à 1940).</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer class="pied">
+  <p>Simulateur Enigma 3D · <a href="https://github.com/HackTechDev/Simulateur_Enigma">github.com/HackTechDev/Simulateur_Enigma</a></p>
+</footer>
+
+<script src="enigma.js"></script>
+</body>
+</html>
