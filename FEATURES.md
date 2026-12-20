@@ -1,0 +1,43 @@
+# Fonctionnalités
+
+Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [README](README.md), les pistes encore ouvertes dans [IMPROVEMENTS.md](IMPROVEMENTS.md).
+
+## Chiffrement
+
+- **Enigma I** : rotors I à VIII (VI, VII et VIII à deux encoches), réflecteurs A, B et C, bagues, positions de départ, double pas du rotor du milieu, tableau de connexions jusqu'à 13 câbles.
+- **M4 de la Kriegsmarine** : 4e rotor fin Beta ou Gamma, fixe pendant la frappe, avec les réflecteurs B mince et C mince. La réplique n'ayant pas de 4e rotor, il n'apparaît que dans les réglages et l'affichage.
+- **Réflecteur D programmable** : 12 paires saisies en notation allemande (sans J ni Y), paire fixe B–O. Vérifié sur un message de la Luftwaffe du 11 mars 1945.
+- **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
+- **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
+- **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
+- **Réglages partagés par lien** : une ligne comme `#rotors=II-IV-V&rings=BUL&plugs=AV-BS` dans l'adresse de la version web, ou `--settings` sur ordinateur ; « Copier le lien » dans le panneau F1.
+
+## La machine en 3D
+
+- **Modèle tiré de la CAO** de la réplique de wooddragon48 : environ 2 millions de triangles, détaillé pièce par pièce (touches, lampes, rotors, réflecteur, tableau de connexions, interrupteur, boîte à piles, bâti, coffret).
+- **Matériaux** : peinture noire givrée, acier, laiton, bois du coffret dont le veinage suit chaque planche, feutre, émail bleu de l'insigne.
+- **Clavier** : touches qui s'enfoncent au clavier ou à la souris, rotors qui avancent, lampe de la lettre chiffrée qui s'allume et s'éteint progressivement.
+- **Rotors** : molette pour les tourner ; glisser pour en échanger deux (le couvercle se relève, l'arbre sort) ; double-clic pour en sortir un et tourner sa bague, encoche comprise.
+- **Tableau de connexions** : câbles branchés par deux clics ou par glisser-déposer, fiches déplacées ou retirées.
+- **Réflecteur D** : sorti d'un double-clic, câblé en posant 12 cavaliers sur ses 24 douilles.
+- **Couvercle** (F5) : fermé, la lampe s'allume derrière sa fenêtre ; **volet des rotors** (F9).
+- **Alimentation** : manette du couvercle (hell, dkl., aus, Sammler 4V, F11) ; lampes d'essai pour tester toutes les lampes et chaque câble.
+- **Coffret en bois** (F10) : couvercle à compas articulés et porte avant animés, ouverture au lancement ; notice « Zur Beachtung! » lisible dans le couvercle (texte reconstitué) ; coffret masquable (F2).
+- **Vue éclatée** (F6) : les sous-ensembles s'écartent, se nomment au survol et ouvrent leur fiche au clic ; un clic écarte aussi leurs pièces.
+- **Fiches d'information** (F7) : 13 fiches en français d'après l'article Hackaday, illustrées de 33 rendus Blender du modèle CAO.
+- **Sons** synthétisés (touches, rotors, fiches), coupables (F8).
+- **Caméra** : rotation, déplacement, zoom, recentrage (F3).
+- **Niveaux de détail** : petites pièces sans ombre et masquées de loin, pièces internes masquées hors vue éclatée.
+
+## Version web et exports
+
+- **Linux** : un exécutable autonome (`tools/export_linux.sh`).
+- **Navigateur** : WebGL 2, sans en-têtes particuliers (`tools/export_web.sh`), avec une page de chargement aux couleurs du projet, ses crédits et ses liens.
+- **Site de présentation** (`website/`) : Enigma I jouable dans la page, captures, rendus, principe du chiffrement.
+
+## Outils
+
+- **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
+- **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
+- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--write-movie`…
+- **Tests** : chiffrement (`tests/test_enigma.gd`) et interaction à la souris et au clavier (`tests/test_interaction.gd`).

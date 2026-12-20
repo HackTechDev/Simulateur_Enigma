@@ -4,7 +4,7 @@ Simulateur 3D d'une machine Enigma, réalisé avec **Godot 4.7**. Il est basé s
 
 Le modèle représente une Enigma à 3 rotors, équipée du réflecteur programmable « D ».
 
-L'avancement est détaillé dans [ETAPES.md](ETAPES.md).
+L'avancement est détaillé dans [ETAPES.md](ETAPES.md), les fonctionnalités dans [FEATURES.md](FEATURES.md).
 
 ## Aperçu
 
@@ -140,7 +140,8 @@ tools/
   preview/        Mini-projet Godot qui rend un .glb en image
 website/          Site de présentation (page, styles, démo Enigma en JavaScript)
 ETAPES.md         Plan du projet et avancement
-IMPROVEMENTS.md   Améliorations possibles, numérotées
+FEATURES.md       Liste des fonctionnalités
+IMPROVEMENTS.md   Améliorations restant possibles, numérotées
 CLAUDE.md         Notes techniques pour Claude Code
 docs/captures/    Captures d'écran du README
 ```
