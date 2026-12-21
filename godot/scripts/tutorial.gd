@@ -18,6 +18,8 @@
 class_name Tutorial
 extends PanelContainer
 
+signal progress_changed   # étape atteinte : à enregistrer
+
 const ROTORS := ["II", "IV", "V"]
 const RINGS := "BUL"
 const REFLECTOR := "B"
@@ -64,6 +66,10 @@ var _remark := ""            # message ponctuel (mauvaise lettre…)
 var _trace_was_visible := false
 ## Réglages, ruban et caméra de l'utilisateur, rendus à la fermeture ; vide hors didacticiel.
 var user_state := {}
+## Progression, conservée d'un lancement à l'autre : chapitres terminés, et étape où chacun a été
+## quitté (absente au début et à la fin d'un chapitre). Voir SessionStore.
+var done := {}      # indice du chapitre -> true
+var resume := {}    # indice du chapitre -> étape
 
 var _title: Label
 var _counter: Label
@@ -74,6 +80,7 @@ var _next: Button
 var _action: Button
 var _menu: VBoxContainer
 var _menu_buttons: Array[Button] = []
+var _restart_buttons: Array[Button] = []
 var _chapters_button: Button
 
 
@@ -211,13 +218,70 @@ func show_menu() -> void:
 	_phrase_edit.visible = false
 	_phrase_edit.release_focus()
 	_action.visible = false
+	_refresh_menu()
 	_menu.visible = true
 	for b in [_prev, _next, _chapters_button]:
 		b.visible = false
 	_fit()
 
 
-func open_chapter(i: int) -> void:
+## Chapitres terminés, et étape où reprendre chacun des autres.
+func _refresh_menu() -> void:
+	for i in _chapters.size():
+		var c: Dictionary = _chapters[i]
+		var state := ""
+		if resume.has(i):
+			state = "  -  reprendre à l'étape %d" % (resume[i] + 1)
+		elif done.has(i):
+			state = "  -  terminé"
+		_menu_buttons[i].text = "%d. %s%s\n%s" % [i + 1, c.title, state, c.about]
+		_menu_buttons[i].add_theme_color_override("font_color",
+			Color(0.6, 0.85, 0.6) if done.has(i) else Color(0.88, 0.88, 0.88))
+		_restart_buttons[i].visible = resume.has(i)
+
+
+## Progression à enregistrer, et sa relecture (session.cfg peut avoir été modifié à la main).
+func get_progress() -> Dictionary:
+	return {"done": done.keys(), "resume": resume.duplicate(), "phrase": _phrase_edit.text, "uhr": uhr_position}
+
+
+func set_progress(p: Dictionary) -> void:
+	done = {}
+	resume = {}
+	for i in p.get("done", []):
+		if i is int and i >= 0 and i < _chapters.size():
+			done[i] = true
+	var steps: Dictionary = p.get("resume", {})
+	for i in steps:
+		if i is int and i >= 0 and i < _chapters.size() and steps[i] is int and steps[i] > 0:
+			resume[i] = steps[i]
+	_phrase_edit.text = str(p.get("phrase", DEFAULT_PHRASE))
+	uhr_position = clampi(int(p.get("uhr", 0)), 0, 39)
+
+
+## Une étape atteinte : c'est là que le chapitre reprendra. La dernière le termine.
+func _record_progress() -> void:
+	resume.erase(chapter)
+	if step == _steps.size() - 1:
+		done[chapter] = true
+	elif step > 0:
+		resume[chapter] = step
+	progress_changed.emit()
+
+
+## Met la machine dans l'état où les étapes précédentes l'auraient laissée.
+func _replay_before(target: int) -> void:
+	if chapter == 0:
+		_set_phrase(_phrase_edit.text)
+	var uhr := uhr_position   # la première étape du chapitre de l'Uhr la remet à zéro
+	for k in target:
+		if _steps[k].has("enter") and not _steps[k].get("reflector_out", false):
+			_steps[k].enter.call()
+			uhr_position = uhr
+
+
+## Ouvre un chapitre à l'étape où il a été quitté, ou au début.
+func open_chapter(i: int, from_start := false) -> void:
 	_leave_step()
 	var run := _run
 	chapter = i
@@ -233,7 +297,9 @@ func open_chapter(i: int) -> void:
 	_steps = _chapters[i].steps.call()
 	for b in [_prev, _next, _chapters_button]:
 		b.visible = true
-	go(0)
+	var first: int = 0 if from_start else mini(resume.get(i, 0), _steps.size() - 1)
+	_replay_before(first)
+	go(first)
 
 
 func _go_next() -> void:
@@ -316,6 +382,7 @@ func go(i: int) -> void:
 	_action.visible = s.has("action_button")
 	if s.has("action_label"):
 		_action.text = s.action_label
+	_record_progress()
 	_refresh()
 
 
@@ -553,11 +620,17 @@ func _build_chapters() -> void:
 			"about": "La clé de message tapée deux fois, et la faille trouvée par les Polonais."},
 	]
 	for i in _chapters.size():
-		var c: Dictionary = _chapters[i]
-		var b := _button("%d. %s\n%s" % [i + 1, c.title, c.about], open_chapter.bind(i))
+		var row := HBoxContainer.new()
+		var b := _button("", open_chapter.bind(i))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		_menu.add_child(b)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(b)
 		_menu_buttons.append(b)
+		var again := _button("Depuis le début", open_chapter.bind(i, true))
+		row.add_child(again)
+		_restart_buttons.append(again)
+		_menu.add_child(row)
+	_refresh_menu()
 
 
 func _encrypt_steps() -> Array[Dictionary]:

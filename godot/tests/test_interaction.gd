@@ -804,7 +804,7 @@ func _tutorial() -> void:
 
 func _open(tu: Tutorial, i: int, steps: int) -> void:
 	tu.show_menu()
-	tu._menu_buttons[i].pressed.emit()
+	tu.open_chapter(i, true)
 	await _seconds(0.3)
 	for k in steps:
 		tu._next.pressed.emit()
@@ -887,4 +887,34 @@ func _tutorial_chapters(tu: Tutorial) -> void:
 		tu._next.pressed.emit()
 		await _frames(2)
 	check("dernier chapitre : pas de suite", [tu.chapter, tu._next.disabled], [5, true])
+	await _tutorial_progress(tu)
+
+
+## Progression (piste 51) : chapitre terminé marqué, reprise à l'étape quittée, réglages compris.
+func _tutorial_progress(tu: Tutorial) -> void:
+	tu.show_menu()
+	check("menu : chapitre 6 terminé", [tu.done.has(5), tu._menu_buttons[5].text.contains("terminé"), tu._restart_buttons[5].visible], [true, true, false])
+	await _open(tu, 0, 5)
+	tu.stop()
+	var saved := tu.get_progress()
+	tu.set_progress({})
+	check("progression vidée", [tu.done.size(), tu.resume.size()], [0, 0])
+	tu.set_progress(str_to_var(var_to_str(saved)))   # comme après un passage par session.cfg
+	tu.start()
+	check("menu : reprendre le chapitre 1 à l'étape 6", [tu._menu_buttons[0].text.contains("reprendre à l'étape 6"), tu._restart_buttons[0].visible], [true, true])
+	tu._menu_buttons[0].pressed.emit()
+	await _seconds(0.3)
+	var e: EnigmaMachine = main.controller.enigma
+	check("chapitre 1 repris, machine réglée par les étapes passées", [tu.step, " ".join(e.rotor_names), e.get_rings(), e.get_plugboard()],
+		[5, "II IV V", "BUL", Tutorial.PLUGS])
+	tu.uhr_position = 7
+	tu.resume[4] = 3
+	tu.open_chapter(4)
+	await _seconds(0.3)
+	check("chapitre 5 repris avec la position de l'Uhr", [tu.step, tu.uhr_position, e.uhr_position], [3, 7, 7])
+	check("dernière étape atteinte : chapitre 5 terminé", [tu.done.has(4), tu.resume.has(4)], [true, false])
+	tu.show_menu()
+	tu._restart_buttons[0].pressed.emit()
+	await _seconds(0.3)
+	check("Depuis le début : première étape", [tu.chapter, tu.step, tu.resume.has(0)], [0, 0, false])
 

@@ -157,6 +157,7 @@ func _restore_session(args: PackedStringArray) -> void:
 		return
 	_load_session()
 	var mark := func(_a = null, _b = null): _session_dirty = true
+	tutorial.progress_changed.connect(mark)
 	controller.settings_changed.connect(mark)
 	controller.positions_changed.connect(mark)
 	controller.key_pressed.connect(mark)
@@ -177,6 +178,8 @@ func _load_session() -> void:
 		controller.set_power_position(clampi(int(data.power), 0, controller.POWER_POSITIONS.size() - 1), false)
 	if data.has("sound"):
 		sfx.enabled = bool(data.sound)
+	if data.get("tutorial") is Dictionary:
+		tutorial.set_progress(data.tutorial)
 
 
 func _process(delta: float) -> void:
@@ -205,6 +208,7 @@ func _save_session() -> void:
 		"tape_start": tape_start,
 		"power": controller.power_position,
 		"sound": sfx.enabled,
+		"tutorial": tutorial.get_progress(),
 	})
 
 
@@ -414,7 +418,7 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 	var chapter := _arg(args, "--chapter")
 	if chapter != "":
 		tutorial.start()
-		tutorial.open_chapter(clampi(int(chapter), 1, tutorial._chapters.size()) - 1)
+		tutorial.open_chapter(clampi(int(chapter), 1, tutorial._chapters.size()) - 1, true)
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:

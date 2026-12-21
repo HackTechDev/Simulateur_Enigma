@@ -2,7 +2,8 @@
 # (sous Linux : ~/.local/share/godot/app_userdata/<projet>/ ; dans le navigateur, IndexedDB).
 #
 # Contenu : la ligne de réglages de SettingsCode (positions courantes comprises), le ruban
-# tapé et chiffré, la position de la manette d'alimentation et l'état du son. main.gd
+# tapé et chiffré, la position de la manette d'alimentation, l'état du son et la progression
+# dans le didacticiel. main.gd
 # enregistre après chaque changement (au plus une fois par seconde) et à la fermeture.
 class_name SessionStore
 extends RefCounted

@@ -14,7 +14,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 ## Comprendre et utiliser
 
-- **Didacticiel** (Ctrl+D) : un menu de six chapitres, faits d'étapes expliquées ; la caméra montre chaque pièce, une mauvaise frappe est annulée. À la fermeture, vos réglages, votre ruban et votre vue reviennent.
+- **Didacticiel** (Ctrl+D) : un menu de six chapitres, faits d'étapes expliquées ; la caméra montre chaque pièce, une mauvaise frappe est annulée. À la fermeture, vos réglages, votre ruban et votre vue reviennent. Le menu marque les chapitres terminés et propose de reprendre un chapitre à l'étape où on l'a quitté, ou depuis le début, même après avoir relancé l'application.
   1. **Chiffrer une phrase** : réglage pas à pas avec la clé d'un vrai message de 1941, procédure d'indicateur de 1940–1945 (position de base WXC, clé de message BLA chiffrée en KCH, l'en-tête du vrai message), phrase au choix (« GUTEN TAG » par défaut), message transmis avec son Kenngruppe, puis vérification.
   2. **Déchiffrer un message reçu** : trouver la clé dans la feuille du mois grâce au Kenngruppe, retrouver la clé de message, lire le texte.
   3. **Le double pas** : quatre appuis, de ADU à BFY, qui montrent le rotor du milieu avancer deux fois de suite.
@@ -58,4 +58,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 188 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 195 tests).
