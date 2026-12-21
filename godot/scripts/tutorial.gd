@@ -4,7 +4,7 @@
 #
 # Clés d'une étape : title, text (texte ou Callable), view (VIEWS), enter (Callable), trace
 # (panneau F12), wait_typing (« Suivant » attend la fin de la frappe), wait (Callable -> bool),
-# action_label et action_button, reflector_out et check_pairs (réflecteur D sorti).
+# action_label et action_button, reflector_out et check_pairs (réflecteur D sorti), cutaway (vue en coupe).
 #
 # Premier chapitre :
 # Chaque étape règle une partie de la machine (rotors, bagues, réflecteur, tableau de
@@ -35,6 +35,7 @@ const VIEWS := {
 	"rotors": [Vector3(0, 0.085, -0.07), 15.0, -38.0, 0.36],
 	"reflector": [Vector3(-0.065, 0.085, -0.07), -60.0, -22.0, 0.3],
 	"plugboard": [Vector3(0, 0.05, 0.15), 0.0, -10.0, 0.45],
+	"mechanism": CutawayView.VIEW,
 	"windows": [Vector3(0, 0.1, -0.06), 0.0, -50.0, 0.4],
 	"ukw": [Vector3(-0.01, 0.2, 0.09), 0.0, -12.0, 0.22],
 	"keyboard": [Vector3(0, 0.07, 0.02), 0.0, -48.0, 0.55],
@@ -174,6 +175,8 @@ func start() -> void:
 	_trace_was_visible = main.hud.trace_panel.visible
 	if user_state.is_empty():
 		_save_user_state()
+		if main.cutaway.on:   # rendre la vue d'avant la coupe
+			user_state.camera = main.cutaway._saved_view
 	visible = true
 	show_menu()
 
@@ -206,6 +209,7 @@ func _restore_user_state() -> void:
 
 func show_menu() -> void:
 	_leave_step()
+	main.cutaway.set_on(false, false)
 	chapter = -1
 	step = 0
 	_steps = []
@@ -335,6 +339,7 @@ func _place_panel() -> void:
 func stop() -> void:
 	visible = false
 	_leave_step()
+	main.cutaway.set_on(false, false)
 	_steps = []
 	chapter = -1
 	_reflector_in()
@@ -352,6 +357,7 @@ func stop() -> void:
 func _make_machine_ready() -> void:
 	if main.exploded.exploded:
 		main.exploded.set_exploded(false, false)
+	main.cutaway.set_on(false, false)
 	main.rotor_handling.put_back()
 	await _reflector_in()
 	if not main.reflector_wiring.pairs_changed.is_connected(_on_pairs_changed):
@@ -376,6 +382,7 @@ func go(i: int) -> void:
 		s.enter.call()
 	if s.has("view"):
 		_move_camera(s.view)
+	main.cutaway.set_on(s.get("cutaway", false), false)
 	if not s.get("reflector_out", false):
 		_reflector_in()
 	_phrase_edit.visible = chapter == 0 and i == 0

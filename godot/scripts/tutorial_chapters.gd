@@ -145,6 +145,18 @@ static func double_step(t: Tutorial) -> Array[Dictionary]:
 		("[b]BFX -> BFY[/b] : tout redevient normal, seul le rotor de droite avance. Le rotor du milieu ne "
 			+ "bougera plus avant que celui de droite revienne sur V, presque un tour plus loin."),
 	]
+	var pawls := [
+		("Les mêmes appuis, vus de l'arrière et au ralenti, une fois la machine dégagée. Le rotor de droite est "
+			+ "maintenant à gauche de l'image. Les [b]cliquets engagés sont en jaune[/b] ; les autres sont "
+			+ "retenus par la bague du rotor voisin.\n\nGardez la touche [b]A[/b] enfoncée pour bien voir la dent poussée."),
+		("[b]ADV[/b] : un deuxième cliquet est passé au jaune. L'encoche du rotor de droite l'a laissé "
+			+ "tomber sur la roue du rotor du milieu.\n\nTapez encore [b]A[/b]."),
+		("[b]AEW[/b] : le cliquet du milieu est de nouveau retenu, mais celui du rotor de gauche est tombé dans "
+			+ "l'encoche du rotor du milieu. En montant, il poussera les deux.\n\nTapez encore [b]A[/b]."),
+		("[b]BFX[/b] : le rotor de gauche et celui du milieu ont avancé ensemble. Seul le cliquet de droite "
+			+ "reste engagé.\n\nTapez [b]A[/b] une dernière fois."),
+		"[b]BFY[/b] : seul le rotor de droite a avancé. Passez à l'étape suivante.",
+	]
 	return [
 		{
 			"title": "Comment les rotors avancent",
@@ -164,6 +176,15 @@ static func double_step(t: Tutorial) -> Array[Dictionary]:
 			"wait_typing": true,
 			"enter": func(): t._begin_typing("AAAA", STEP_START, STEP_KEY),
 			"text": func(): return (comments[t._typed] + "\n\n[code]Fenêtres : " + GOLD + "[/code]") % (
+				" -> ".join(t._target_pos.slice(0, t._typed + 1))),
+		},
+		{
+			"title": "Les cliquets en action",
+			"view": "mechanism",
+			"cutaway": true,
+			"wait_typing": true,
+			"enter": func(): t._begin_typing("AAAA", STEP_START, STEP_KEY),
+			"text": func(): return (pawls[t._typed] + "\n\n[code]Fenêtres : " + GOLD + "[/code]") % (
 				" -> ".join(t._target_pos.slice(0, t._typed + 1))),
 		},
 		{

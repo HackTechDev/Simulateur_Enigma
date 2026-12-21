@@ -14,7 +14,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Outillage et qualité
 
-29. **Tests d'interaction sans écran** (petit) : les lancer sous `xvfb-run`, pour pouvoir les automatiser. Cela les rendrait aussi plus fiables : sur le bureau, la vraie souris ou le clavier, quand ils touchent la fenêtre de test, faussent parfois un clic ou ajoutent une lettre au ruban. La suite compte maintenant 203 vérifications qui s'enchaînent dans une seule scène, et dure plusieurs minutes quand l'éditeur ou le jeu tourne à côté ; un test qui guette une lampe a déjà échoué une fois dans ces conditions, sans se reproduire : la découper en parties indépendantes permettrait de les lancer en parallèle, ou d'en relancer une seule.
+29. **Tests d'interaction sans écran** (petit) : les lancer sous `xvfb-run`, pour pouvoir les automatiser. Cela les rendrait aussi plus fiables : sur le bureau, la vraie souris ou le clavier, quand ils touchent la fenêtre de test, faussent parfois un clic ou ajoutent une lettre au ruban. La suite compte maintenant 225 vérifications qui s'enchaînent dans une seule scène, et dure plusieurs minutes quand l'éditeur ou le jeu tourne à côté ; un test qui guette une lampe a déjà échoué une fois dans ces conditions, sans se reproduire : la découper en parties indépendantes permettrait de les lancer en parallèle, ou d'en relancer une seule.
 30. **Intégration continue** (moyen) : tests de chiffrement, tests d'interaction et exports, à chaque commit. Les sources CAO et le modèle n'étant pas dans le dépôt, il faudrait un modèle réduit de test ou un cache des `.glb`.
 31. **Mesure de performance automatique** (petit) : un script qui relève les FPS sur quelques vues fixes, pour repérer une régression comme celles de l'étape 2. Les mesures de la piste 19 montrent un écart de 10 à 15 % d'un lancement à l'autre : un tel script devrait répéter chaque mesure.
 32. **Conversion plus rapide** (moyen) : paralléliser `fcstd2glb.py` par sous-ensemble, et ne régénérer que ce qui a changé.
@@ -37,7 +37,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 47. **Didacticiel au doigt et sur le web** (petit) : il s'ouvre par Ctrl+D, absent des tablettes, et demande de taper au clavier. Un bouton à l'écran (avec la piste 21) et un lien `#tutorial` dans l'adresse de la version web le rendraient accessible partout.
 48. **Page de préférences** (petit à moyen) : le panneau F1 règle la machine, mais rien ne règle l'application. Une page à part réunirait volume, taille du texte (piste 27), langue (piste 26), qualité graphique (ombres, niveaux de détail) durée d'apparition du fil du courant et animation d'ouverture (complète, rapide ou aucune ; aujourd'hui, seule l'option `--no-intro` la supprime), le tout conservé d'un lancement à l'autre.
 53. **Câbles repliés dans le coffret** (moyen) : coffret fermé, les câbles sont débranchés et cachés. On pourrait les laisser branchés, plaqués entre le tableau et la porte. Il faut d'abord mesurer si les fiches tiennent derrière la porte fermée.
-55. **Montrer le basculeur et les cliquets** (moyen) : ils bougent à chaque touche (piste 54), mais les rotors et le couvercle les cachent presque entièrement. Une vue en coupe, rotors et bâti translucides, les montrerait, par exemple au chapitre 3 du didacticiel (double pas). Les ressorts de rappel du basculeur et les bras de crantage des molettes, encore fixes, seraient animés en même temps.
 
 ## Casser le code
 
@@ -58,5 +57,5 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Comprendre
 
-64. **Ralenti d'une touche** (petit à moyen) : suivre une seule lettre au ralenti : la touche, le cliquet, le rotor, le courant, puis la lampe. À faire avec la vue en coupe de la piste 55.
+64. **Ralenti d'une touche** (petit à moyen) : suivre une seule lettre au ralenti : la touche, le cliquet, le rotor, le courant, puis la lampe. La vue en coupe (Ctrl+M) ralentit déjà les rotors et les cliquets : il reste à y enchaîner la touche, le courant et la lampe.
 65. **Autres Enigma** (moyen) : la version commerciale, celle des chemins de fer et celle de l'Abwehr, pour comparer leurs faiblesses. Leurs câblages et leur mécanisme d'avance sont à vérifier sur des sources publiées ; la 3D resterait celle de l'Enigma I.

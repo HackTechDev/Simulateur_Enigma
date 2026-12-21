@@ -46,7 +46,7 @@ func _ready() -> void:
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
 		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban\n"
-		+ "Ctrl+D : didacticiel · Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
+		+ "Ctrl+M : vue en coupe des cliquets · Ctrl+D : didacticiel · Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
 	help.position = Vector2(16, 12)
 	help.visible = false
 	_help_tip = _label(16, Color(TEXT_COLOR, 0.6))

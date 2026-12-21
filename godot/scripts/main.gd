@@ -22,6 +22,7 @@
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
+#   --cutaway                     vue en coupe du mécanisme (Ctrl+M)
 #   --tutorial                    ouvre le didacticiel (Ctrl+D)
 #   --chapter N                   ouvre le didacticiel au chapitre N (1 à 6)
 #   --trace                       affiche le trajet du courant (F12)
@@ -50,6 +51,7 @@ extends Node3D
 var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
+var cutaway: CutawayView
 var current_path: CurrentPath3D
 var _typing_before_dialog := true
 
@@ -76,6 +78,10 @@ func _ready() -> void:
 	rocker.controller = controller
 	add_child(rocker)
 	rocker.setup(machine)
+	cutaway = CutawayView.new()
+	cutaway.name = "Cutaway"
+	cutaway.main = self
+	add_child(cutaway)
 	tutorial = Tutorial.new()
 	tutorial.name = "Tutorial"
 	tutorial.main = self
@@ -293,6 +299,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.toggle_help()
 			KEY_D:
 				tutorial.toggle()
+			KEY_M:
+				if cutaway.on:
+					cutaway.set_on(false)
+				elif exploded.exploded:
+					controller.show_hint("Quittez d'abord la vue éclatée (F6).", 2.5)
+				elif _machine_reachable("la vue en coupe"):
+					cutaway.set_on(true)
 			KEY_Q:   # même confirmation que la croix de la fenêtre (rien à quitter sur le web)
 				if not OS.has_feature("web") and not quit_dialog.visible:
 					quit_dialog.popup_centered()
@@ -304,6 +317,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				copy_tape()
 				controller.show_hint("Ruban copié dans le presse-papiers.", 2.0)
 		return
+	# Ces commandes agissent sur des pièces que la vue en coupe cache : on en sort d'abord.
+	if cutaway.on and event.keycode in [KEY_F2, KEY_F5, KEY_F6, KEY_F9, KEY_F10, KEY_ESCAPE]:
+		cutaway.set_on(false)
 	match event.keycode:
 		KEY_F1:
 			hud.settings.toggle(not hud.settings.visible)
@@ -352,7 +368,7 @@ const VIEW_TIME := 0.6
 
 ## Vrai si un changement de fiches peut être montré : machine assemblée, coffret ouvert.
 func can_show_plugging() -> bool:
-	return box.is_open and not box.busy() and not exploded.exploded and not _parts_out()
+	return box.is_open and not box.busy() and not exploded.exploded and not cutaway.on and not _parts_out()
 
 
 ## Regarde le branchement en cours, puis rend sa vue à l'utilisateur (sauf s'il a bougé la
@@ -451,6 +467,8 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 	if chapter != "":
 		tutorial.start()
 		tutorial.open_chapter(clampi(int(chapter), 1, tutorial._chapters.size()) - 1, true)
+	if "--cutaway" in args:
+		cutaway.set_on(true)
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:

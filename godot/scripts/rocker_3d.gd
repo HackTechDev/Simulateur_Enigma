@@ -7,6 +7,9 @@
 # de voisin et travaille toujours. Au double pas, c'est le cliquet de gauche, dans l'encoche du
 # rotor du milieu, qui entraîne aussi celui-ci : celui du milieu reste écarté.
 #
+# Suivent aussi le mouvement : les deux ressorts de rappel du basculeur, et les bras de crantage,
+# dont le galet passe d'un creux à l'autre de la molette quand le rotor tourne.
+#
 # Cotes relevées sur la CAO (repère glTF, en m, plan y, z). La pointe d'un cliquet au repos est
 # juste sous une dent, les rotors étant alignés par machine_controller.gd (piste 50).
 class_name Rocker3D
@@ -24,6 +27,22 @@ const RETURN_TIME := 0.12
 const PAWLS := ["Rocker Ratchet Driver Assembly_003", "Rocker Ratchet Driver Assembly_002",
 	"Rocker Ratchet Driver Assembly"]        # gauche, milieu, droite
 
+## Ressorts de rappel : fixés en haut, accrochés au basculeur en bas (y, z).
+const SPRING_TOP := Vector2(0.0876, 0.0631)
+const SPRING_HOOK := Vector2(0.0282, 0.0631)
+const SPRINGS := ["Keyboard Rocker Spring", "Keyboard Rocker Spring_001*"]
+## Crantage : axe des bras, centre des galets, profondeur des creux de la molette, et ressorts
+## (point fixe, longueur, bras de levier).
+const DETENT_AXIS := Vector2(0.0415, -0.1305)
+const DETENT_ROLLER := Vector2(0.0888, -0.1213)
+const DETENT_DEPTH := 0.0031
+const DETENT_SPRING := Vector2(0.0159, -0.1021)
+const DETENT_SPRING_LENGTH := 0.0189
+const DETENT_ARMS := ["Frame Detent Arm Assembly_003", "Frame Detent Arm Assembly_002",
+	"Frame Detent Arm Assembly"]
+const DETENT_SPRINGS := ["Frame Rotor Detent Spring", "Frame Rotor Detent Spring_002",
+	"Frame Rotor Detent Spring_003"]
+
 var controller: Node
 var stroke := 0.0                            # course : 0 au repos, 1 en haut
 var engaged := [false, false, true]          # cliquets qui ne sont pas tenus par une bague
@@ -35,6 +54,9 @@ var _pawls: Array[Node3D] = []
 var _radius := [TIP_RADIUS, TIP_RADIUS, TIP_RADIUS]
 var _angle := [TIP_ANGLE, TIP_ANGLE, TIP_ANGLE]
 var _rising := false
+var _springs: Array[Node3D] = []
+var _arms: Array[Node3D] = []
+var _arm_springs: Array[Node3D] = []
 var _tween: Tween
 
 
@@ -57,6 +79,7 @@ func setup(machine_root: Node3D) -> void:
 	var arm := _tip(TIP_RADIUS, TIP_ANGLE) - SHAFT
 	_length = arm.length()
 	_rest_angle = arm.angle()
+	_setup_followers(machine_root)
 	controller.rocker = self
 	controller.positions_changed.connect(func(_p): _update_engaged())
 	controller.settings_changed.connect(_update_engaged)
@@ -64,6 +87,30 @@ func setup(machine_root: Node3D) -> void:
 	for i in 3:
 		_radius[i] = _target_radius(i)
 	_place()
+
+
+## Ressorts et bras de crantage, chacun sous un pivot à son point fixe.
+func _setup_followers(machine_root: Node3D) -> void:
+	for pattern in SPRINGS:
+		var found := machine_root.find_children(pattern, "MeshInstance3D", true, false)
+		if not found.is_empty():
+			_springs.append(_wrap(found[0], SPRING_TOP))
+	for i in 3:
+		var arm := machine_root.find_child(DETENT_ARMS[i], true, false) as Node3D
+		var spring := machine_root.find_child(DETENT_SPRINGS[i], true, false) as Node3D
+		if arm and spring:
+			_arms.append(_wrap(arm, DETENT_AXIS))
+			_arm_springs.append(_wrap(spring, DETENT_SPRING))
+
+
+func _wrap(part: Node3D, at: Vector2) -> Node3D:
+	var p := _add_pivot(part.get_parent(), String(part.name) + " Pivot", at)
+	part.reparent(p)
+	return p
+
+
+func pawl_meshes(i: int) -> Array[Node]:
+	return _pawls[i].find_children("*", "MeshInstance3D", true, false)
 
 
 func _add_pivot(parent: Node3D, name: String, at: Vector2) -> Node3D:
@@ -79,13 +126,13 @@ func press() -> void:
 	_update_engaged()
 	_rising = true
 	stroke = 0.0
-	_animate(1.0, controller.ROTOR_STEP_TIME, Tween.TRANS_BACK)   # comme les rotors
+	_animate(1.0, controller.step_time(), controller.step_curve())   # comme les rotors
 
 
 func release() -> void:
 	_rising = false
 	_update_engaged()
-	_animate(0.0, RETURN_TIME, Tween.TRANS_QUAD)
+	_animate(0.0, maxf(RETURN_TIME, controller.step_time() * 0.6), Tween.TRANS_QUAD)
 
 
 func _animate(to: float, time: float, curve: Tween.TransitionType) -> void:
@@ -132,6 +179,21 @@ func _place() -> void:
 		var from_axis := tip - _axis
 		_angle[i] = atan2(-from_axis.y, from_axis.x)
 		_pawls[i].rotation.x = (tip - shaft).angle() - _rest_angle - tilt
+	var hook := PIVOT + (SPRING_HOOK - PIVOT).rotated(tilt)
+	for s in _springs:
+		s.scale.y = (SPRING_TOP.x - hook.x) / (SPRING_TOP.x - SPRING_HOOK.x)
+	for i in _arms.size():
+		var a := _detent_angle(controller._rotor_pivots[i].rotation.x)
+		_arms[i].rotation.x = a
+		_arm_springs[i].scale.z = 1.0 - (DETENT_SPRING.x - DETENT_AXIS.x) * a / DETENT_SPRING_LENGTH
+
+
+## Angle d'un bras de crantage : son galet suit les 26 creux de la molette.
+func _detent_angle(rotor_angle: float) -> float:
+	var rise := DETENT_DEPTH * (1.0 - cos(rotor_angle * 26.0)) / 2.0
+	var outward := (DETENT_ROLLER - _axis).normalized()
+	var arm := DETENT_ROLLER - DETENT_AXIS
+	return rise / Vector2(-arm.y, arm.x).dot(outward)
 
 
 ## Position (y, z) de la pointe d'un cliquet, par son rayon et son angle.

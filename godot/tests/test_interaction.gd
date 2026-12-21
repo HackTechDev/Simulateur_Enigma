@@ -276,6 +276,7 @@ func _run() -> void:
 	await _session()
 	await _text()
 	await _rocker()
+	await _cutaway()
 	await _trace()
 	await _help()
 	await _tutorial()
@@ -762,6 +763,37 @@ func _rocker() -> void:
 	check("AEW : double pas, le cliquet de gauche est dans l'encoche du milieu", [ctrl.enigma.get_positions(), rk.engaged], ["AEW", [true, false, true]])
 
 
+## Vue en coupe (piste 55), Ctrl+M.
+func _cutaway() -> void:
+	print("Vue en coupe (55)")
+	var ctrl: Node = main.controller
+	var cut: CutawayView = main.cutaway
+	var shown := func(): return main.machine.get_children().filter(func(n): return n is Node3D and n.visible).size()
+	var before: int = shown.call()
+	var view: Array = main.camera.view()
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "ADU"})
+	await _ctrl_key(KEY_M)
+	await _seconds(1.1)
+	check("Ctrl+M : clavier et carter cachés, rotors visibles", [cut.on, main.machine.get_node("Case Assembly").visible,
+		main.machine.get_node("Lamp Board Assembly").visible, ctrl.rotor_carriers[0].is_visible_in_tree()], [true, false, false, true])
+	var arm: Node3D = ctrl.rocker._arms[2]
+	await _key("a", true)
+	var widest := 0.0
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 900:
+		await process_frame
+		widest = maxf(widest, absf(arm.rotation.x))
+	check("on tape dans la vue en coupe", ctrl.enigma.get_positions(), "ADV")
+	check("le galet de crantage passe la bosse et retombe", [widest > deg_to_rad(1.5), absf(arm.rotation.x) < 0.001], [true, true])
+	check("ressorts du basculeur tendus", ctrl.rocker._springs.size() == 2 and ctrl.rocker._springs[0].scale.y > 1.05, true)
+	await _key("a", false)
+	await _key_code(KEY_ESCAPE)
+	await _seconds(1.1)
+	check("Échap : machine entière, vue et vitesse rendues", [cut.on, shown.call(), main.camera.view()[0].is_equal_approx(view[0]), is_equal_approx(main.camera.view()[3], view[3]), ctrl.slow_step],
+		[false, before, true, true, 0.0])
+	check("pièces repeintes comme avant", ctrl.rocker.pawl_meshes(2).all(func(mi): return mi.material_override == null), true)
+
+
 ## Aide des commandes : masquée au départ, Ctrl+A l'affiche puis la masque.
 func _help() -> void:
 	print("Aide (Ctrl+A)")
@@ -908,6 +940,20 @@ func _tutorial_chapters(tu: Tutorial) -> void:
 		seen.append(ctrl.enigma.get_positions())
 	check("ch. 3 : double pas du rotor du milieu", seen, ["ADU", "ADV", "AEW", "BFX", "BFY"])
 	check("ch. 3 : frappe terminée", tu._next.disabled, false)
+	tu._next.pressed.emit()
+	await _frames(2)
+	var cut: CutawayView = main.cutaway
+	check("ch. 3 : vue en coupe pour les cliquets", [cut.on, ctrl.enigma.get_positions()], [true, "ADU"])
+	var pawl_states := []
+	for i in 4:
+		pawl_states.append(ctrl.rocker.engaged.duplicate())
+		await _type_all("a")
+		await _seconds(0.6)
+	check("ch. 3 : cliquets engagés avant chaque appui", pawl_states,
+		[[false, false, true], [false, true, true], [true, false, true], [false, false, true]])
+	tu._next.pressed.emit()
+	await _frames(2)
+	check("ch. 3 : la machine est de nouveau entière", [cut.on, main.machine.get_node("Case Assembly").visible], [false, true])
 
 	await _open(tu, 3, 1)
 	await _seconds(1.6)

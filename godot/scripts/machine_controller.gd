@@ -33,6 +33,7 @@ var reflector_wiring: Node
 var typing_enabled := true
 ## Vrai pendant la vue éclatée : ni frappe, ni clic sur les touches, douilles ou rotors.
 var locked := false
+var slow_step := 0.0   # durée d'un cran dans la vue en coupe ; 0 : normale
 ## Vrai quand le coffret est fermé : la machine est hors d'atteinte.
 var box_closed := false
 ## Vrai quand la porte avant du coffret est relevée : le tableau de connexions est caché.
@@ -846,7 +847,7 @@ func _pick(screen_pos: Vector2) -> Object:
 	var from := camera.project_ray_origin(screen_pos)
 	var to := from + camera.project_ray_normal(screen_pos) * 5.0
 	var hit := camera.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to))
-	if hit and hit.collider.has_meta("kind"):
+	if hit and hit.collider.has_meta("kind") and hit.collider.is_visible_in_tree():
 		return hit.collider
 	return null
 
@@ -878,11 +879,20 @@ func _set_rotor_angle(i: int, steps: int, animate: bool) -> void:
 	if _rotor_tweens[model] and _rotor_tweens[model].is_valid():
 		_rotor_tweens[model].kill()
 	if animate:
-		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(pivot, "rotation:x", angle, ROTOR_STEP_TIME)
+		var tw := create_tween().set_trans(step_curve()).set_ease(Tween.EASE_OUT)
+		tw.tween_property(pivot, "rotation:x", angle, step_time())
 		_rotor_tweens[model] = tw
 	else:
 		pivot.rotation.x = angle
+
+
+## Durée et courbe d'un cran : ralenties dans la vue en coupe, sauf en frappe automatique.
+func step_time() -> float:
+	return slow_step if slow_step > 0.0 and not auto_typing else ROTOR_STEP_TIME
+
+
+func step_curve() -> Tween.TransitionType:
+	return Tween.TRANS_BACK if step_time() == ROTOR_STEP_TIME else Tween.TRANS_SINE
 
 
 ## Le corps de chaque rotor est décalé de sa bague par rapport à la bague à lettres.
