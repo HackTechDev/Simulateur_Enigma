@@ -10,7 +10,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
 - **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
 - **Panneau de réglages** (F1) en cinq onglets : Machine (rotors, bagues, positions, réflecteur, fiches), Messages, Carnet de clés, Texte, Morse. Une configuration incohérente est refusée avec un message, sans rien changer. Une section repliable « Accessoires et variantes » regroupe l'Uhr, le 4e rotor de la M4 et le câblage du réflecteur D ; repliée, elle nomme ceux qui sont actifs.
-- **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
+- **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie. Un **carnet commun**, tiré d'un mot de passe, donne les mêmes clés à deux correspondants, avec un nouveau carnet chaque mois.
 
 ## Comprendre et utiliser
 
@@ -67,4 +67,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 70 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 88 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 73 tests).

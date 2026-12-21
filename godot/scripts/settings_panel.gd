@@ -50,6 +50,7 @@ var _sheet_seed := 0
 var _sheet_title: Label
 var _sheet_list: ItemList
 var _sheet_status: Label
+var _sheet_password: LineEdit
 var _mono: SystemFont
 var _text_edit: TextEdit
 var _text_status: Label
@@ -439,6 +440,18 @@ func _build_key_sheet_tab(tabs: TabContainer) -> void:
 	buttons.add_child(renew)
 	buttons.add_child(copy)
 	box.add_child(buttons)
+	box.add_child(_small("Carnet commun : le même mot de passe donne le même carnet à votre correspondant."))
+	var shared := HBoxContainer.new()
+	_sheet_password = LineEdit.new()
+	_sheet_password.placeholder_text = "Mot de passe convenu"
+	_sheet_password.custom_minimum_size.x = 280
+	_sheet_password.text_submitted.connect(func(_t): _shared_sheet())
+	shared.add_child(_sheet_password)
+	var open_shared := Button.new()
+	open_shared.text = "Ouvrir le carnet commun"
+	open_shared.pressed.connect(_shared_sheet)
+	shared.add_child(open_shared)
+	box.add_child(shared)
 	_sheet_status = _status(box)
 	var d := Time.get_date_dict_from_system()
 	_new_sheet(d.year * 100 + d.month)   # carnet du mois en cours, le même à chaque lancement
@@ -509,11 +522,23 @@ func _type_text(text: String) -> void:
 func _new_sheet(seed_value: int) -> void:
 	_sheet_seed = seed_value
 	_sheet = KeySheet.generate(seed_value)
-	_sheet_title.text = "Geheim! · Heeres-Maschinenschlüssel Nr. %d · réflecteur B, 10 câbles" % (seed_value % 10000)
+	_sheet_title.text = "Geheim! · Heeres-Maschinenschlüssel Nr. %04d · réflecteur B, 10 câbles" % (seed_value % 10000)
 	_sheet_list.clear()
 	for e in _sheet:
 		_sheet_list.add_item(KeySheet.format_line(e))
 	_sheet_status.text = ""
+
+
+## Carnet du mois en cours tiré du mot de passe. Il n'est pas conservé au prochain lancement.
+func _shared_sheet() -> void:
+	var d := Time.get_date_dict_from_system()
+	var shared := KeySheet.shared_seed(_sheet_password.text, d.year, d.month)
+	if shared == 0:
+		_report(_sheet_status, "Entrez d'abord le mot de passe convenu.", "")
+		return
+	_new_sheet(shared)
+	_report(_sheet_status, "", ("Carnet commun de %02d/%d. Vérifiez avec votre correspondant que vous avez le même numéro, %04d ; "
+		+ "il change chaque mois.") % [d.month, d.year, shared % 10000])
 
 
 func _apply_day() -> void:

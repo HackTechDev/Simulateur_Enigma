@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared"]
 
 
 func _run() -> void:
@@ -306,3 +306,22 @@ func _link() -> void:
 	rec.close()
 	ctrl.apply_settings({"greek": "", "reflector": "B"})
 	main.hud.clear_tape()
+
+
+func _shared() -> void:
+	print("Carnet de clés commun (63)")
+	var panel: Node = main.hud.settings
+	panel.toggle(true)
+	var usual: int = panel._sheet_seed
+	panel._shared_sheet()
+	check("sans mot de passe : refusé, carnet inchangé", [panel._sheet_seed, "mot de passe" in panel._sheet_status.text], [usual, true])
+	panel._sheet_password.text = "Forêt noire"
+	panel._sheet_password.text_submitted.emit(panel._sheet_password.text)
+	var first: String = panel._sheet_list.get_item_text(0)
+	check("carnet commun ouvert, numéro affiché", [panel._sheet_seed != usual, "%04d" % (panel._sheet_seed % 10000) in panel._sheet_title.text], [true, true])
+	panel._new_sheet(usual)
+	panel._sheet_password.text = "foret noire"
+	panel._shared_sheet()
+	check("le correspondant obtient le même", panel._sheet_list.get_item_text(0), first)
+	panel._new_sheet(usual)
+	panel.toggle(false)

@@ -44,6 +44,20 @@ static func generate(seed_value: int, days := 31) -> Array:
 	return sheet
 
 
+## Graine d'un carnet commun : le même mot de passe donne le même carnet à tous, un par mois.
+## Majuscules, accents et espaces ne comptent pas. SHA-256 plutôt que hash() : le résultat ne
+## dépend ni de la version de Godot ni de la plateforme.
+static func shared_seed(password: String, year: int, month: int) -> int:
+	var clean := ""
+	for ch in password.to_upper():
+		var folded := EnigmaMachine.letters_only(ch)
+		clean += folded if folded != "" else ch.strip_edges()
+	if clean == "":
+		return 0
+	var digest := ("%s/%04d-%02d" % [clean, year, month]).sha256_buffer()
+	return digest.decode_u64(0) & 0x7fffffffffffffff
+
+
 ## Réglages d'un jour, au format de EnigmaMachine / apply_settings (bagues en lettres).
 static func settings_for(entry: Dictionary) -> Dictionary:
 	var rings := ""

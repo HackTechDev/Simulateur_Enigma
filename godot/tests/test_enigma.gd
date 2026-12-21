@@ -25,6 +25,7 @@ func _init() -> void:
 	test_uhr()
 	test_key_sheet()
 	test_settings_code()
+	test_shared_sheet()
 	test_letters_only()
 	test_trace()
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
@@ -345,6 +346,18 @@ func test_key_sheet() -> void:
 	check("autre graine, autre carnet", KeySheet.format_line(KeySheet.generate(1942)[0]) != KeySheet.format_line(sheet[0]), true)
 	var st := KeySheet.settings_for(sheet[0])
 	check("réglages du jour : 3 lettres de bagues", st.rings.length(), 3)
+
+
+func test_shared_sheet() -> void:
+	print("Carnet de clés commun")
+	var a := KeySheet.shared_seed("Forêt noire", 1941, 7)
+	# Valeur figée : si elle change, deux versions du simulateur ne s'entendent plus.
+	check("graine stable", a, 2879814946059421196)
+	check("casse, accents et espaces sans effet", KeySheet.shared_seed(" foret  NOIRE", 1941, 7), a)
+	check("autre mois, autre carnet", KeySheet.shared_seed("Forêt noire", 1941, 8) != a, true)
+	check("autre mot de passe, autre carnet", KeySheet.shared_seed("Forêt noire 2", 1941, 7) != a, true)
+	check("mot de passe vide refusé", KeySheet.shared_seed("  ", 1941, 7), 0)
+	check("tirage stable", KeySheet.format_line(KeySheet.generate(a)[0]), "31 | I II III    | 02 26 09 | TH VQ RC NG MI BS WO UJ YL EA | FNQ ERF BDP JLL")
 
 
 func test_settings_code() -> void:

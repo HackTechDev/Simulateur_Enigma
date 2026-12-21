@@ -46,7 +46,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Partager
 
-63. **Carnet de clés commun** (petit) : tirer le carnet d'un mot de passe, pour que deux personnes obtiennent le même et s'écrivent avec une clé par jour.
 
 ## Comprendre
 
