@@ -50,6 +50,9 @@ const ROTOR_STEP_TIME := 0.09
 ## elles montrent la lettre précédente, d'où le décalage de -1 (vérifié couvercle fermé).
 ## Ce calibrage suit le rotor (sa molette n° 1, 2 ou 3), pas l'emplacement.
 const ROTOR_ZERO_LETTER: Array[int] = [-1, -1, 12]
+## Pièces du rotor qui portent les broches, les fils et les plots. La CAO les monte un demi-cran
+## à côté des contacts du disque d'entrée et du réflecteur : `_setup_rotors` les aligne.
+const ROTOR_WIRING_PARTS := ["Ratchet Base Assembly", "Output Plate Assembly", "Wire Cover"]
 ## Sens de rotation pour que la fenêtre passe de A à B (B est vers l'arrière de la machine).
 const ROTOR_DIRECTION := 1.0
 ## Couvercle : charnière (repère glTF, m) et angle d'ouverture du modèle CAO.
@@ -261,6 +264,12 @@ func _setup_rotors() -> void:
 		var ring := rotor.find_child("Black Letter Wheel Number %d" % (m + 1), true, false) as Node3D
 		if ring:
 			ring.reparent(pivot)
+		var half := Transform3D(Basis(Vector3.RIGHT, -PI / 26.0), center) * Transform3D(Basis(), -center)
+		for part in ROTOR_WIRING_PARTS:
+			var found := rotor.find_children(part + "*", "Node3D", true, false)
+			assert(found.size() == 1, "Pièce du rotor introuvable : " + part)
+			for node: Node3D in found:
+				node.global_transform = half * node.global_transform
 		rotor_carriers.append(carrier)
 		_model_pivots.append(pivot)
 		_model_cores.append(core)

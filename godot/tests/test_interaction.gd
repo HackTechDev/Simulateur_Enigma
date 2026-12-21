@@ -646,8 +646,9 @@ func _trace() -> void:
 	check("fil 3D par les douilles du tableau", [through.call(sockets[t[0].in]), through.call(sockets[t[0].out]), through.call(sockets[t[-1].in])], [true, true, true])
 	var pins := []
 	for k in 3:
-		pins.append(through.call(path._contact(ctrl.slot_x[2 - k] + CurrentPath3D.PIN_TIP, CurrentPath3D._index(t[1 + k].in) - 0.5)))
+		pins.append(through.call(path._contact(ctrl.slot_x[2 - k] + CurrentPath3D.PIN_TIP, CurrentPath3D._index(t[1 + k].in))))
 	check("fil 3D par les broches des trois rotors", pins, [true, true, true])
+	check("broches des rotors alignées sur les contacts fixes (piste 50)", [_pin_offset(0), _pin_offset(1), _pin_offset(2)], [0.0, 0.0, 0.0])
 	check("fil 3D : B et O tombent sur les positions sans douille du réflecteur", [
 		absf(path._contact(0, 1).z - ctrl.ROTOR_AXIS_Z) < 0.0001, absf(path._contact(0, 14).z - ctrl.ROTOR_AXIS_Z) < 0.0001], [true, true])
 	# Réflecteur D : le courant suit le cavalier entre les deux douilles.
@@ -670,6 +671,21 @@ func _trace() -> void:
 	check("F12 : panneau masqué", main.hud.trace_panel.visible, false)
 	await _frames(2)
 	check("fil 3D masqué avec le panneau", path.visible, false)
+
+
+## Écart moyen, en crans arrondis au dixième, entre les broches d'un rotor (sommets du maillage
+## les plus à droite) et les contacts fixes.
+func _pin_offset(model: int) -> float:
+	var ctrl: Node = main.controller
+	var part := ctrl.rotor_carriers[model].find_children("Ratchet Base Assembly*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var c: Vector3 = ctrl.model_center(model)
+	var sum := Vector2.ZERO
+	for s in part.mesh.get_surface_count():
+		for v: Vector3 in part.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			var p: Vector3 = part.global_transform * v - c
+			if p.x > CurrentPath3D.PIN_TIP - 0.0005 and Vector2(p.y, p.z).length() > 0.015:
+				sum += Vector2.from_angle(atan2(-p.z, p.y) * 26.0)   # moyenne circulaire modulo un cran
+	return absf(snappedf(sum.angle() / TAU, 0.1)) if sum.length() > 1.0 else 99.0
 
 
 ## Aide des commandes : masquée au départ, Ctrl+A l'affiche puis la masque.

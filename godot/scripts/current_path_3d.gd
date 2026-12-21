@@ -13,8 +13,8 @@
 # Contacts : 26 par face, sur un cercle de 22,6 mm. L'indice d'un contact fixe (disque
 # d'entrée, réflecteur) croît vers l'arrière, comme les lettres des bagues, à partir de la
 # fenêtre du couvercle (A), un cran en avant du sommet. B et O tombent ainsi au sommet et en
-# bas, là où la CAO du réflecteur D n'a pas de douille : c'est la paire fixe. Les broches des
-# rotors de la CAO sont décalées d'un demi-cran, d'où le petit coude de part et d'autre.
+# bas, là où la CAO du réflecteur D n'a pas de douille : c'est la paire fixe. Le contrôleur a
+# aligné les broches des rotors, qui sont décalées d'un demi-cran dans la CAO.
 #
 # Le 4e rotor de la M4 et l'Uhr n'ont pas de modèle 3D : la lettre change sur le segment qui
 # les traverse. Dans un réflecteur fermé (A, B, C), le courant passe d'un contact à l'autre sur
@@ -232,8 +232,8 @@ static func _cad(x: float, y: float, z: float) -> Vector3:
 	return Vector3(x, z, -y) * 0.001
 
 
-## Contact n° `index` d'un cercle de contacts, dans le plan `x`. L'indice peut être
-## fractionnaire : les broches des rotors sont à un demi-cran.
+## Contact n° `index` d'un cercle de contacts, dans le plan `x`. L'indice est fractionnaire le
+## long des fils croisés d'un rotor.
 func _contact(x: float, index: float, radius := CONTACT_RADIUS) -> Vector3:
 	var a := (index - 1.0) * STEP   # B (1) au sommet, A un cran en avant
 	return Vector3(x, controller.ROTOR_AXIS_Y + radius * cos(a),
@@ -311,8 +311,8 @@ func _through_panel(pts: Array, from: String, to: String, in_z: float, out_z: fl
 
 ## Traverse un rotor centré en `x`, d'une face à l'autre (`forward` : de droite à gauche).
 func _through_rotor(pts: Array, x: float, from: String, to: String, forward: bool) -> void:
-	var i0 := _index(from) - 0.5
-	var i1 := _index(to) - 0.5
+	var i0 := float(_index(from))
+	var i1 := float(_index(to))
 	var faces := [x + PIN_TIP, x + OUTPUT_FACE]
 	if not forward:
 		faces.reverse()
