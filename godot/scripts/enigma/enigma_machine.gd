@@ -352,6 +352,11 @@ func _through_rotor(i: int, c: int, wiring: PackedInt32Array) -> int:
 	return posmod(wiring[posmod(c + shift, 26)] - shift, 26)
 
 
+## Vrai si le rotor de l'emplacement i (0 à gauche) a une encoche en face du cliquet voisin.
+func at_notch(i: int) -> bool:
+	return _at_notch(i)
+
+
 func _at_notch(i: int) -> bool:
 	return _pos[i] in _notches[i]
 

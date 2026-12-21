@@ -71,6 +71,11 @@ func _ready() -> void:
 	current_path.hud = hud
 	current_path.exploded = exploded
 	machine.add_child(current_path)
+	var rocker := Rocker3D.new()
+	rocker.name = "Rocker"
+	rocker.controller = controller
+	add_child(rocker)
+	rocker.setup(machine)
 	tutorial = Tutorial.new()
 	tutorial.name = "Tutorial"
 	tutorial.main = self

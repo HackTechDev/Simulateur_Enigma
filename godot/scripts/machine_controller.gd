@@ -104,6 +104,7 @@ var _test_lamps := {}    # "lamp" / "cable" -> MeshInstance3D (ampoules d'essai)
 ## Rotors : trois modèles (molettes n° 1, 2, 3), chacun dans un support (déplacé pour l'échange
 ## ou la sortie), un pivot (position, lue dans la fenêtre) et un corps (décalé de la bague :
 ## seule la bague à lettres reste sur le pivot).
+var rocker: Rocker3D                     # basculeur et cliquets, s'ils sont dans le modèle
 var rotor_carriers: Array[Node3D] = []   # par modèle
 var _model_pivots: Array[Node3D] = []    # par modèle
 var _model_cores: Array[Node3D] = []     # par modèle
@@ -616,6 +617,8 @@ func press_key(letter: String) -> String:
 	_held_letter = letter
 	_move_key(letter, true)
 	var before := enigma.get_positions()
+	if rocker:
+		rocker.press()
 	var out := enigma.press_key(letter)
 	var after := enigma.get_positions()
 	_sound("key_down")
@@ -643,6 +646,8 @@ func release_key() -> void:
 	_held_keycode = KEY_NONE
 	_held_by_mouse = false
 	_light_lamp("")
+	if rocker:
+		rocker.release()
 	_sound("key_up")
 	key_released.emit()
 

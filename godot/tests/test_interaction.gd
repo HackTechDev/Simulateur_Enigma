@@ -275,6 +275,7 @@ func _run() -> void:
 	await _hands_on()
 	await _session()
 	await _text()
+	await _rocker()
 	await _trace()
 	await _help()
 	await _tutorial()
@@ -731,6 +732,34 @@ func _pin_offset(model: int) -> float:
 			if p.x > CurrentPath3D.PIN_TIP - 0.0005 and Vector2(p.y, p.z).length() > 0.015:
 				sum += Vector2.from_angle(atan2(-p.z, p.y) * 26.0)   # moyenne circulaire modulo un cran
 	return absf(snappedf(sum.angle() / TAU, 0.1)) if sum.length() > 1.0 else 99.0
+
+
+## Basculeur et cliquets (piste 54).
+func _rocker() -> void:
+	print("Basculeur et cliquets (54)")
+	var ctrl: Node = main.controller
+	var rk: Rocker3D = ctrl.rocker
+	check("basculeur et trois cliquets trouvés", rk != null and rk._pawls.size() == 3, true)
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "ADU", "greek": "", "reflector": "B", "uhr": false})
+	await _seconds(0.3)
+	check("ADU : seul le cliquet de droite est engagé", rk.engaged, [false, false, true])
+	check("les cliquets tenus reposent sur la bague voisine", [rk._radius[0], rk._radius[1], rk._radius[2]], [Rocker3D.HELD_RADIUS, Rocker3D.HELD_RADIUS, Rocker3D.TIP_RADIUS])
+	var tooth := func(): return Vector2(rk._angle[2], ctrl._rotor_pivots[2].rotation.x)
+	var before: Vector2 = tooth.call()
+	await _key("h", true)
+	await _seconds(0.3)
+	var up: Vector2 = tooth.call()
+	check("touche enfoncée : le cliquet monte d'un cran avec la roue",
+		[is_equal_approx(rk.stroke, 1.0), absf((before.x - up.x) - Rocker3D.STEP) < 0.002, absf((up.y - before.y) - Rocker3D.STEP) < 0.002], [true, true, true])
+	check("le basculeur a pivoté", rk._pivot.rotation.x > deg_to_rad(4.0), true)
+	await _key("h", false)
+	await _seconds(0.4)
+	check("touche relâchée : retour au repos sous la dent suivante", [is_zero_approx(rk._pivot.rotation.x), absf(rk._angle[2] - Rocker3D.TIP_ANGLE) < 0.001], [true, true])
+	check("ADV : l'encoche du rotor de droite engage le cliquet du milieu", [ctrl.enigma.get_positions(), rk.engaged], ["ADV", [false, true, true]])
+	await _key("h", true)
+	await _key("h", false)
+	await _seconds(0.4)
+	check("AEW : double pas, le cliquet de gauche est dans l'encoche du milieu", [ctrl.enigma.get_positions(), rk.engaged], ["AEW", [true, false, true]])
 
 
 ## Aide des commandes : masquée au départ, Ctrl+A l'affiche puis la masque.
