@@ -38,3 +38,25 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 48. **Page de préférences** (petit à moyen) : le panneau F1 règle la machine, mais rien ne règle l'application. Une page à part réunirait volume, taille du texte (piste 27), langue (piste 26), qualité graphique (ombres, niveaux de détail) durée d'apparition du fil du courant et animation d'ouverture (complète, rapide ou aucune ; aujourd'hui, seule l'option `--no-intro` la supprime), le tout conservé d'un lancement à l'autre.
 53. **Câbles repliés dans le coffret** (moyen) : coffret fermé, les câbles sont débranchés et cachés. On pourrait les laisser branchés, plaqués entre le tableau et la porte. Il faut d'abord mesurer si les fiches tiennent derrière la porte fermée.
 55. **Montrer le basculeur et les cliquets** (moyen) : ils bougent à chaque touche (piste 54), mais les rotors et le couvercle les cachent presque entièrement. Une vue en coupe, rotors et bâti translucides, les montrerait, par exemple au chapitre 3 du didacticiel (double pas). Les ressorts de rappel du basculeur et les bras de crantage des molettes, encore fixes, seraient animés en même temps.
+
+## Casser le code
+
+56. **Attaque par mot probable** (moyen) : à partir d'un message chiffré et d'un mot supposé (WETTERBERICHT, par exemple), montrer où le mot peut se placer. Aucune lettre ne se chiffrant en elle-même, les positions où une lettre coïncide sont éliminées une à une à l'écran. C'est la base des pistes 57 et 58.
+57. **Mini-bombe de Turing** (gros) : à partir d'un mot placé (piste 56), essayer les ordres et les positions des rotors jusqu'à trouver ceux qui conviennent, avec les tambours qui tournent à l'écran. Le temps de calcul en GDScript est à mesurer d'abord, surtout dans la version web.
+58. **Défis** (petit à moyen) : des messages à déchiffrer, du plus facile (une bague inconnue) au plus difficile (deux câbles manquants), avec des indices et la progression conservée, comme pour le didacticiel.
+
+## Jouer l'opérateur
+
+59. **Mode opérateur** (moyen) : une journée de 1941. On reçoit un message, on cherche la clé du jour dans le carnet, on règle la machine à la main et on déchiffre ; les erreurs sont signalées à la fin.
+60. **Morse** (petit) : entendre le texte chiffré en morse, synthétisé comme les autres sons, et s'exercer à recevoir un message à l'oreille.
+61. **Formulaire de message** (petit) : mettre le texte chiffré en page comme un formulaire d'époque, avec en-tête et groupes de cinq lettres, à enregistrer ou à imprimer. Il faut un modèle d'origine comme référence.
+
+## Partager
+
+62. **Message par lien** (petit) : ajouter le texte chiffré aux réglages déjà portés par l'adresse de la version web. Le destinataire ouvre le lien et n'a plus qu'à déchiffrer. Un tel lien contient la clé : il sert à montrer, pas à garder un secret. Il devient vraiment utile une fois le site en ligne (piste 34).
+63. **Carnet de clés commun** (petit) : tirer le carnet d'un mot de passe, pour que deux personnes obtiennent le même et s'écrivent avec une clé par jour.
+
+## Comprendre
+
+64. **Ralenti d'une touche** (petit à moyen) : suivre une seule lettre au ralenti : la touche, le cliquet, le rotor, le courant, puis la lampe. À faire avec la vue en coupe de la piste 55.
+65. **Autres Enigma** (moyen) : la version commerciale, celle des chemins de fer et celle de l'Abwehr, pour comparer leurs faiblesses. Leurs câblages et leur mécanisme d'avance sont à vérifier sur des sources publiées ; la 3D resterait celle de l'Enigma I.
