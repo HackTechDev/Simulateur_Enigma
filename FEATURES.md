@@ -29,6 +29,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Vue éclatée** (F6) : les sous-ensembles s'écartent, se nomment au survol et ouvrent leur fiche au clic ; un clic écarte aussi leurs pièces.
 - **Fiches d'information** (F7) : 13 fiches en français d'après l'article Hackaday, illustrées de 33 rendus Blender du modèle CAO.
 - **Sons** synthétisés (touches, rotors, fiches), coupables (F8).
+- **Aide des commandes** affichée ou masquée par Ctrl+A (masquée au lancement).
 - **Caméra** : rotation, déplacement, zoom, recentrage (F3).
 - **Niveaux de détail** : petites pièces sans ombre et masquées de loin, pièces internes masquées hors vue éclatée.
 

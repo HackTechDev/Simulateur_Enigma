@@ -21,6 +21,7 @@
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
+#   --help-shown                  affiche l'aide des commandes (Ctrl+A)
 #   --trace                       affiche le trajet du courant (F12)
 #   --fresh                       ignore la session enregistrée (réglages et ruban)
 #   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
@@ -259,6 +260,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_command_or_control_pressed():
 		match event.keycode:
+			KEY_A:
+				hud.toggle_help()
 			KEY_V:
 				var err := type_text(DisplayServer.clipboard_get())
 				if err != "":
@@ -380,6 +383,8 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		controller.set_rotor_cover_closed(true, false)
 	if "--show-settings" in args:
 		hud.settings.toggle(true)
+	if "--help-shown" in args:
+		hud.toggle_help()
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:

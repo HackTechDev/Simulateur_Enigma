@@ -225,6 +225,7 @@ func _run() -> void:
 	await _session()
 	await _text()
 	await _trace()
+	await _help()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -577,4 +578,26 @@ func _trace() -> void:
 	check("le tableau affiche le trajet", main.hud._trace.text.contains("renvoi  Réflecteur B"), true)
 	await _key_code(KEY_F12)
 	check("F12 : panneau masqué", main.hud.trace_panel.visible, false)
+
+
+## Aide des commandes : masquée au départ, Ctrl+A l'affiche puis la masque.
+func _help() -> void:
+	print("Aide (Ctrl+A)")
+	check("aide masquée au départ, rappel affiché", [main.hud.help.visible, main.hud._help_tip.visible], [false, true])
+	var e := InputEventKey.new()
+	e.keycode = KEY_A
+	e.physical_keycode = KEY_A
+	e.ctrl_pressed = true
+	e.pressed = true
+	var pos: String = ctrl.enigma.get_positions()
+	root.push_input(e)
+	var up := e.duplicate()
+	up.pressed = false
+	root.push_input(up)
+	await _frames(4)
+	check("Ctrl+A : aide affichée, sans taper de A", [main.hud.help.visible, main.hud._help_tip.visible, ctrl.enigma.get_positions()], [true, false, pos])
+	root.push_input(e)
+	root.push_input(up)
+	await _frames(4)
+	check("Ctrl+A : aide masquée", main.hud.help.visible, false)
 

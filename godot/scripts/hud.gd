@@ -24,12 +24,15 @@ var _hint: Label
 ## Réglages de la machine quand le ruban était vide : ceux qu'il faut pour le relire.
 var tape_start := ""
 ## Mode pédagogique (F12) : trajet du courant de la dernière lettre, étage par étage.
+## Aide des commandes, en haut à gauche : masquée par défaut, Ctrl+A l'affiche.
+var help: Label
+var _help_tip: Label
 var trace_panel: PanelContainer
 var _trace: Label
 
 
 func _ready() -> void:
-	var help := _label(16, Color(TEXT_COLOR, 0.85))
+	help = _label(16, Color(TEXT_COLOR, 0.85))
 	help.text = ("Tapez au clavier ou cliquez sur les touches · Molette sur un rotor : le tourner\n"
 		+ "Douilles : clic sur deux douilles, ou glisser de l'une à l'autre · Clic sur une fiche : la retirer\n"
 		+ "Rotors : glisser pour les échanger · double-clic : sortir (bague) · Double-clic sur le réflecteur : câblage D\n"
@@ -37,8 +40,12 @@ func _ready() -> void:
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
-		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban")
+		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban · Ctrl+A : masquer l'aide")
 	help.position = Vector2(16, 12)
+	help.visible = false
+	_help_tip = _label(16, Color(TEXT_COLOR, 0.6))
+	_help_tip.text = "Ctrl+A : aide"
+	_help_tip.position = Vector2(16, 12)
 
 	_settings = _label(18)
 	_settings.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -183,6 +190,11 @@ func _build_trace_panel() -> void:
 	_trace.add_theme_color_override("font_color", TEXT_COLOR)
 	trace_panel.add_child(_trace)
 	_refresh_trace()
+
+
+func toggle_help() -> void:
+	help.visible = not help.visible
+	_help_tip.visible = not help.visible
 
 
 func toggle_trace() -> void:
