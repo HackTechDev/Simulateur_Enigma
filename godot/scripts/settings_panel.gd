@@ -1,4 +1,4 @@
-# Panneau de réglages (F1), en trois onglets :
+# Panneau de réglages (F1), en cinq onglets :
 #  - Machine : rotors, bagues, positions, réflecteur et tableau de connexions ; une section
 #    repliable, « Accessoires et variantes », contient l'Uhr, le câblage du réflecteur D et le
 #    4e rotor de la M4, et son titre nomme ceux qui sont actifs. Rien n'est appliqué avant
@@ -6,6 +6,8 @@
 #  - Messages : messages historiques authentiques ; un clic règle la machine, un autre
 #    tape le texte chiffré sur la machine 3D, et le ruban montre le texte clair.
 #  - Carnet de clés : un mois de clés au format d'époque ; un clic applique un jour.
+#  - Texte : chiffrer un texte d'un coup, copier ou enregistrer le ruban.
+#  - Morse : écouter le ruban chiffré, s'exercer à la réception (morse_tab.gd).
 extends PanelContainer
 
 var controller: Node
@@ -51,6 +53,8 @@ var _sheet_status: Label
 var _mono: SystemFont
 var _text_edit: TextEdit
 var _text_status: Label
+const MorseTab := preload("res://scripts/morse_tab.gd")
+var morse: VBoxContainer
 
 
 func _ready() -> void:
@@ -76,6 +80,11 @@ func _ready() -> void:
 	tabs.set_tab_title(1, "Messages")
 	tabs.set_tab_title(2, "Carnet de clés")
 	tabs.set_tab_title(3, "Texte")
+	morse = MorseTab.new()
+	morse.hud = hud
+	morse._main = _main()
+	_tab(tabs).add_child(morse)
+	tabs.set_tab_title(4, "Morse")
 
 	var close := Button.new()
 	close.text = "Fermer (F1)"
@@ -526,6 +535,8 @@ func _on_positions_changed(_p: String) -> void:
 
 func toggle(show: bool) -> void:
 	visible = show
+	if not show:
+		morse.stop()
 	controller.typing_enabled = not show   # les lettres vont aux champs, pas à la machine
 	if show:
 		if hud and hud.plug_list:

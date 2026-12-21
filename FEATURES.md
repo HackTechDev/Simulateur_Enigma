@@ -9,7 +9,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Réflecteur D programmable** : 12 paires saisies en notation allemande (sans J ni Y), paire fixe B–O. Vérifié sur un message de la Luftwaffe du 11 mars 1945.
 - **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
 - **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
-- **Panneau de réglages** (F1) en quatre onglets : Machine (rotors, bagues, positions, réflecteur, fiches), Messages, Carnet de clés, Texte. Une configuration incohérente est refusée avec un message, sans rien changer. Une section repliable « Accessoires et variantes » regroupe l'Uhr, le 4e rotor de la M4 et le câblage du réflecteur D ; repliée, elle nomme ceux qui sont actifs.
+- **Panneau de réglages** (F1) en cinq onglets : Machine (rotors, bagues, positions, réflecteur, fiches), Messages, Carnet de clés, Texte, Morse. Une configuration incohérente est refusée avec un message, sans rien changer. Une section repliable « Accessoires et variantes » regroupe l'Uhr, le 4e rotor de la M4 et le câblage du réflecteur D ; repliée, elle nomme ceux qui sont actifs.
 - **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
 
 ## Comprendre et utiliser
@@ -26,6 +26,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Affichage des réglages** : en haut à droite, rotors, réflecteur, bagues, fiches, lettres des fenêtres et position de la manette, mis à jour à chaque changement, avec la dernière lettre allumée en grand.
 - **Ruban** : texte tapé et chiffré, en groupes de cinq lettres comme les messages de l'époque ; F4 remet les rotors sur AAA et l'efface.
 - **Texte chiffré d'un coup** : onglet « Texte » du panneau F1 ou Ctrl+V ; accents retirés, ponctuation ignorée. Le ruban se copie (Ctrl+C) ou s'enregistre en `.txt` avec les réglages de départ, qui permettent de le relire.
+- **Morse** (onglet du panneau F1) : écouter le ruban chiffré tel qu'il partait par radio, de 5 à 20 mots par minute, la lettre en cours et ses signes affichés ; s'exercer à recevoir des groupes de cinq lettres à l'oreille, avec correction (une lettre oubliée ne décale pas la suite).
 - **Session conservée** : réglages (positions comprises), ruban, manette d'alimentation et son sont retrouvés au lancement suivant (`user://session.cfg` ; `--fresh` pour repartir de zéro).
 - **Réglages partagés par lien** : une ligne comme `#rotors=II-IV-V&rings=BUL&plugs=AV-BS` dans l'adresse de la version web, ou `--settings` sur ordinateur ; « Copier le lien » dans le panneau F1.
 - **Préférences** (Ctrl+P) : volume, sons des touches et des rotors, taille du texte, ruban à contraste renforcé, qualité graphique (légère, normale, élevée), vitesse du fil du courant et ouverture au lancement (complète, rapide ou aucune) ; appliquées aussitôt et conservées d'un lancement à l'autre.
@@ -64,4 +65,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 33 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 46 tests).

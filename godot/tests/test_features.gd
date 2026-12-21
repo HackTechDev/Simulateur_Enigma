@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator"]
+const TESTS := ["_preferences", "_operator", "_morse"]
 
 
 func _run() -> void:
@@ -175,4 +175,44 @@ func _operator() -> void:
 	await _ctrl_key(KEY_D)
 	check("puis rend l'état de départ", ctrl.enigma.get_plugboard(), "AZ BY")
 	ctrl.apply_settings({"plugboard": ""})
+	main.hud.clear_tape()
+
+
+func _morse() -> void:
+	print("Morse (60)")
+	check("signes", Morse.to_signs("SOS PARIS"), "... --- ... / .--. .- .-. .. ...")
+	# Mot étalon : PARIS et l'espace qui suit font 50 unités, soit 5 s à 12 mots par minute.
+	var r := Morse.render("PARIS E", 12.0)
+	check("PARIS dure 50 unités", absf((r.starts[6] - r.starts[0]) - 5.0) < 0.01, true)
+	check("un repère par caractère", r.starts.size(), 7)
+	check("26 lettres, 10 chiffres et le signe =", Morse.CODE.size(), 37)
+	var c := Morse.correct("ABCDE FGHIJ", "ABDDE.GHIJ")
+	check("copie corrigée : une faute, un trou", [c.good, c.total, c.marks], [8, 10, "..x.._...."])
+	c = Morse.correct("ABCDE FGHIJ", "abcdf ghij")
+	check("une lettre oubliée ne décale pas la suite", [c.good, c.marks], [9, "...._....."])
+	check("copie vide", Morse.correct("ABCDE", "").good, 0)
+
+	var tab: VBoxContainer = main.hud.settings.morse
+	main.hud.settings.toggle(true)
+	main.hud.clear_tape()
+	tab.listen_tape()
+	check("ruban vide : rien à écouter", [tab.player.playing, tab._status.text != ""], [false, true])
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA", "plugboard": ""})
+	ctrl.type_text("AAAAAAAAAA")
+	tab.listen_tape()
+	await _seconds(1.0)
+	check("le ruban chiffré passe en morse", [tab.player.playing, tab._text, "ffd24a" in tab._show.text], [true, "BDZGO WCXLT", true])
+	tab.new_exercise(7)
+	await _frames(3)
+	check("exercice : le texte reste caché", [tab.player.playing, tab.exercise.length(), tab.exercise.left(3) in tab._show.text], [true, 11, false])
+	tab._copy.text = tab.exercise.to_lower()
+	tab.check_copy()
+	check("copie parfaite", [tab.player.playing, tab._status.text], [false, "10 lettres justes sur 10."])
+	tab.repeat()
+	main.hud.settings.toggle(false)
+	check("le son s'arrête avec le panneau", tab.player.playing, false)
+	main.sfx.enabled = false
+	tab.repeat()
+	check("son coupé (F8) : c'est dit", [tab.player.playing, "F8" in tab._status.text], [false, true])
+	main.sfx.enabled = true
 	main.hud.clear_tape()

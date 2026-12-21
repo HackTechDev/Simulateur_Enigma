@@ -43,7 +43,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Jouer l'opérateur
 
-60. **Morse** (petit) : entendre le texte chiffré en morse, synthétisé comme les autres sons, et s'exercer à recevoir un message à l'oreille.
 61. **Formulaire de message** (petit) : mettre le texte chiffré en page comme un formulaire d'époque, avec en-tête et groupes de cinq lettres, à enregistrer ou à imprimer. Il faut un modèle d'origine comme référence.
 
 ## Partager
