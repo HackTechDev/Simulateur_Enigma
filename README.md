@@ -95,7 +95,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (78 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (114 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (116 tests, affichage requis)
 ```
 
 ## Export

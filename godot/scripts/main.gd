@@ -233,7 +233,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			sfx.enabled = not sfx.enabled
 			_session_dirty = true
 		KEY_F9:
-			if not exploded.exploded:
+			if not exploded.exploded and _machine_reachable("le volet des rotors"):
 				controller.set_rotor_cover_closed(not controller.is_rotor_cover_closed())
 		KEY_F2:
 			if not exploded.exploded:
@@ -261,12 +261,15 @@ func _machine_reachable(what: String) -> bool:
 
 ## Ouverture animée au lancement : coffret et couvercle fermés, puis tout s'ouvre.
 func _intro() -> void:
+	var cover_closed: bool = controller.is_rotor_cover_closed()
 	box.set_open(false, false)
-	controller.set_lid_closed(true, false)
 	controller.show_hint("")
 	await get_tree().create_timer(0.8).timeout
 	await box.set_open(true)
 	controller.set_lid_closed(false)
+	if not cover_closed:
+		await get_tree().create_timer(controller.LID_TIME).timeout
+		controller.set_rotor_cover_closed(false)
 
 
 ## Moteur Compatibility (navigateur, WebGL 2) : ombres plus tolérantes contre l'acné

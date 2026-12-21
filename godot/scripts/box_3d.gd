@@ -1,6 +1,7 @@
 # Coffret en bois animé (F10) : le couvercle bascule vers l'arrière, retenu par ses deux
 # compas articulés, puis la porte avant se rabat et dégage le tableau de connexions.
-# La fermeture fait l'inverse, après avoir refermé le couvercle de la machine.
+# La fermeture fait l'inverse, après avoir refermé le volet des rotors et le couvercle de
+# la machine.
 # Au lancement interactif, le coffret s'ouvre de lui-même (voir main.gd).
 #
 # La CAO enregistre le coffret ouvert. Les charnières viennent de la géométrie : le bord du
@@ -82,6 +83,9 @@ func set_open(open: bool, animate := true) -> void:
 		return
 	is_open = open
 	if not animate:
+		if not open:   # la machine se range couvercle et volet fermés
+			controller.set_rotor_cover_closed(true, false)
+			controller.set_lid_closed(true, false)
 		_set_lid(0.0 if open else LID_CLOSED)
 		_door_pivot.rotation.x = 0.0 if open else deg_to_rad(DOOR_CLOSED)
 		controller.box_closed = not open
@@ -105,6 +109,11 @@ func set_open(open: bool, animate := true) -> void:
 		controller.release_key()
 		controller.box_closed = true
 		controller.door_closed = true
+		# Le volet des rotors, monté sur le couvercle de la machine, se ferme d'abord : ouvert,
+		# il dépasserait du coffret.
+		if not controller.is_rotor_cover_closed():
+			controller.set_rotor_cover_closed(true)
+			await get_tree().create_timer(controller.COVER_TIME + 0.1).timeout
 		if not controller.is_lid_closed():
 			controller.set_lid_closed(true)
 			await get_tree().create_timer(controller.LID_TIME + 0.1).timeout
