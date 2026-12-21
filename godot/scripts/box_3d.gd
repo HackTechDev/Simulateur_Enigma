@@ -1,5 +1,6 @@
 # Coffret en bois animé (F10) : le couvercle bascule vers l'arrière, retenu par ses deux
 # compas articulés, puis la porte avant se rabat et dégage le tableau de connexions.
+# Les câbles du tableau se branchent alors un par un (plugboard_3d.gd).
 # La fermeture fait l'inverse, après avoir refermé le volet des rotors et le couvercle de
 # la machine.
 # Au lancement interactif, le coffret s'ouvre de lui-même (voir main.gd).
@@ -90,6 +91,10 @@ func set_open(open: bool, animate := true) -> void:
 		_door_pivot.rotation.x = 0.0 if open else deg_to_rad(DOOR_CLOSED)
 		controller.box_closed = not open
 		controller.door_closed = not open
+		if open:
+			controller.plugboard.deploy(false)
+		else:
+			controller.plugboard.stow(false)
 		opened_changed.emit(open)
 		return
 	_busy = true
@@ -105,10 +110,12 @@ func set_open(open: bool, animate := true) -> void:
 		await tw.finished
 		controller.door_closed = false
 		controller._sound("lid")
+		controller.plugboard.deploy()   # les câbles se branchent un par un, sans bloquer
 	else:
 		controller.release_key()
 		controller.box_closed = true
 		controller.door_closed = true
+		await controller.plugboard.stow()   # branchés, les câbles traverseraient la porte
 		# Le volet des rotors, monté sur le couvercle de la machine, se ferme d'abord : ouvert,
 		# il dépasserait du coffret.
 		if not controller.is_rotor_cover_closed():

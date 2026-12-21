@@ -8,7 +8,16 @@
 #    là où on la lâche (dans le vide : le câble est retiré).
 # Les douilles suivent la disposition du clavier : rangées QWERTZUIO / ASDFGHJK / PYXCVBNML.
 # Le modèle de fiche vient de la CAO (« Patch Panel Plug Assembly », branchée sur Q à l'origine).
+#
+# Coffret fermé, les câbles sont rangés (`stow`) : ils traverseraient la porte avant. Une fois la
+# porte rabattue, ils se branchent un par un (`deploy`), dans l'ordre des fiches de la machine ;
+# une touche ou un clic termine le branchement. Ce n'est qu'un affichage : le chiffrement utilise
+# les fiches réglées dès le départ.
 extends Node
+
+## Branchement animé : `index` est la paire en cours, égal à pairs.size() quand tout est branché ;
+## `pairs` est vide quand les câbles sont rangés.
+signal plugging_changed(pairs: PackedStringArray, index: int)
 
 @export var machine_root: Node3D
 @export var controller: Node
@@ -22,6 +31,7 @@ const FLOOR_Y := 0.004
 const CABLE_COLOR := Color(0.11, 0.09, 0.08)
 const SELECT_COLOR := Color(1.0, 0.75, 0.3)
 
+var _panel_box: AABB
 var _panel: Node3D                 # les câbles lui sont rattachés (ils suivent la vue éclatée)
 var _sockets := {}            # lettre -> centre de la douille (repère de machine_root)
 var _plug_template: MeshInstance3D
@@ -39,12 +49,23 @@ var _drag_anchor := ""
 var _drag_pair := ""
 var _drag_node: Node3D
 const DRAG_THRESHOLD := 8.0
+# Branchement animé : la fiche arrive de l'avant.
+const PLUG_FROM := Vector3(0, 0, 0.03)
+const PLUG_TIME := 0.25
+const PLUG_PAUSE := 0.10
+const UNPLUG_TIME := 0.15
+const UNPLUG_STEP := 0.06
+var _stowed := false
+var _plugging := PackedStringArray()   # paires du branchement en cours ; vide sinon
+var _moves: Array[Tween] = []
+var _plug_run := 0                     # change à chaque branchement ou rangement
 
 
 func _ready() -> void:
 	var panel := machine_root.find_child("Patch Panel Assembly", true, false) as Node3D
 	assert(panel != null, "Tableau de connexions introuvable (relancer tools/build_models.sh)")
 	_panel = panel
+	_panel_box = controller.subtree_aabb(panel)
 	_setup_sockets(panel)
 	_setup_plug(panel)
 	_cable_material = StandardMaterial3D.new()
@@ -67,6 +88,106 @@ func _ready() -> void:
 	_panel.add_child(_marker)
 	controller.settings_changed.connect(_sync_from_machine)
 	_sync_from_machine()
+
+
+# --- Branchement animé -----------------------------------------------------------
+
+## Milieu du bord droit du tableau (repère global) : la liste des fiches s'affiche à côté.
+func right_edge() -> Vector3:
+	return Vector3(_panel_box.end.x, _panel_box.get_center().y, _panel_box.end.z)
+
+
+func is_plugging() -> bool:
+	return not _plugging.is_empty()
+
+
+## Une touche ou un clic gauche termine le branchement ; l'événement garde son effet normal.
+func _input(event: InputEvent) -> void:
+	if _plugging.is_empty():
+		return
+	if ((event is InputEventKey and event.pressed and not event.echo)
+			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)):
+		finish_plugging()
+
+
+## Range les câbles avant de fermer la porte du coffret.
+func stow(animate := true) -> void:
+	finish_plugging()
+	_plug_run += 1
+	var run := _plug_run
+	_stowed = true
+	plugging_changed.emit(PackedStringArray(), 0)   # la liste des fiches s'efface
+	_selected = ""
+	_marker.visible = false
+	if animate and not _cables.is_empty():
+		for p in _cables.keys():
+			if not _cables.has(p):
+				continue
+			var cable: Node3D = _cables[p]
+			var tw := cable.create_tween()
+			_moves.append(tw)
+			tw.tween_property(cable, "position", PLUG_FROM, UNPLUG_TIME)
+			tw.tween_callback(cable.hide)
+			_sound("plug_out")
+			await get_tree().create_timer(UNPLUG_STEP).timeout
+			if run != _plug_run:
+				return
+		await get_tree().create_timer(UNPLUG_TIME).timeout
+		if run != _plug_run:
+			return
+	_settle_cables()
+
+
+## Branche les câbles un par un, porte ouverte.
+func deploy(animate := true) -> void:
+	_plug_run += 1
+	var run := _plug_run
+	_stowed = false
+	if not animate or _cables.is_empty():
+		_settle_cables()
+		return
+	var pairs := PackedStringArray()
+	for p: String in controller.enigma.get_plugboard().split(" ", false):
+		pairs.append(p)
+	_plugging = pairs
+	for i in pairs.size():
+		plugging_changed.emit(pairs, i)
+		var cable: Node3D = _cables[pairs[i]]
+		cable.position = PLUG_FROM
+		cable.visible = true
+		var tw := cable.create_tween()
+		_moves.append(tw)
+		tw.tween_property(cable, "position", Vector3.ZERO, PLUG_TIME).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		await get_tree().create_timer(PLUG_TIME).timeout
+		if run != _plug_run:
+			return
+		_sound("plug_in")
+		await get_tree().create_timer(PLUG_PAUSE).timeout
+		if run != _plug_run:
+			return
+	finish_plugging()
+
+
+## Termine tout de suite le branchement en cours.
+func finish_plugging() -> void:
+	if _plugging.is_empty():
+		return
+	_plug_run += 1
+	var pairs := _plugging
+	_plugging = PackedStringArray()
+	_settle_cables()
+	plugging_changed.emit(pairs, pairs.size())
+
+
+## Tous les câbles à leur place définitive : branchés, ou cachés si le coffret est fermé.
+func _settle_cables() -> void:
+	for tw in _moves:
+		tw.kill()
+	_moves.clear()
+	for p in _cables:
+		var cable: Node3D = _cables[p]
+		cable.position = Vector3.ZERO
+		cable.visible = not _stowed
 
 
 ## Repère les 26 douilles et leur donne une lettre d'après leur rangée et leur position.
@@ -157,7 +278,7 @@ func drag_release(screen_pos: Vector2) -> void:
 	else:
 		pairs = _pairs_without("")   # geste annulé
 		if _drag_pair != "":
-			_cables[_drag_pair].visible = true
+			_cables[_drag_pair].visible = not _stowed
 	_drag_pair = ""
 	_commit(pairs)
 
@@ -256,6 +377,8 @@ func _sync_from_machine() -> void:
 	var plugs: String = controller.enigma.get_plugboard()
 	for p in plugs.split(" ", false):
 		wanted[p] = true
+	if not _plugging.is_empty() and " ".join(_plugging) != plugs:
+		finish_plugging()   # les fiches ont changé pendant le branchement
 	for p in _cables.keys():
 		if not wanted.has(p):
 			_cables[p].queue_free()
@@ -263,6 +386,7 @@ func _sync_from_machine() -> void:
 	for p in wanted:
 		if not _cables.has(p):
 			_cables[p] = _make_cable(p[0], p[1])
+			_cables[p].visible = not _stowed
 	if _selected != "" and _pair_of(_selected) != "":
 		_selected = ""
 		_marker.visible = false

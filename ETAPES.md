@@ -149,4 +149,4 @@ Ajouts faits après la fin du plan, à la demande :
 
 - **Manipulations dans la 3D** (améliorations 8 à 14) : rotors sortis pour régler leur bague, rotors échangés par glisser-déposer, câbles par glisser-déposer, câblage du réflecteur D sur sa face, manette d'alimentation et lampes d'essai, coffret animé (F10, ouverture au lancement), lampes progressives. Le modèle est reconstruit avec plus de sous-ensembles détaillés : rotors (bague à lettres séparée), réflecteur, manette, coffret. Corrigé au passage : la touche K allumait aussi la lampe d'essai voisine.
 
-Tests : 195 vérifications d'interaction et 82 de chiffrement, toutes réussies.
+Tests : 203 vérifications d'interaction et 82 de chiffrement, toutes réussies.

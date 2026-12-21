@@ -29,6 +29,11 @@ var help: Label
 var _help_tip: Label
 var trace_panel: PanelContainer
 var _trace: Label
+## Fiches en cours de branchement, à côté du tableau de connexions (ouverture du coffret).
+var plug_list: PanelContainer
+var _plug_text: RichTextLabel
+var _plug_fade: Tween
+const PLUG_LIST_TIME := 1.5   # secondes d'affichage après le dernier câble
 
 
 func _ready() -> void:
@@ -71,6 +76,7 @@ func _ready() -> void:
 	_hint.add_theme_constant_override("outline_size", 6)
 
 	_build_trace_panel()
+	_build_plug_list()
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -281,3 +287,67 @@ func _label(size: int, color := TEXT_COLOR, parent: Node = self) -> Label:
 	l.add_theme_constant_override("outline_size", 4)
 	parent.add_child(l)
 	return l
+
+
+# --- Branchement animé du tableau de connexions ----------------------------------------
+
+func _build_plug_list() -> void:
+	plug_list = PanelContainer.new()
+	plug_list.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.05, 0.045, 0.82)
+	style.set_content_margin_all(10)
+	style.set_corner_radius_all(6)
+	plug_list.add_theme_stylebox_override("panel", style)
+	_plug_text = RichTextLabel.new()
+	_plug_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plug_text.bbcode_enabled = true
+	_plug_text.fit_content = true
+	_plug_text.scroll_active = false
+	_plug_text.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
+	_plug_text.add_theme_font_override("normal_font", mono)
+	_plug_text.add_theme_font_size_override("normal_font_size", 18)
+	plug_list.add_child(_plug_text)
+	plug_list.visible = false
+	add_child(plug_list)
+	controller.plugboard.plugging_changed.connect(_on_plugging_changed)
+
+
+func _on_plugging_changed(pairs: PackedStringArray, index: int) -> void:
+	if _plug_fade:
+		_plug_fade.kill()
+	if pairs.is_empty():
+		plug_list.visible = false
+		return
+	var lines := PackedStringArray(["Fiches %d/%d" % [mini(index + 1, pairs.size()), pairs.size()]])
+	for i in pairs.size():
+		var color := "e8dfcc" if i < index else ("ffd24a" if i == index else "7d766a")
+		lines.append("[color=#%s]%s %s - %s[/color]" % [color, ">" if i == index else " ", pairs[i][0], pairs[i][1]])
+	_plug_text.text = "\n".join(lines)
+	plug_list.modulate.a = 1.0
+	plug_list.visible = true
+	plug_list.reset_size()
+	if index >= pairs.size():
+		_plug_fade = create_tween()
+		_plug_fade.tween_interval(PLUG_LIST_TIME)
+		_plug_fade.tween_property(plug_list, "modulate:a", 0.0, 0.4)
+		_plug_fade.tween_callback(plug_list.hide)
+
+
+## La liste reste contre le bord droit du tableau de connexions, même si la caméra bouge.
+func _place_plug_list() -> void:
+	var cam: Camera3D = controller.camera
+	var at: Vector3 = controller.plugboard.right_edge()
+	var screen := get_viewport().get_visible_rect().size
+	var pos := Vector2(screen.x, screen.y / 2.0)
+	if not cam.is_position_behind(at):
+		pos = cam.unproject_position(at) + Vector2(14, 0)
+	pos.y -= plug_list.size.y / 2.0
+	plug_list.position = pos.clamp(Vector2(16, 12), (screen - plug_list.size - Vector2(16, 108)).max(Vector2(16, 12)))
+
+
+func _process(_delta: float) -> void:
+	if plug_list.visible:
+		_place_plug_list()

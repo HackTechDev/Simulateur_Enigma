@@ -77,7 +77,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F7 | Fiches d'information (texte résumé de l'article Hackaday, images rendues avec Blender) |
 | F8 | Couper ou rétablir le son |
 | F9 | Fermer ou ouvrir le volet des rotors (sur le couvercle, au-dessus des molettes) |
-| F10 | Fermer ou ouvrir le coffret (couvercle et porte avant) ; il s'ouvre seul au lancement |
+| F10 | Fermer ou ouvrir le coffret (couvercle et porte avant) ; il s'ouvre seul au lancement, puis les câbles se branchent un par un (une touche ou un clic termine) |
 | F11 | Tourner la manette d'alimentation |
 | Échap | Remettre en place le rotor ou le réflecteur sorti |
 | F12 | Trajet du courant de la dernière lettre, étage par étage, et fil lumineux dans la machine |
@@ -99,7 +99,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (82 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (195 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (203 tests, affichage requis)
 ```
 
 ## Export

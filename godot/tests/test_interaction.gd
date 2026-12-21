@@ -520,8 +520,15 @@ func _hands_on() -> void:
 
 	print("Coffret (13)")
 	ctrl.set_rotor_cover_closed(false, false)
+	var plugs_before: String = ctrl.enigma.get_plugboard()
+	ctrl.apply_settings({"uhr": false, "plugboard": "AV BS CG DL"})
+	var board3d: Node = ctrl.plugboard
+	var shown := func(): return board3d._cables.values().filter(func(c): return c.visible and c.position == Vector3.ZERO).size()
+	check("coffret ouvert : quatre câbles branchés", shown.call(), 4)
 	await _key_code(KEY_F10)
-	await _seconds(4.0)
+	await _seconds(4.8)
+	check("coffret fermé : aucun câble visible, fiches gardées",
+		[board3d._cables.values().any(func(c): return c.visible), ctrl.enigma.get_plugboard()], [false, "AV BS CG DL"])
 	check("F10 : coffret fermé", [box.is_open, ctrl.box_closed, ctrl.is_lid_closed()], [false, true, true])
 	check("F10 : volet des rotors fermé avec le coffret", [ctrl.is_rotor_cover_closed(), is_equal_approx(ctrl._cover_pivot.rotation.x, ctrl.COVER_CLOSED_ANGLE)], [true, true])
 	await _key_code(KEY_F9)
@@ -534,6 +541,24 @@ func _hands_on() -> void:
 	await _seconds(2.4)
 	check("F10 : coffret rouvert, porte rabattue", [box.is_open, ctrl.box_closed, ctrl.door_closed], [true, false, false])
 	check("la porte est à plat", is_zero_approx(box._door_pivot.rotation.x), true)
+	check("branchement en cours, liste affichée", [board3d.is_plugging(), shown.call() < 4, main.hud.plug_list.visible, main.hud._plug_text.text.contains("A - V")], [true, true, true, true])
+	await _seconds(1.8)
+	check("branchement terminé : quatre câbles", [board3d.is_plugging(), shown.call()], [false, 4])
+	await _seconds(2.2)
+	check("liste des fiches effacée", main.hud.plug_list.visible, false)
+	# Une touche termine le branchement, et tape sa lettre.
+	box.set_open(false, false)
+	check("fermeture immédiate : câbles rangés", shown.call(), 0)
+	box.set_open(true, false)
+	board3d.stow(false)
+	board3d.deploy()
+	await _frames(2)
+	check("nouveau branchement lancé", [board3d.is_plugging(), shown.call() < 4], [true, true])
+	var pos_plug: String = ctrl.enigma.get_positions()
+	await _key("h", true)
+	await _key("h", false)
+	check("une touche termine le branchement et tape", [board3d.is_plugging(), shown.call(), ctrl.enigma.get_positions() != pos_plug], [false, 4, true])
+	ctrl.apply_settings({"plugboard": plugs_before})
 
 
 func _double_click(pos: Vector2) -> void:
