@@ -14,6 +14,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 ## Comprendre et utiliser
 
+- **Didacticiel** (Ctrl+D) : règle la machine étape par étape (ordre des rotors, bagues, réflecteur, tableau de connexions, position de départ) avec la clé d'un vrai message de 1941, la caméra montrant chaque pièce ; fait ensuite taper une phrase (« GUTEN TAG » par défaut, modifiable) en expliquant chaque lettre et en annulant une mauvaise frappe, puis vérifie le résultat en le déchiffrant.
 - **Mode pédagogique** (F12) : le trajet du courant de la dernière lettre, étage par étage (tableau de connexions, chaque rotor avec sa lettre en fenêtre, 4e rotor, réflecteur, retour), avec la lettre d'entrée et de sortie de chacun.
 - **Ruban** : texte tapé et chiffré, en groupes de cinq lettres comme les messages de l'époque ; F4 remet les rotors sur AAA et l'efface.
 - **Texte chiffré d'un coup** : onglet « Texte » du panneau F1 ou Ctrl+V ; accents retirés, ponctuation ignorée. Le ruban se copie (Ctrl+C) ou s'enregistre en `.txt` avec les réglages de départ, qui permettent de le relire.
@@ -49,5 +50,5 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
-- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 133 tests).
+- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 141 tests).

@@ -22,6 +22,7 @@
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
+#   --tutorial                    ouvre le didacticiel (Ctrl+D)
 #   --trace                       affiche le trajet du courant (F12)
 #   --fresh                       ignore la session enregistrée (réglages et ruban)
 #   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
@@ -47,6 +48,7 @@ extends Node3D
 
 var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
+var tutorial: Tutorial
 var _typing_before_dialog := true
 
 
@@ -61,6 +63,9 @@ func _ready() -> void:
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
 	_build_quit_dialog()
+	tutorial = Tutorial.new()
+	tutorial.main = self
+	hud.add_child(tutorial)
 	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
 	if OS.has_feature("web"):
@@ -262,6 +267,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_A:
 				hud.toggle_help()
+			KEY_D:
+				tutorial.toggle()
 			KEY_Q:   # même confirmation que la croix de la fenêtre (rien à quitter sur le web)
 				if not OS.has_feature("web") and not quit_dialog.visible:
 					quit_dialog.popup_centered()
@@ -388,6 +395,8 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		hud.settings.toggle(true)
 	if "--help-shown" in args:
 		hud.toggle_help()
+	if "--tutorial" in args:
+		tutorial.start()
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:

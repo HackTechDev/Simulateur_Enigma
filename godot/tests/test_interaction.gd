@@ -226,6 +226,7 @@ func _run() -> void:
 	await _text()
 	await _trace()
 	await _help()
+	await _tutorial()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -610,4 +611,49 @@ func _help() -> void:
 	check("Ctrl+Q : confirmation demandée", main.quit_dialog.visible, true)
 	main.quit_dialog.hide()
 	await _frames(2)
+
+
+func _ctrl_key(code: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.ctrl_pressed = true
+	e.pressed = true
+	root.push_input(e)
+	var up := e.duplicate()
+	up.pressed = false
+	root.push_input(up)
+	await _frames(4)
+
+
+## Didacticiel (Ctrl+D) : réglages pas à pas, frappe guidée de GUTEN TAG, déchiffrement.
+func _tutorial() -> void:
+	print("Didacticiel (Ctrl+D)")
+	var tu: Tutorial = main.tutorial
+	await _ctrl_key(KEY_D)
+	await _seconds(0.3)
+	check("Ctrl+D : didacticiel ouvert à la 1re étape", [tu.visible, tu.step], [true, 0])
+	for i in 7:
+		tu._next.pressed.emit()
+		await _frames(2)
+	check("étape de frappe : machine réglée", [" ".join(ctrl.enigma.rotor_names), ctrl.enigma.get_rings(), ctrl.enigma.get_positions(), ctrl.enigma.get_plugboard()], ["II IV V", "BUL", "BLA", Tutorial.PLUGS])
+	check("« Suivant » bloqué tant que la phrase n'est pas tapée", tu._next.disabled, true)
+	await _key("g", true)
+	await _key("g", false)
+	await _key("q", true)
+	await _key("q", false)
+	await _frames(4)
+	check("mauvaise lettre annulée (fenêtres et ruban)", [tu._typed, main.hud.get_tape()[0], ctrl.enigma.get_positions()], [1, "G", tu._positions[1]])
+	for ch in "utentag":
+		await _key(ch, true)
+		await _key(ch, false)
+	check("GUTEN TAG chiffré comme la machine témoin", main.hud.get_tape(), ["GUTENTAG", tu._expected_out])
+	check("« Suivant » débloqué", tu._next.disabled, false)
+	tu._next.pressed.emit()
+	await _frames(2)
+	tu._action.pressed.emit()
+	await _seconds(0.45 * 8 + 0.8)
+	check("déchiffrement : les lampes redonnent la phrase", main.hud.get_tape()[1], "GUTENTAG")
+	await _ctrl_key(KEY_D)
+	check("Ctrl+D : didacticiel fermé", tu.visible, false)
 
