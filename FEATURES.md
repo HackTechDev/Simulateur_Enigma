@@ -27,6 +27,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Texte chiffré d'un coup** : onglet « Texte » du panneau F1 ou Ctrl+V ; accents retirés, ponctuation ignorée. Le ruban se copie (Ctrl+C) ou s'enregistre en `.txt` avec les réglages de départ, qui permettent de le relire.
 - **Session conservée** : réglages (positions comprises), ruban, manette d'alimentation et son sont retrouvés au lancement suivant (`user://session.cfg` ; `--fresh` pour repartir de zéro).
 - **Réglages partagés par lien** : une ligne comme `#rotors=II-IV-V&rings=BUL&plugs=AV-BS` dans l'adresse de la version web, ou `--settings` sur ordinateur ; « Copier le lien » dans le panneau F1.
+- **Préférences** (Ctrl+P) : volume, sons des touches et des rotors, taille du texte, ruban à contraste renforcé, qualité graphique (légère, normale, élevée), vitesse du fil du courant et ouverture au lancement (complète, rapide ou aucune) ; appliquées aussitôt et conservées d'un lancement à l'autre.
 - **Aide des commandes** : affichée ou masquée par Ctrl+A (masquée au lancement, un rappel reste en haut à gauche).
 - **Quitter** : la croix de la fenêtre ou Ctrl+Q demandent confirmation.
 
@@ -62,4 +63,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 16 tests).

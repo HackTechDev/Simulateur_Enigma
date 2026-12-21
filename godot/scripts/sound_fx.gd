@@ -6,6 +6,7 @@ extends Node
 const RATE := 44100
 
 var enabled := true
+var muted: Array[String] = []   # sons coupés dans les préférences
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -27,7 +28,7 @@ func _ready() -> void:
 
 
 func play(name: String, volume_db := 0.0) -> void:
-	if not enabled or not _streams.has(name):
+	if not enabled or name in muted or not _streams.has(name):
 		return
 	var p := _players[_next]
 	_next = (_next + 1) % _players.size()

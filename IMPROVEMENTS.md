@@ -9,8 +9,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Ergonomie
 
-26. **Interface en anglais** (moyen) : traduire l'interface, les fiches et les textes du didacticiel (six chapitres) avec le système de traduction de Godot, en anglais d'abord.
-27. **Accessibilité** (petit) : taille du texte réglable, contraste du ruban, et sons désactivables séparément (touches, rotors). Ces choix iraient dans la page de préférences de la piste 48.
+26. **Interface en anglais** (moyen) : traduire l'interface, les fiches et les textes du didacticiel (six chapitres) avec le système de traduction de Godot, en anglais d'abord. Le choix de la langue irait dans les préférences (Ctrl+P).
 
 ## Outillage et qualité
 
@@ -34,7 +33,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 40. **4e rotor de la M4 en 3D** (moyen) : la réplique n'a pas de 4e rotor ; la M4 n'apparaît que dans les réglages et l'affichage. On pourrait afficher, dans la 4e fenêtre, le rotor fin et sa lettre à la place de la lettre du réflecteur, dans un boîtier plus mince que celui du modèle (les réflecteurs B mince et C mince sont montrés dans le boîtier du D), et le fil du trajet du courant (F12) s'y arrêterait.
 45. **Version web à vérifier dans un navigateur** (petit) : la page de chargement (piste 23) et les réglages lus dans l'adresse (piste 22) n'ont été vérifiés que par l'export et sur ordinateur ; Firefox sans écran ne lance pas la page ici. Il faut les essayer dans un vrai navigateur, ainsi que le fil du trajet du courant : son shader n'a été vérifié qu'avec le même moteur de rendu (Compatibility) sur ordinateur. Sont aussi à regarder la lettre des réflecteurs A, B et C, qui utilise une police du système, et la liste des fiches affichée pendant le branchement.
 47. **Didacticiel au doigt et sur le web** (petit) : il s'ouvre par Ctrl+D, absent des tablettes, et demande de taper au clavier. Un bouton à l'écran (avec la piste 21) et un lien `#tutorial` dans l'adresse de la version web le rendraient accessible partout.
-48. **Page de préférences** (petit à moyen) : le panneau F1 règle la machine, mais rien ne règle l'application. Une page à part réunirait volume, taille du texte (piste 27), langue (piste 26), qualité graphique (ombres, niveaux de détail) durée d'apparition du fil du courant et animation d'ouverture (complète, rapide ou aucune ; aujourd'hui, seule l'option `--no-intro` la supprime), le tout conservé d'un lancement à l'autre.
 53. **Câbles repliés dans le coffret** (moyen) : coffret fermé, les câbles sont débranchés et cachés. On pourrait les laisser branchés, plaqués entre le tableau et la porte. Il faut d'abord mesurer si les fiches tiennent derrière la porte fermée.
 
 ## Casser le code

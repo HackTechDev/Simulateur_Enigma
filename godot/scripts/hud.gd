@@ -19,6 +19,7 @@ var _output_text := ""
 var _settings: Label
 var _tape_in: Label
 var _tape_out: Label
+var _tape_style: StyleBoxFlat
 var _lit: Label
 var _hint: Label
 ## Réglages de la machine quand le ruban était vide : ceux qu'il faut pour le relire.
@@ -46,7 +47,7 @@ func _ready() -> void:
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
 		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban\n"
-		+ "Ctrl+M : vue en coupe des cliquets · Ctrl+D : didacticiel · Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
+		+ "Ctrl+P : préférences · Ctrl+M : vue en coupe des cliquets · Ctrl+D : didacticiel · Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
 	help.position = Vector2(16, 12)
 	help.visible = false
 	_help_tip = _label(16, Color(TEXT_COLOR, 0.6))
@@ -83,6 +84,7 @@ func _ready() -> void:
 	style.bg_color = Color(0.06, 0.05, 0.045, 0.75)
 	style.set_content_margin_all(12)
 	style.set_corner_radius_all(6)
+	_tape_style = style
 	panel.add_theme_stylebox_override("panel", style)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	panel.offset_left = 16
@@ -150,6 +152,13 @@ func clear_tape() -> void:
 	tape_start = SettingsCode.encode(controller.enigma)
 	_refresh_tape()
 	tape_changed.emit()
+
+
+## Contraste renforcé (préférences) : fond noir opaque, texte blanc et jaune vif.
+func set_tape_contrast(on: bool) -> void:
+	_tape_style.bg_color = Color.BLACK if on else Color(0.06, 0.05, 0.045, 0.75)
+	_tape_in.add_theme_color_override("font_color", Color.WHITE if on else TEXT_COLOR)
+	_tape_out.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2) if on else LIT_COLOR)
 
 
 func get_tape() -> Array:

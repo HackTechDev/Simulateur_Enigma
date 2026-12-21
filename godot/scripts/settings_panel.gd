@@ -80,8 +80,14 @@ func _ready() -> void:
 	var close := Button.new()
 	close.text = "Fermer (F1)"
 	close.pressed.connect(func(): toggle(false))
+	var prefs := Button.new()
+	prefs.text = "Préférences (Ctrl+P)"
+	prefs.pressed.connect(func():
+		toggle(false)
+		_main().preferences_panel.toggle())
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_END
+	bottom.add_child(prefs)
 	bottom.add_child(close)
 	box.add_child(bottom)
 

@@ -82,6 +82,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Échap | Remettre en place le rotor ou le réflecteur sorti |
 | F12 | Trajet du courant de la dernière lettre, étage par étage, et fil lumineux dans la machine |
 | Ctrl+M | Vue en coupe du mécanisme : basculeur, cliquets et crantage vus de l'arrière, au ralenti (Ctrl+M ou Échap pour revenir) |
+| Ctrl+P | Préférences : volume et sons, taille du texte, contraste du ruban, qualité graphique, fil du courant, ouverture au lancement |
 | Ctrl+D | Didacticiel en six chapitres : chiffrer une phrase, déchiffrer un message, double pas, réflecteur D, Uhr, procédure d'avant mai 1940 |
 | Ctrl+A | Afficher ou masquer l'aide des commandes (en haut à gauche, masquée au lancement) |
 | Ctrl+V / Ctrl+C | Chiffrer d'un coup le texte copié / copier le ruban (avec ses réglages de départ) |
@@ -101,6 +102,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (82 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (227 tests, affichage requis)
+godot --path godot --script res://tests/test_features.gd              # préférences, messages (16 tests, affichage requis)
 ```
 
 ## Export

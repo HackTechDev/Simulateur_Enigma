@@ -21,6 +21,7 @@
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
+#   --preferences                 ouvre les préférences (Ctrl+P)
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
 #   --cutaway                     vue en coupe du mécanisme (Ctrl+M)
 #   --tutorial                    ouvre le didacticiel (Ctrl+D)
@@ -53,6 +54,8 @@ var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
 var cutaway: CutawayView
 var current_path: CurrentPath3D
+var preferences: Preferences
+var preferences_panel: PreferencesPanel
 var _typing_before_dialog := true
 
 
@@ -86,6 +89,7 @@ func _ready() -> void:
 	tutorial.name = "Tutorial"
 	tutorial.main = self
 	hud.add_child(tutorial)
+	_setup_preferences(OS.get_cmdline_user_args())
 	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
 	if OS.has_feature("web"):
@@ -150,6 +154,21 @@ func _build_quit_dialog() -> void:
 		get_tree().quit())
 	quit_dialog.visibility_changed.connect(_on_quit_dialog_visibility)
 	add_child(quit_dialog)
+
+
+# --- Préférences de l'application (voir preferences.gd) ---------------------------
+func _setup_preferences(args: PackedStringArray) -> void:
+	preferences = Preferences.new(self)
+	preferences_panel = PreferencesPanel.new()
+	preferences_panel.name = "Preferences"
+	preferences_panel.main = self
+	preferences_panel.prefs = preferences
+	hud.add_child(preferences_panel)
+	if "--script" in OS.get_cmdline_args() or _arg(args, "--screenshot") != "" \
+			or _arg(args, "--type") != "" or "--quit-when-done" in args:
+		return
+	preferences.load_file()
+	preferences.persist = true
 
 
 # --- Session conservée (voir session_store.gd) -----------------------------------
@@ -306,6 +325,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					controller.show_hint("Quittez d'abord la vue éclatée (F6).", 2.5)
 				elif _machine_reachable("la vue en coupe"):
 					cutaway.set_on(true)
+			KEY_P:
+				preferences_panel.toggle()
 			KEY_Q:   # même confirmation que la croix de la fenêtre (rien à quitter sur le web)
 				if not OS.has_feature("web") and not quit_dialog.visible:
 					quit_dialog.popup_centered()
@@ -403,12 +424,15 @@ func _machine_reachable(what: String) -> bool:
 
 
 ## Ouverture animée au lancement : coffret et couvercle fermés, puis tout s'ouvre.
-func _intro() -> void:
+## `quick` : les câbles sont déjà branchés quand la porte s'abaisse.
+func _intro(quick := false) -> void:
 	var cover_closed: bool = controller.is_rotor_cover_closed()
 	box.set_open(false, false)
 	controller.show_hint("")
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.1 if quick else 0.8).timeout
 	await box.set_open(true)
+	if quick:
+		controller.plugboard.finish_plugging()
 	controller.set_lid_closed(false)
 	if not cover_closed:
 		await get_tree().create_timer(controller.LID_TIME).timeout
@@ -451,8 +475,10 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 	var interactive := not ("--script" in OS.get_cmdline_args() or "--no-intro" in args
 		or "--box-closed" in args or "--hide-box" in args or _arg(args, "--screenshot") != ""
 		or _arg(args, "--type") != "" or "--quit-when-done" in args or "--exploded" in args)
-	if interactive:
-		_intro()
+	if interactive and preferences.values.intro != "aucune":
+		_intro(preferences.values.intro == "rapide")
+	if "--preferences" in args:
+		preferences_panel.toggle()
 	if "--lid-closed" in args:
 		controller.set_lid_closed(true, false)
 	if "--cover-closed" in args:

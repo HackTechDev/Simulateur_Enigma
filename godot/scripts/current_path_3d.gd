@@ -29,7 +29,7 @@ const RADIUS := 0.0008            # rayon du fil, en mètres
 const BEAD := 2.0                 # renflement du fil à chaque contact (× RADIUS)
 const SIDES := 7
 const CORNER := 0.004             # arrondi des coudes
-const GROW_TIME := 1.6            # durée d'apparition du fil
+var grow_time := 1.6              # durée d'apparition du fil (préférences ; 0 : immédiate)
 
 const STEP := TAU / 26.0
 const CONTACT_RADIUS := 0.0226
@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
 		if controller.auto_typing:   # frappe rapide : pas le temps de voir le fil pousser
 			_set_shown(_total)
 	if _shown < _total:
-		_set_shown(minf(_shown + _total / GROW_TIME * delta, _total))
+		_set_shown(minf(_shown + _total / maxf(grow_time, 0.001) * delta, _total))
 
 
 ## Recalcule le fil pour la dernière lettre ; il réapparaît depuis la touche.
