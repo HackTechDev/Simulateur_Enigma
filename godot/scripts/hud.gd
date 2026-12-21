@@ -21,6 +21,8 @@ var _tape_in: Label
 var _tape_out: Label
 var _lit: Label
 var _hint: Label
+## Réglages de la machine quand le ruban était vide : ceux qu'il faut pour le relire.
+var tape_start := ""
 
 
 func _ready() -> void:
@@ -31,7 +33,8 @@ func _ready() -> void:
 		+ "Manette du couvercle : alimentation · Lampes d'essai (bords du tableau) : test des lampes, des câbles\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
-		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation")
+		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
+		+ "Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)
@@ -81,6 +84,14 @@ func _ready() -> void:
 	controller.key_released.connect(func(): _lit.text = "")
 	controller.positions_changed.connect(func(_p): _refresh_settings())
 	controller.settings_changed.connect(_refresh_settings)
+	# Tant que le ruban est vide, son point de départ suit les réglages (la frappe émet
+	# key_pressed avant positions_changed : le ruban n'est alors déjà plus vide).
+	var follow := func(_p = null):
+		if _input_text == "":
+			tape_start = SettingsCode.encode(controller.enigma)
+	controller.positions_changed.connect(follow)
+	controller.settings_changed.connect(follow)
+	follow.call()
 	controller.hint_changed.connect(func(t: String): _hint.text = t)
 	controller.power_changed.connect(func(_p): _refresh_settings())
 
@@ -107,7 +118,7 @@ func _ready() -> void:
 	info.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	info.offset_left = 16
 	info.offset_right = 16 + 560
-	info.offset_top = 190
+	info.offset_top = 216
 	info.offset_bottom = -130
 	add_child(info)
 	_refresh_settings()
@@ -117,12 +128,27 @@ func _ready() -> void:
 func clear_tape() -> void:
 	_input_text = ""
 	_output_text = ""
+	tape_start = SettingsCode.encode(controller.enigma)
 	_refresh_tape()
 	tape_changed.emit()
 
 
 func get_tape() -> Array:
 	return [_input_text, _output_text]
+
+
+## Ruban en texte : réglages de départ, puis texte tapé et chiffré en groupes de 5.
+func tape_text() -> String:
+	return ("Simulateur Enigma 3D\nRéglages de départ : %s\n\nTapé :\n%s\n\nChiffré :\n%s\n" % [
+		tape_start, _lines(_input_text), _lines(_output_text)])
+
+
+## Groupes de 5 lettres, 10 groupes par ligne.
+static func _lines(s: String) -> String:
+	var out := PackedStringArray()
+	for i in range(0, s.length(), 50):
+		out.append(_groups(s.substr(i, 50)))
+	return "\n".join(out)
 
 
 func set_tape(input: String, output: String) -> void:

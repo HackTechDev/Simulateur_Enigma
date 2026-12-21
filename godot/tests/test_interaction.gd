@@ -223,6 +223,7 @@ func _run() -> void:
 	check("frappe rétablie", ctrl.enigma.get_positions() != pos_ex, true)
 	await _hands_on()
 	await _session()
+	await _text()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -533,4 +534,24 @@ func _session() -> void:
 	main._persist = false
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionStore.path))
 	SessionStore.path = "user://session.cfg"
+
+
+## Texte chiffré d'un coup, puis déchiffré en revenant aux mêmes réglages.
+func _text() -> void:
+	print("Texte chiffré d'un coup (25)")
+	var ctrl: Node = main.controller
+	ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]), "rings": "BUL", "positions": "BLA", "plugboard": "AV BS CG"})
+	main.hud.clear_tape()
+	var start: String = main.hud.tape_start
+	check("départ du ruban : réglages courants", start.contains("positions=BLA"), true)
+	check("texte chiffré", main.type_text("Rendez-vous à l'aube, près du pont."), "")
+	var tape: Array = main.hud.get_tape()
+	check("ruban : lettres seules", tape[0], "RENDEZVOUSALAUBEPRESDUPONT")
+	check("départ du ruban inchangé après la frappe", main.hud.tape_start, start)
+	check("fenêtres avancées de 26 lettres", ctrl.enigma.get_positions() != "BLA", true)
+	ctrl.apply_settings(SettingsCode.parse(start))
+	main.hud.clear_tape()
+	main.type_text(tape[1])
+	check("déchiffrement avec les réglages de départ", main.hud.get_tape()[1], tape[0])
+	check("texte exporté : réglages et groupes", main.hud.tape_text().contains("Réglages de départ : " + start) and main.hud.tape_text().contains("RENDE ZVOUS"), true)
 

@@ -10,6 +10,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
 - **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
 - **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
+- **Texte chiffré d'un coup** : onglet « Texte » du panneau F1 ou Ctrl+V ; accents retirés, ponctuation ignorée. Le ruban se copie (Ctrl+C) ou s'enregistre en `.txt` avec les réglages de départ, qui permettent de le relire.
 - **Session conservée** : réglages (positions comprises), ruban, manette d'alimentation et son sont retrouvés au lancement suivant (`user://session.cfg` ; `--fresh` pour repartir de zéro).
 - **Réglages partagés par lien** : une ligne comme `#rotors=II-IV-V&rings=BUL&plugs=AV-BS` dans l'adresse de la version web, ou `--settings` sur ordinateur ; « Copier le lien » dans le panneau F1.
 

@@ -271,6 +271,22 @@ func press_key(letter: String) -> String:
 	return out
 
 
+## Lettres A–Z d'un texte libre : majuscules, accents retirés (é → E, œ → OE, ß → SS),
+## le reste (espaces, chiffres, ponctuation) supprimé.
+static func letters_only(text: String) -> String:
+	const FOLD := {"À": "A", "Â": "A", "Ä": "A", "Á": "A", "Ã": "A", "Å": "A", "Ç": "C",
+		"É": "E", "È": "E", "Ê": "E", "Ë": "E", "Î": "I", "Ï": "I", "Í": "I", "Ì": "I",
+		"Ô": "O", "Ö": "O", "Ó": "O", "Ò": "O", "Õ": "O", "Ù": "U", "Û": "U", "Ü": "U",
+		"Ú": "U", "Ÿ": "Y", "Ý": "Y", "Ñ": "N", "Œ": "OE", "Æ": "AE", "ß": "SS"}
+	var out := ""
+	for ch in text.to_upper():
+		if ALPHABET.contains(ch):
+			out += ch
+		elif FOLD.has(ch):
+			out += FOLD[ch]
+	return out
+
+
 ## Chiffre (ou déchiffre, c'est la même opération) un texte. Les caractères
 ## hors A–Z sont ignorés.
 func encode(text: String) -> String:

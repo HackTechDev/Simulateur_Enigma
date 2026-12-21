@@ -670,6 +670,31 @@ func auto_type(text: String, interval := 0.6, hold := 0.35) -> void:
 	_stop_typing = false
 
 
+## Chiffre un texte d'un coup, sans animer chaque touche : le ruban reçoit chaque lettre,
+## puis les rotors tournent jusqu'à leur nouvelle position. Renvoie le texte chiffré.
+func type_text(text: String) -> String:
+	stop_auto_type()
+	release_key()
+	var letters := EnigmaMachine.letters_only(text)
+	if letters == "":
+		return ""
+	var before := enigma.get_positions()
+	var out := ""
+	for ch in letters:
+		var o := enigma.press_key(ch)
+		out += o
+		key_pressed.emit(ch, o)
+	var after := enigma.get_positions()
+	# Chaque rotor va au plus court vers sa nouvelle lettre (les tours complets ne se
+	# voient pas).
+	for i in 3:
+		_rotor_steps[i] += posmod(after.unicode_at(i) - before.unicode_at(i), 26)
+		_set_rotor_angle(i, _rotor_steps[i], true)
+	_sound("rotor_step")
+	positions_changed.emit(after)
+	return out
+
+
 # --- Lampes d'essai ---------------------------------------------------------
 
 ## Test des lampes : tant qu'il est tenu, toutes les lampes et la lampe d'essai s'allument.
@@ -710,6 +735,8 @@ func run_cable_test() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if locked or box_closed:
 		return
+	if event is InputEventKey and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
+		return   # raccourcis (Ctrl+V, Ctrl+C : main.gd)
 	if event is InputEventKey and not event.echo and typing_enabled:
 		if event.pressed:
 			var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""

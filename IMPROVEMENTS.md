@@ -9,7 +9,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Ergonomie
 
-25. **Saisie et copie de texte** (petit) : coller un texte pour le chiffrer d'un coup, copier le ruban chiffré, et exporter les deux en `.txt`.
 26. **Interface en anglais** (moyen) : traduire l'interface et les fiches avec le système de traduction de Godot, en anglais d'abord.
 27. **Accessibilité** (petit) : taille du texte réglable, contraste du ruban, et sons désactivables séparément (touches, rotors).
 28. **Mode pédagogique** (moyen) : afficher le trajet du courant à travers le tableau de connexions, les rotors et le réflecteur pour la lettre tapée, avec l'état de chaque étage.

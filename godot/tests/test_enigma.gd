@@ -25,6 +25,7 @@ func _init() -> void:
 	test_uhr()
 	test_key_sheet()
 	test_settings_code()
+	test_letters_only()
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -369,4 +370,9 @@ func test_settings_code() -> void:
 	b.set_uhr(p.uhr == "oui", int(p.uhr_position))
 	check("aller-retour : même chiffrement", b.encode("ENIGMAREGLAGEPARTAGE"), a.encode("ENIGMAREGLAGEPARTAGE"))
 	check("pas de 4e rotor ni d'Uhr par défaut", SettingsCode.encode(EnigmaMachine.new()), "rotors=I-II-III&rings=AAA&positions=AAA&reflector=B")
+
+
+func test_letters_only() -> void:
+	print("Texte libre")
+	check("accents, ligatures, ponctuation", EnigmaMachine.letters_only("Où ça ? Œuvre 42, Straße !"), "OUCAOEUVRESTRASSE")
 

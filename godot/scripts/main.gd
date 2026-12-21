@@ -156,6 +156,8 @@ func _load_session() -> void:
 		if err != "":
 			push_warning("Session : " + err)
 	hud.set_tape(data.get("tape_in", ""), data.get("tape_out", ""))
+	if data.get("tape_in", "") != "":
+		hud.tape_start = data.get("tape_start", "")
 	if data.has("power"):
 		controller.set_power_position(clampi(int(data.power), 0, controller.POWER_POSITIONS.size() - 1), false)
 	if data.has("sound"):
@@ -179,9 +181,58 @@ func _save_session() -> void:
 		"settings": SettingsCode.encode(controller.enigma),
 		"tape_in": tape[0],
 		"tape_out": tape[1],
+		"tape_start": hud.tape_start,
 		"power": controller.power_position,
 		"sound": sfx.enabled,
 	})
+
+
+# --- Texte : chiffrer d'un coup, copier et enregistrer le ruban -----------------------
+
+## Chiffre un texte d'un coup ; renvoie un message d'erreur, ou "".
+func type_text(text: String) -> String:
+	if not box.is_open or box.busy():
+		return "Coffret fermé : F10 pour l'ouvrir."
+	if _parts_out():
+		return "Remettez d'abord le rotor ou le réflecteur en place (Échap)."
+	if exploded.exploded:
+		return "Quittez d'abord la vue éclatée (F6)."
+	if EnigmaMachine.letters_only(text) == "":
+		return "Aucune lettre à chiffrer."
+	controller.type_text(text)
+	return ""
+
+
+func copy_tape() -> void:
+	DisplayServer.clipboard_set(hud.tape_text())
+
+
+## Enregistre le ruban en .txt : boîte d'enregistrement sur ordinateur, téléchargement
+## dans le navigateur.
+func save_tape() -> void:
+	var name := "enigma-%s.txt" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	if OS.has_feature("web"):
+		JavaScriptBridge.download_buffer(hud.tape_text().to_utf8_buffer(), name, "text/plain")
+		return
+	var dlg := FileDialog.new()
+	dlg.file_mode = FileDialog.FILE_MODE_SAVE_FILE
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.filters = PackedStringArray(["*.txt ; Texte"])
+	dlg.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+	dlg.current_file = name
+	dlg.title = "Enregistrer le ruban"
+	dlg.file_selected.connect(func(path: String):
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		if f:
+			f.store_string(hud.tape_text())
+			controller.show_hint("Ruban enregistré : " + path, 4.0)
+		else:
+			controller.show_hint("Impossible d'écrire " + path, 4.0))
+	dlg.visibility_changed.connect(func():
+		if not dlg.visible:
+			dlg.queue_free())
+	add_child(dlg)
+	dlg.popup_centered_ratio(0.6)
 
 
 func _notification(what: int) -> void:
@@ -204,6 +255,16 @@ func _on_quit_dialog_visibility() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if event.is_command_or_control_pressed():
+		match event.keycode:
+			KEY_V:
+				var err := type_text(DisplayServer.clipboard_get())
+				if err != "":
+					controller.show_hint(err, 3.0)
+			KEY_C:
+				copy_tape()
+				controller.show_hint("Ruban copié dans le presse-papiers.", 2.0)
 		return
 	match event.keycode:
 		KEY_F1:

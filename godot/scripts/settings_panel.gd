@@ -41,6 +41,8 @@ var _sheet_title: Label
 var _sheet_list: ItemList
 var _sheet_status: Label
 var _mono: SystemFont
+var _text_edit: TextEdit
+var _text_status: Label
 
 
 func _ready() -> void:
@@ -61,9 +63,11 @@ func _ready() -> void:
 	_build_machine_tab(tabs)
 	_build_messages_tab(tabs)
 	_build_key_sheet_tab(tabs)
+	_build_text_tab(tabs)
 	tabs.set_tab_title(0, "Machine")
 	tabs.set_tab_title(1, "Messages")
 	tabs.set_tab_title(2, "Carnet de clés")
+	tabs.set_tab_title(3, "Texte")
 
 	var close := Button.new()
 	close.text = "Fermer (F1)"
@@ -148,8 +152,8 @@ func _build_machine_tab(tabs: TabContainer) -> void:
 
 
 func _copy_link() -> void:
-	var main := get_tree().current_scene
-	var text: String = main.settings_link() if main and main.has_method("settings_link") \
+	var main := _main()
+	var text: String = main.settings_link() if main \
 			else SettingsCode.encode(controller.enigma)
 	DisplayServer.clipboard_set(text)
 	_report(_error, "", "Lien copié : " + text)
@@ -315,6 +319,54 @@ func _build_key_sheet_tab(tabs: TabContainer) -> void:
 	_sheet_status = _status(box)
 	var d := Time.get_date_dict_from_system()
 	_new_sheet(d.year * 100 + d.month)   # carnet du mois en cours, le même à chaque lancement
+
+
+## Scène principale (main.gd) : premier ancêtre qui sait chiffrer un texte.
+func _main() -> Node:
+	var n := get_parent()
+	while n and not n.has_method("type_text"):
+		n = n.get_parent()
+	return n
+
+
+## Onglet « Texte » : chiffrer un texte collé d'un coup, copier ou enregistrer le ruban.
+func _build_text_tab(tabs: TabContainer) -> void:
+	var box := _tab(tabs)
+	box.add_child(_small("Texte à chiffrer (ou à déchiffrer) : accents retirés, espaces et ponctuation ignorés."))
+	_text_edit = TextEdit.new()
+	_text_edit.custom_minimum_size = Vector2(640, 200)
+	_text_edit.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	_text_edit.placeholder_text = "Collez ou tapez un texte ici, puis « Chiffrer d'un coup »."
+	box.add_child(_text_edit)
+	var buttons := HBoxContainer.new()
+	var run := Button.new()
+	run.text = "Chiffrer d'un coup"
+	run.pressed.connect(func(): _type_text(_text_edit.text))
+	var paste := Button.new()
+	paste.text = "Coller et chiffrer"
+	paste.pressed.connect(func():
+		_text_edit.text = DisplayServer.clipboard_get()
+		_type_text(_text_edit.text))
+	var copy := Button.new()
+	copy.text = "Copier le ruban"
+	copy.pressed.connect(func():
+		_main().copy_tape()
+		_report(_text_status, "", "Ruban copié dans le presse-papiers."))
+	var save := Button.new()
+	save.text = "Enregistrer (.txt)"
+	save.pressed.connect(func(): _main().save_tape())
+	for b in [run, paste, copy, save]:
+		buttons.add_child(b)
+	box.add_child(buttons)
+	_text_status = _status(box)
+
+
+func _type_text(text: String) -> void:
+	var err: String = _main().type_text(text)
+	if err != "":
+		_report(_text_status, err, "")
+	else:
+		_report(_text_status, "", "%d lettres chiffrées : voir le ruban." % EnigmaMachine.letters_only(text).length())
 
 
 func _new_sheet(seed_value: int) -> void:

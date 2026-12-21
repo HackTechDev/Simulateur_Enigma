@@ -68,7 +68,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
 | Molette (ailleurs) | Zoom |
-| F1 | Panneau de réglages en trois onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr ; « Copier le lien » donne une adresse qui rouvre la même configuration (version web : `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`). Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic |
+| F1 | Panneau de réglages en trois onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr ; « Copier le lien » donne une adresse qui rouvre la même configuration (version web : `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`). Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic. Texte : chiffrer un texte collé d'un coup, copier ou enregistrer le ruban en `.txt` |
 | F2 | Afficher ou masquer le coffret en bois |
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
@@ -80,6 +80,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F10 | Fermer ou ouvrir le coffret (couvercle et porte avant) ; il s'ouvre seul au lancement |
 | F11 | Tourner la manette d'alimentation |
 | Échap | Remettre en place le rotor ou le réflecteur sorti |
+| Ctrl+V / Ctrl+C | Chiffrer d'un coup le texte copié / copier le ruban (avec ses réglages de départ) |
 | Croix de la fenêtre | Demande confirmation avant de quitter |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
@@ -94,8 +95,8 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ## Tests
 
 ```bash
-godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (78 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (116 tests, affichage requis)
+godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (79 tests)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (123 tests, affichage requis)
 ```
 
 ## Export
