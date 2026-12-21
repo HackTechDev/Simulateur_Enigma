@@ -1,145 +1,247 @@
-# Trajet du courant en 3D (mode pédagogique, F12) : un fil lumineux, dessiné par-dessus la
-# machine, suit le courant de la dernière lettre tapée :
-#   touche -> douille du tableau (-> câble -> douille échangée) -> contact du disque
-#   d'entrée -> chaque rotor, de droite à gauche (en jaune) -> réflecteur -> rotors de gauche
-#   à droite (en rouge) -> disque d'entrée -> tableau -> lampe.
-# Sur les faces des rotors, chaque lettre est un contact placé sur un cercle autour de
-# l'axe, au 26e de tour de sa lettre : on voit le courant sauter d'un contact à l'autre.
-# Les lettres sont celles de `EnigmaMachine.last_trace`, repérées sur les contacts fixes
-# (ceux du disque d'entrée). Le 4e rotor de la M4 et l'Uhr n'ont pas de modèle 3D : leur
-# changement de lettre se fait sur le segment qui les traverse.
+# Trajet du courant en 3D (mode pédagogique, F12) : un fil lumineux suit le courant de la
+# dernière lettre tapée à travers les vraies pièces de la réplique :
+#   touche -> levier -> microrupteur -> faisceau -> douille du tableau (-> câble -> douille
+#   échangée) -> faisceau -> disque d'entrée -> broches et contacts de chaque rotor, de droite
+#   à gauche (en jaune) -> réflecteur -> retour par les rotors (en rouge) -> tableau ->
+#   faisceau -> carte des lampes -> lampe.
+#
+# Toutes les cotes sont relevées sur la CAO (en mm, repère FreeCAD : x à droite, y vers
+# l'arrière, z en haut ; `_cad` les convertit). Les faisceaux suivent la pièce « Frame Wire
+# Bundles » (« Input Wires » et « Key Switches/Lamps »), qui n'est que dans le sous-ensemble du
+# bâti : les fils des lampes passent derrière les microrupteurs et remontent par la gauche.
+#
+# Contacts : 26 par face, sur un cercle de 22,6 mm. L'indice d'un contact fixe (disque
+# d'entrée, réflecteur) croît vers l'arrière, comme les lettres des bagues, à partir de la
+# fenêtre du couvercle (A), un cran en avant du sommet. B et O tombent ainsi au sommet et en
+# bas, là où la CAO du réflecteur D n'a pas de douille : c'est la paire fixe. Les broches des
+# rotors de la CAO sont décalées d'un demi-cran, d'où le petit coude de part et d'autre.
+#
+# Le 4e rotor de la M4 et l'Uhr n'ont pas de modèle 3D : la lettre change sur le segment qui
+# les traverse. Les réflecteurs A, B et C sont montrés dans celui du modèle, un D : le
+# courant y passe d'un contact à l'autre sur la carte ; avec le D, il suit le cavalier.
 class_name CurrentPath3D
 extends Node3D
 
 const FORWARD := Color(1.0, 0.82, 0.25)
 const BACKWARD := Color(1.0, 0.32, 0.22)
-const RADIUS := 0.0009            # rayon du fil, en mètres
-const CONTACT_RADIUS := 0.019     # cercle des contacts autour de l'axe des rotors
-const ROTOR_HALF := 0.0095        # demi-épaisseur d'un rotor (faces de contact)
-const ENTRY_GAP := 0.012          # disque d'entrée, à droite du rotor de droite
-const REFLECTOR_GAP := 0.006      # face du réflecteur, à gauche du rotor de gauche
-const GROW_SPEED := 0.9           # vitesse d'apparition du fil, en mètres par seconde
+const HIDDEN_ALPHA := 0.55        # partie du fil masquée par une pièce
+const RADIUS := 0.0008            # rayon du fil, en mètres
+const BEAD := 2.0                 # renflement du fil à chaque contact (× RADIUS)
+const SIDES := 7
+const CORNER := 0.004             # arrondi des coudes
+const GROW_TIME := 1.6            # durée d'apparition du fil
+
+const STEP := TAU / 26.0
+const CONTACT_RADIUS := 0.0226
+## Cotes en x, relatives au centre d'un rotor.
+const PIN_TIP := 0.0145           # pointe des broches à ressort, face droite
+const WIRE_PLANE := -0.004        # fils croisés, sous le « Wire Cover »
+const OUTPUT_FACE := -0.0115      # plots en laiton, face gauche
+## Cotes en x, dans la machine.
+const ENTRY_FACE := 0.0214        # plots du disque d'entrée (« Input Box »)
+const ENTRY_BOARD := 0.0281
+const REFLECTOR_PIN := -0.062
+const REFLECTOR_BOARD := -0.0749
+
+## Faisceaux (mm, repère CAO), du tableau de connexions vers l'arrière.
+const PANEL_BACK_Y := -126.0
+const HARNESS_X := 122.2
+const INPUT_Z := 71.0
+const KEYS_Z := 62.0
+const INPUT_WIRES := [[122.2, -61], [116.2, -53.3], [109.2, -47.5], [109.2, 4.1], [113.3, 20], [113.3, 25.3],
+	[109, 28.4], [51.8, 28], [34.1, 28], [28.1, 34], [28.1, 47.9]]
+const KEY_WIRES := [[122.2, -61, 62], [116.2, -53.3, 62], [109.2, -47.7, 62], [109.2, 0, 62], [103.2, 9, 53.9]]
+const LAMP_WIRES := [[-102.3, 9, 53.9], [-109.3, 0, 62], [-109.3, -39.4, 62], [-109.3, -47, 58.8],
+	[-109.3, -56, 64], [-109.3, -53.5, 70.5], [-109.3, -3.1, 70.5], [-109.3, 1.1, 75], [-109.3, 1.1, 86.9]]
+const RETURN_OFFSET := Vector3(-0.0018, -0.0018, 0)   # aller et retour côte à côte
+
+const SHADER := "shader_type spatial;
+render_mode unshaded, blend_mix, shadows_disabled%s;
+uniform vec4 color : source_color;
+uniform float shown = 0.0;
+void fragment() {
+	if (UV.x > shown) { discard; }
+	ALBEDO = color.rgb;
+	ALPHA = color.a;
+}"
 
 var controller: Node
 var hud: Node
 var exploded: Node
 
-var _materials := {}
 var _segments: Array = []         # [a, b, couleur] dans le repère de la machine
 var _total := 0.0
 var _shown := 0.0
-var _nodes: Array[MeshInstance3D] = []
-var _built_segments := 0
+var _dirty := false               # trajet à recalculer à la prochaine image visible
+var _wires: Array[MeshInstance3D] = []      # aller, retour
+var _wire_materials: Array = []   # [matériau visible, matériau masqué] de chaque fil
 
 
 func _ready() -> void:
-	for c in [FORWARD, BACKWARD]:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = c
-		m.no_depth_test = true    # visible à travers le couvercle et les pièces
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.render_priority = 10
-		_materials[c] = m
-	controller.key_pressed.connect(func(_i, _o): rebuild())
+	var shaders: Array[Shader] = []
+	for mode in ["", ", depth_test_disabled"]:
+		var sh := Shader.new()
+		sh.code = SHADER % mode
+		shaders.append(sh)
+	for c: Color in [FORWARD, BACKWARD]:
+		# Deux passes : le fil derrière les pièces, atténué, puis sa partie visible.
+		var front := ShaderMaterial.new()
+		front.shader = shaders[0]
+		front.set_shader_parameter("color", c)
+		front.render_priority = 11
+		var behind := ShaderMaterial.new()
+		behind.shader = shaders[1]
+		behind.set_shader_parameter("color", Color(c, HIDDEN_ALPHA))
+		behind.render_priority = 10
+		behind.next_pass = front
+		var mi := MeshInstance3D.new()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = behind
+		add_child(mi)
+		_wires.append(mi)
+		_wire_materials.append([front, behind])
+	controller.key_pressed.connect(func(_i, _o): _dirty = true)
 	visible = false
 
 
 func _process(delta: float) -> void:
-	var want: bool = hud.trace_panel.visible and not exploded.exploded and not _segments.is_empty()
-	if want != visible:
-		visible = want
-	if not visible or _shown >= _total:
+	visible = (hud.trace_panel.visible and not exploded.exploded
+		and not controller.enigma.last_trace.is_empty())
+	if not visible:
 		return
-	_shown = minf(_shown + GROW_SPEED * delta, _total)
-	_draw_until(_shown)
+	if _dirty:
+		rebuild()
+		if controller.auto_typing:   # frappe rapide : pas le temps de voir le fil pousser
+			_set_shown(_total)
+	if _shown < _total:
+		_set_shown(minf(_shown + _total / GROW_TIME * delta, _total))
 
 
-## Recalcule le fil pour la dernière lettre et le fait réapparaître depuis la touche.
+## Recalcule le fil pour la dernière lettre ; il réapparaît depuis la touche.
 func rebuild() -> void:
-	_segments = _path(controller.enigma.last_trace)
+	_dirty = false
+	_segments = []
 	_total = 0.0
-	for s in _segments:
-		_total += (s[0] as Vector3).distance_to(s[1])
-	_shown = 0.0
-	for n in _nodes:
-		n.queue_free()
-	_nodes.clear()
-	_built_segments = 0
+	var lines := _path(controller.enigma.last_trace)
+	for i in lines.size():
+		var color := FORWARD if i == 0 else BACKWARD
+		var pts := _round_corners(lines[i])
+		_wires[i].mesh = _tube(pts, _total)
+		for k in pts.size() - 1:
+			_segments.append([pts[k][0], pts[k + 1][0], color])
+			_total += (pts[k][0] as Vector3).distance_to(pts[k + 1][0])
+	_set_shown(0.0)
 
 
 ## Montre le fil complet tout de suite (captures, tests).
 func finish() -> void:
-	_shown = _total
-	_draw_until(_total)
+	if _dirty:
+		rebuild()
+	_set_shown(_total)
 
 
-func _draw_until(length: float) -> void:
-	var done := 0.0
-	for i in _segments.size():
-		var a: Vector3 = _segments[i][0]
-		var b: Vector3 = _segments[i][1]
-		var l := a.distance_to(b)
-		if done >= length:
-			break
-		var part := 1.0 if l <= 0.0 else clampf((length - done) / l, 0.0, 1.0)
-		if i < _built_segments:
-			done += l
+func _set_shown(length: float) -> void:
+	_shown = length
+	for pair in _wire_materials:
+		for m: ShaderMaterial in pair:
+			m.set_shader_parameter("shown", length + 0.001)
+
+
+# --- Maillage --------------------------------------------------------------------------
+
+## Points [position, contact ?] : remplace chaque coude par un petit arc. Les contacts, qui
+## portent un renflement, restent à leur place exacte.
+static func _round_corners(pts: Array) -> Array:
+	var clean: Array = []
+	for p in pts:
+		if clean.is_empty() or (clean[-1][0] as Vector3).distance_to(p[0]) > 0.0002:
+			clean.append(p)
+	var out: Array = [clean[0]]
+	for i in range(1, clean.size() - 1):
+		var p: Vector3 = clean[i][0]
+		var a: Vector3 = clean[i - 1][0]
+		var b: Vector3 = clean[i + 1][0]
+		var da := p.distance_to(a)
+		var db := p.distance_to(b)
+		if clean[i][1] or (a - p).angle_to(b - p) > PI - 0.15:
+			out.append(clean[i])
 			continue
-		var end := a.lerp(b, part)
-		var mi: MeshInstance3D
-		if i < _nodes.size():
-			mi = _nodes[i]
+		var p0 := p.lerp(a, minf(CORNER, da * 0.45) / da)
+		var p2 := p.lerp(b, minf(CORNER, db * 0.45) / db)
+		for k in 5:
+			var t := k / 4.0
+			out.append([p0.lerp(p, t).lerp(p.lerp(p2, t), t), false])
+	out.append(clean[-1])
+	return out
+
+
+## Tube le long des points ; UV.x est la distance depuis la touche (`start` pour le premier
+## point), que le shader compare à la longueur montrée.
+static func _tube(pts: Array, start: float) -> ArrayMesh:
+	var spine: Array = []   # [position, rayon]
+	for i in pts.size():
+		var p: Vector3 = pts[i][0]
+		if pts[i][1] and i > 0 and i < pts.size() - 1:
+			var before := (pts[i - 1][0] as Vector3)
+			var after := (pts[i + 1][0] as Vector3)
+			var l := RADIUS * 1.6
+			spine.append([p.move_toward(before, minf(l, p.distance_to(before) * 0.4)), RADIUS])
+			spine.append([p, RADIUS * BEAD])
+			spine.append([p.move_toward(after, minf(l, p.distance_to(after) * 0.4)), RADIUS])
 		else:
-			mi = MeshInstance3D.new()
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mi.material_override = _materials[_segments[i][2]]
-			add_child(mi)
-			_nodes.append(mi)
-			var joint := MeshInstance3D.new()
-			var sphere := SphereMesh.new()
-			sphere.radius = RADIUS * 1.8
-			sphere.height = RADIUS * 3.6
-			sphere.radial_segments = 8
-			sphere.rings = 4
-			joint.mesh = sphere
-			joint.material_override = mi.material_override
-			joint.position = a
-			mi.add_child(joint)
-		if a.distance_to(end) > 0.0001:
-			mi.mesh = _segment_mesh(a, end)
-		if part >= 1.0:
-			_built_segments = i + 1
-		done += l
+			spine.append([p, RADIUS * (BEAD if pts[i][1] else 1.0)])
+	spine.push_front([spine[0][0], 0.0])   # bouts fermés
+	spine.push_back([spine[-1][0], 0.0])
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var side := Vector3.ZERO
+	var dist := start
+	for i in spine.size():
+		var p: Vector3 = spine[i][0]
+		if i > 0:
+			dist += p.distance_to(spine[i - 1][0])
+		var t: Vector3 = ((spine[mini(i + 1, spine.size() - 1)][0] as Vector3) - (spine[maxi(i - 1, 0)][0] as Vector3)).normalized()
+		side = side - t * side.dot(t)
+		if side.length() < 0.01:
+			side = t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT)
+		side = side.normalized()
+		var up := t.cross(side)
+		for k in SIDES:
+			var a := TAU * k / SIDES
+			verts.append(p + (side * cos(a) + up * sin(a)) * (spine[i][1] as float))
+			uvs.append(Vector2(dist, 0))
+		if i > 0:
+			for k in SIDES:
+				var a0 := (i - 1) * SIDES + k
+				var a1 := (i - 1) * SIDES + (k + 1) % SIDES
+				idx.append_array([a0, a0 + SIDES, a1 + SIDES, a0, a1 + SIDES, a1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
-static func _segment_mesh(a: Vector3, b: Vector3) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var t := (b - a).normalized()
-	var side := t.cross(Vector3.UP if absf(t.y) < 0.9 else Vector3.RIGHT).normalized()
-	var up := t.cross(side)
-	const SIDES := 6
-	for k in SIDES:
-		var d1 := side * cos(TAU * k / SIDES) + up * sin(TAU * k / SIDES)
-		var d2 := side * cos(TAU * (k + 1) / SIDES) + up * sin(TAU * (k + 1) / SIDES)
-		for v in [[a, d1], [b, d1], [b, d2], [a, d1], [b, d2], [a, d2]]:
-			st.set_normal(v[1])
-			st.add_vertex(v[0] + v[1] * RADIUS)
-	return st.commit()
+# --- Géométrie des pièces ----------------------------------------------------------------
+
+static func _cad(x: float, y: float, z: float) -> Vector3:
+	return Vector3(x, z, -y) * 0.001
 
 
-# --- Géométrie du trajet ---------------------------------------------------------------
+## Contact n° `index` d'un cercle de contacts, dans le plan `x`. L'indice peut être
+## fractionnaire : les broches des rotors sont à un demi-cran.
+func _contact(x: float, index: float, radius := CONTACT_RADIUS) -> Vector3:
+	var a := (index - 1.0) * STEP   # B (1) au sommet, A un cran en avant
+	return Vector3(x, controller.ROTOR_AXIS_Y + radius * cos(a),
+		controller.ROTOR_AXIS_Z - radius * sin(a))
 
-## Contact d'une lettre sur la face d'un rotor (ou d'un disque) placée en `x`.
-func _contact(x: float, letter: String) -> Vector3:
-	var a := TAU * (letter.unicode_at(0) - 65) / 26.0
-	return Vector3(x, controller.ROTOR_AXIS_Y + CONTACT_RADIUS * cos(a),
-		controller.ROTOR_AXIS_Z + CONTACT_RADIUS * sin(a))
 
-
-func _socket(letter: String) -> Vector3:
-	return controller.plugboard._sockets[letter]
+static func _index(letter: String) -> int:
+	return letter.unicode_at(0) - 65
 
 
 func _key_top(letter: String) -> Vector3:
@@ -152,56 +254,132 @@ func _lamp(letter: String) -> Vector3:
 	return (mi.global_transform * mi.get_aabb()).get_center()
 
 
-## Segments [début, fin, couleur] du trajet décrit par `trace`.
+static func _add(pts: Array, p: Vector3, contact := false) -> void:
+	pts.append([p, contact])
+
+
+## Touche, levier, microrupteur, puis faisceau jusqu'à l'arrière du tableau de connexions.
+func _key_to_panel(pts: Array, letter: String) -> void:
+	var top := _key_top(letter)
+	var x := top.x * 1000.0
+	var y := -top.z * 1000.0
+	_add(pts, top, true)
+	for p in [[y, 65.5], [y + 7, 65.5], [y + 45, 61], [y + 59, 55]]:   # tige, puis levier
+		_add(pts, _cad(x, p[0], p[1]))
+	_add(pts, _cad(x + 1, y + 67, 60), true)     # microrupteur
+	_add(pts, _cad(x + 1, y + 75.5, 70), true)   # sa borne
+	_add(pts, _cad(x + 1, 9, 66))
+	_add(pts, _cad(x + 1, 9, 53.9))
+	for i in range(KEY_WIRES.size() - 1, -1, -1):
+		_add(pts, _cad(KEY_WIRES[i][0], KEY_WIRES[i][1], KEY_WIRES[i][2]))
+	_add(pts, _cad(HARNESS_X, PANEL_BACK_Y, KEYS_Z))
+
+
+func _panel_to_lamp(pts: Array, letter: String) -> void:
+	_add(pts, _cad(HARNESS_X, PANEL_BACK_Y, KEYS_Z) + RETURN_OFFSET)
+	for p in KEY_WIRES + LAMP_WIRES:
+		_add(pts, _cad(p[0], p[1], p[2]) + RETURN_OFFSET)
+	# Carte des lampes : le long du bord arrière, puis jusqu'à la douille de la lampe.
+	var lamp := _lamp(letter)
+	_add(pts, _cad(-109.3, 2.5, 87.2))
+	_add(pts, Vector3(lamp.x, 0.0872, -0.0025))
+	_add(pts, Vector3(lamp.x, 0.0872, lamp.z))
+	_add(pts, lamp, true)
+
+
+## Douille d'arrivée, câble éventuel, douille de départ. `back_z` : hauteur (mm) des faisceaux
+## qui arrivent à l'arrière du tableau et qui en repartent.
+func _through_panel(pts: Array, from: String, to: String, in_z: float, out_z: float, offset: Vector3) -> void:
+	var board: Node = controller.plugboard
+	var a: Vector3 = board._sockets[from]
+	var b: Vector3 = board._sockets[to]
+	var back := -PANEL_BACK_Y * 0.001
+	_add(pts, Vector3(a.x, in_z * 0.001, back) + offset)
+	_add(pts, Vector3(a.x, a.y, back))
+	_add(pts, a, true)
+	if from != to:
+		if controller.enigma.uhr_enabled:   # pas de boîtier 3D : saut direct devant le tableau
+			_add(pts, a + Vector3(0, 0, 0.03))
+			_add(pts, b + Vector3(0, 0, 0.03))
+		else:
+			for p in board.cable_points(from, to):
+				_add(pts, p)
+		_add(pts, b, true)
+	_add(pts, Vector3(b.x, b.y, back))
+	_add(pts, Vector3(b.x, out_z * 0.001, back) + offset)
+
+
+## Traverse un rotor centré en `x`, d'une face à l'autre (`forward` : de droite à gauche).
+func _through_rotor(pts: Array, x: float, from: String, to: String, forward: bool) -> void:
+	var i0 := _index(from) - 0.5
+	var i1 := _index(to) - 0.5
+	var faces := [x + PIN_TIP, x + OUTPUT_FACE]
+	if not forward:
+		faces.reverse()
+	_add(pts, _contact(faces[0], i0), true)
+	# Fil croisé entre les deux cartes : au plus court, en contournant l'axe.
+	var turn := fposmod(i1 - i0 + 13.0, 26.0) - 13.0
+	for k in 9:
+		var t := k / 8.0
+		var r := CONTACT_RADIUS - 0.009 * sin(PI * t) * absf(turn) / 13.0
+		_add(pts, _contact(x + WIRE_PLANE, i0 + turn * t, r))
+	_add(pts, _contact(faces[1], i1), true)
+
+
+func _through_reflector(pts: Array, from: String, to: String) -> void:
+	_add(pts, _contact(REFLECTOR_PIN, _index(from)), true)
+	_add(pts, _contact(REFLECTOR_BOARD, _index(from)))
+	var a := EnigmaMachine.bletchley_to_german(from)
+	var b := EnigmaMachine.bletchley_to_german(to)
+	var rw: Node = controller.reflector_wiring
+	if controller.enigma.reflector_name == "D" and a != "" and b != "":
+		_add(pts, Vector3(REFLECTOR_BOARD, rw._sockets[a].y, rw._sockets[a].z))
+		_add(pts, rw._sockets[a], true)
+		for p in rw.jumper_points(a, b):
+			_add(pts, p)
+		_add(pts, rw._sockets[b], true)
+		_add(pts, Vector3(REFLECTOR_BOARD, rw._sockets[b].y, rw._sockets[b].z))
+	_add(pts, _contact(REFLECTOR_BOARD, _index(to)))
+
+
+## Les deux lignes du trajet, aller et retour : listes de points [position, contact ?].
 func _path(trace: Array[Dictionary]) -> Array:
-	var segs: Array = []
-	if trace.size() < 3:
-		return segs
 	var rotors: Array = []          # étages des trois rotors, aller puis retour
-	var board_in: Dictionary = trace[0]
-	var board_out: Dictionary = trace[-1]
 	var refl := {}
 	for st in trace:
-		var name := String(st.stage)
-		if name.begins_with("Rotor "):
+		var stage := String(st.stage)
+		if stage.begins_with("Rotor "):
 			rotors.append(st)
-		elif name.begins_with("Réflecteur"):
+		elif stage.begins_with("Réflecteur"):
 			refl = st
 	if rotors.size() != 6 or refl.is_empty():
-		return segs
+		return []
+	var board_in: Dictionary = trace[0]
+	var board_out: Dictionary = trace[-1]
 	var xs: PackedFloat32Array = controller.slot_x
-	var entry_x: float = xs[2] + ROTOR_HALF + ENTRY_GAP
-	var refl_x: float = xs[0] - ROTOR_HALF - REFLECTOR_GAP
-	var pts: Array = []
-	# Aller : touche, tableau, disque d'entrée.
-	pts.append(_key_top(board_in.in))
-	pts.append(_socket(board_in.in))
-	if board_in.out != board_in.in:
-		pts.append(_socket(board_in.out))
-	pts.append(_contact(entry_x, board_in.out))
-	# Rotors de droite à gauche : contact d'entrée (face droite), de sortie (face gauche).
-	for k in 3:
-		var slot := 2 - k
-		pts.append(_contact(xs[slot] + ROTOR_HALF, rotors[k].in))
-		pts.append(_contact(xs[slot] - ROTOR_HALF, rotors[k].out))
-	pts.append(_contact(refl_x, refl.in))
-	_add_polyline(segs, pts, FORWARD)
-	# Retour : réflecteur, rotors de gauche à droite, disque d'entrée, tableau, lampe.
-	pts = [_contact(refl_x, refl.in), _contact(refl_x - 0.01, refl.in), _contact(refl_x - 0.01, refl.out),
-		_contact(refl_x, refl.out)]
-	for k in 3:
-		pts.append(_contact(xs[k] - ROTOR_HALF, rotors[3 + k].in))
-		pts.append(_contact(xs[k] + ROTOR_HALF, rotors[3 + k].out))
-	pts.append(_contact(entry_x, board_out.in))
-	pts.append(_socket(board_out.in))
-	if board_out.out != board_out.in:
-		pts.append(_socket(board_out.out))
-	pts.append(_lamp(board_out.out))
-	_add_polyline(segs, pts, BACKWARD)
-	return segs
 
+	var go: Array = []
+	_key_to_panel(go, board_in.in)
+	_through_panel(go, board_in.in, board_in.out, KEYS_Z, INPUT_Z, Vector3.ZERO)
+	_add(go, _cad(HARNESS_X, PANEL_BACK_Y, INPUT_Z))
+	for p in INPUT_WIRES:
+		_add(go, _cad(p[0], p[1], INPUT_Z))
+	_add(go, _contact(ENTRY_BOARD, _index(board_in.out)))
+	_add(go, _contact(ENTRY_FACE, _index(board_in.out)), true)
+	for k in 3:
+		_through_rotor(go, xs[2 - k], rotors[k].in, rotors[k].out, true)
+	_add(go, _contact(REFLECTOR_PIN, _index(refl.in)), true)
 
-static func _add_polyline(segs: Array, pts: Array, color: Color) -> void:
-	for i in pts.size() - 1:
-		if (pts[i] as Vector3).distance_to(pts[i + 1]) > 0.0001:
-			segs.append([pts[i], pts[i + 1], color])
+	var back: Array = []
+	_through_reflector(back, refl.in, refl.out)
+	_add(back, _contact(REFLECTOR_PIN, _index(refl.out)), true)
+	for k in 3:
+		_through_rotor(back, xs[k], rotors[3 + k].in, rotors[3 + k].out, false)
+	_add(back, _contact(ENTRY_FACE, _index(board_out.in)), true)
+	_add(back, _contact(ENTRY_BOARD, _index(board_out.in)))
+	for i in range(INPUT_WIRES.size() - 1, -1, -1):
+		_add(back, _cad(INPUT_WIRES[i][0], INPUT_WIRES[i][1], INPUT_Z) + RETURN_OFFSET)
+	_add(back, _cad(HARNESS_X, PANEL_BACK_Y, INPUT_Z) + RETURN_OFFSET)
+	_through_panel(back, board_out.in, board_out.out, INPUT_Z, KEYS_Z, RETURN_OFFSET)
+	_panel_to_lamp(back, board_out.out)
+	return [go, back]

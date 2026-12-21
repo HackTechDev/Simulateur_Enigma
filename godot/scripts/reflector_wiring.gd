@@ -6,8 +6,10 @@
 # réflecteur reprend sa place (un câblage incomplet est abandonné, l'ancien est gardé).
 #
 # Les 26 contacts sont répartis tous les 360°/26 ; les deux positions opposées sans douille
-# portent la paire fixe (B et O dans l'alphabet du courant). Le sens et l'origine de la
-# numérotation sont un choix : la CAO ne grave pas de lettres face aux douilles.
+# portent la paire fixe (B et O dans l'alphabet du courant). La CAO ne grave pas de lettres
+# face aux douilles : leur ordre est déduit des contacts des rotors. L'indice croît vers
+# l'arrière, comme les lettres des bagues, à partir de la fenêtre (A), un cran en avant du
+# sommet ; B et O tombent alors juste sur les deux positions sans douille.
 extends Node
 
 signal pairs_changed   # cavalier posé ou retiré, réflecteur remis en place
@@ -80,7 +82,7 @@ func _setup() -> void:
 		if k in FIXED_CONTACTS:
 			continue
 		var a := deg_to_rad((k - FIXED_CONTACTS[0]) * 360.0 / 26.0)
-		var dir := Vector3(0, cos(a), sin(a))
+		var dir := Vector3(0, cos(a), -sin(a))
 		var p := Vector3(FACE_X, _center.y, _center.z) + dir * HOLE_RADIUS
 		var letter := EnigmaMachine.bletchley_to_german(ALPHABET[k])
 		_sockets[letter] = p
@@ -298,7 +300,6 @@ func _rebuild_jumpers() -> void:
 func _make_jumper(a: String, b: String) -> Node3D:
 	var root := Node3D.new()
 	_carrier.add_child(root)
-	var ends := []
 	for letter in [a, b]:
 		var plug := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
@@ -310,9 +311,17 @@ func _make_jumper(a: String, b: String) -> Node3D:
 		plug.rotation.z = PI / 2
 		plug.position = _sockets[letter] + Vector3(0.0025, 0, 0)
 		root.add_child(plug)
-		ends.append(_sockets[letter] + Vector3(0.005, 0, 0))
-	var p0: Vector3 = ends[0]
-	var p3: Vector3 = ends[1]
+	var wire := MeshInstance3D.new()
+	wire.mesh = controller.plugboard._tube(jumper_points(a, b), 0.0009, 6)
+	wire.material_override = _wire_material
+	root.add_child(wire)
+	return root
+
+
+## Courbe du fil d'un cavalier, d'une douille à l'autre.
+func jumper_points(a: String, b: String) -> PackedVector3Array:
+	var p0: Vector3 = _sockets[a] + Vector3(0.005, 0, 0)
+	var p3: Vector3 = _sockets[b] + Vector3(0.005, 0, 0)
 	var bulge := 0.006 + p0.distance_to(p3) * 0.35
 	var p1 := p0 + Vector3(bulge, 0, 0)
 	var p2 := p3 + Vector3(bulge, 0, 0)
@@ -321,11 +330,7 @@ func _make_jumper(a: String, b: String) -> Node3D:
 		var s := i / 24.0
 		var u := 1.0 - s
 		pts.append(u * u * u * p0 + 3 * u * u * s * p1 + 3 * u * s * s * p2 + s * s * s * p3)
-	var wire := MeshInstance3D.new()
-	wire.mesh = controller.plugboard._tube(pts, 0.0009, 6)
-	wire.material_override = _wire_material
-	root.add_child(wire)
-	return root
+	return pts
 
 
 func _pair_of(letter: String) -> String:

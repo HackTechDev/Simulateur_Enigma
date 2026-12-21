@@ -288,6 +288,11 @@ func _make_cable(a: String, b: String) -> Node3D:
 	return root
 
 
+## Tracé d'un câble branché, d'une fiche à l'autre (fil du trajet du courant).
+func cable_points(a: String, b: String) -> PackedVector3Array:
+	return _cable_path(_plug_tail(a), _plug_tail(b))
+
+
 ## Courbe du câble : sort de chaque fiche vers l'avant puis pend sous le tableau. Elle ne
 ## descend pas sous le dessus de la porte avant rabattue (FLOOR_Y) : un câble long, ou
 ## branché en bas du tableau, repose dessus au lieu de la traverser.

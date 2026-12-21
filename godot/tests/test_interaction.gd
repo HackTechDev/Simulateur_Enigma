@@ -594,6 +594,33 @@ func _trace() -> void:
 	for i in range(1, segs.size()):
 		joined = joined and (segs[i][0] as Vector3).distance_to(segs[i - 1][1]) < 0.0001
 	check("fil 3D continu", joined, true)
+	# Le fil passe par les vraies pièces (piste 46) : douilles, contacts des rotors, réflecteur.
+	var through := func(p: Vector3) -> bool:
+		return path._segments.any(func(sg): return (sg[0] as Vector3).distance_to(p) < 0.0005 or (sg[1] as Vector3).distance_to(p) < 0.0005)
+	var sockets: Dictionary = ctrl.plugboard._sockets
+	check("fil 3D par les douilles du tableau", [through.call(sockets[t[0].in]), through.call(sockets[t[0].out]), through.call(sockets[t[-1].in])], [true, true, true])
+	var pins := []
+	for k in 3:
+		pins.append(through.call(path._contact(ctrl.slot_x[2 - k] + CurrentPath3D.PIN_TIP, CurrentPath3D._index(t[1 + k].in) - 0.5)))
+	check("fil 3D par les broches des trois rotors", pins, [true, true, true])
+	check("fil 3D : B et O tombent sur les positions sans douille du réflecteur", [
+		absf(path._contact(0, 1).z - ctrl.ROTOR_AXIS_Z) < 0.0001, absf(path._contact(0, 14).z - ctrl.ROTOR_AXIS_Z) < 0.0001], [true, true])
+	# Réflecteur D : le courant suit le cavalier entre les deux douilles.
+	ctrl.apply_settings({"reflector": "D", "ukw_d": "AV EZ GX PW LU CT IS KR HQ BO FN DM"})
+	var jumper := false
+	for ch in "abcdefgh":
+		await _key(ch, true)
+		await _key(ch, false)
+		var r: Dictionary = ctrl.enigma.last_trace[4]
+		if r.in in ["B", "O"]:
+			continue
+		path.finish()
+		var rw: Node = ctrl.reflector_wiring
+		jumper = (through.call(rw._sockets[EnigmaMachine.bletchley_to_german(r.in)])
+			and through.call(rw._sockets[EnigmaMachine.bletchley_to_german(r.out)]))
+		break
+	check("fil 3D par le cavalier du réflecteur D", jumper, true)
+	ctrl.apply_settings({"reflector": "B"})
 	await _key_code(KEY_F12)
 	check("F12 : panneau masqué", main.hud.trace_panel.visible, false)
 	await _frames(2)
