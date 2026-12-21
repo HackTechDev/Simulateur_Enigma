@@ -65,6 +65,26 @@ void fragment() {
 	ALPHA = color.a;
 }"
 
+signal stage_changed   # le signal entre dans un étage, ou en sort
+
+# Suivi du signal aux flèches : un appui bref mène à l'étage voisin, un appui maintenu fait
+# défiler. Les rotors et le réflecteur, courts, prennent une part fixe du temps de parcours.
+const GUIDED_TIME := 7.0          # s, de la touche à la lampe (didacticiel et défilement)
+const CORE_SHARE := 0.6           # part passée dans les rotors et le réflecteur
+const STEP_TIME := 0.45           # s, d'un étage à l'autre
+const HOLD_DELAY := 0.35          # s, au-delà l'appui est « maintenu »
+
+var guided := false               # didacticiel : le fil pousse lentement
+var manual := false               # une flèche a pris la main, jusqu'à la prochaine lettre
+var stage := -1                   # indice, dans _stages, de l'étage où est la pointe ; -1 : entre deux
+var _stages: Array = []           # {start, end (longueurs de fil), first, last (lignes de last_trace), core}
+var _marks: Array = []            # repères posés par _path, convertis en _stages par rebuild
+var _core_length := 0.0
+var _dir := 0                     # flèche enfoncée : -1, 0, 1
+var _dir_time := 0.0
+var _goal := -1.0                 # longueur à atteindre après un appui bref ; -1 : aucune
+var _goal_speed := 0.0
+
 var controller: Node
 var hud: Node
 var exploded: Node
@@ -109,6 +129,7 @@ func _process(delta: float) -> void:
 	visible = (hud.trace_panel.visible and not exploded.exploded
 		and not controller.enigma.last_trace.is_empty())
 	if not visible:
+		_dir = 0
 		return
 	if held:
 		return
@@ -116,14 +137,83 @@ func _process(delta: float) -> void:
 		rebuild()
 		if controller.auto_typing:   # frappe rapide : pas le temps de voir le fil pousser
 			_set_shown(_total)
-	if _shown < _total:
-		_set_shown(minf(_shown + _total / maxf(grow_time, 0.001) * delta, _total))
+	if manual:
+		_move_by_hand(delta)
+	elif _shown < _total:
+		var speed := _guided_speed() if guided and grow_time > 0.0 else _total / maxf(grow_time, 0.001)
+		_set_shown(minf(_shown + speed * delta, _total))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.keycode in [KEY_LEFT, KEY_RIGHT]:
+		return
+	var way := 1 if event.keycode == KEY_RIGHT else -1
+	if not event.pressed:
+		if _dir == way:
+			_dir = 0
+		return
+	if not visible or held or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+		return
+	get_viewport().set_input_as_handled()
+	if event.echo:
+		return
+	if _dirty:
+		rebuild()
+	_dir = way
+	_dir_time = 0.0
+	manual = true
+	_goal = _next_stop(_goal if _goal >= 0.0 else _shown, way)
+	_goal_speed = absf(_goal - _shown) / STEP_TIME
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:   # le relâchement n'arrivera pas
+		_dir = 0
+
+
+func _move_by_hand(delta: float) -> void:
+	_dir_time += delta
+	if _dir != 0 and _dir_time > HOLD_DELAY:
+		_goal = -1.0
+		_set_shown(clampf(_shown + _dir * _guided_speed() * delta, 0.0, _total))
+	elif _goal >= 0.0:
+		_set_shown(move_toward(_shown, _goal, _goal_speed * delta))
+		if is_equal_approx(_shown, _goal):
+			_goal = -1.0
+
+
+## Arrêts : la touche, la sortie de chaque étage, la lampe.
+func _next_stop(from: float, way: int) -> float:
+	var stops: Array = [0.0]
+	stops.append_array(_stages.map(func(s): return s.end))
+	stops.append(_total)
+	if way < 0:
+		stops.reverse()
+	for s: float in stops:
+		if (s - from) * way > 0.0005:
+			return s
+	return stops[-1]
+
+
+func _guided_speed() -> float:
+	if stage >= 0 and _stages[stage].core:
+		return _core_length / (GUIDED_TIME * CORE_SHARE)
+	return (_total - _core_length) / (GUIDED_TIME * (1.0 - CORE_SHARE))
+
+
+## Lignes de last_trace où se trouve le signal : [première, dernière], ou [] entre deux étages.
+func current_rows() -> Array:
+	return [] if stage < 0 else [_stages[stage].first, _stages[stage].last]
 
 
 ## Recalcule le fil pour la dernière lettre ; il réapparaît depuis la touche.
 func rebuild() -> void:
 	_dirty = false
+	manual = false
+	_goal = -1.0
 	_segments = []
+	_marks = []
+	_stages = []
 	_total = 0.0
 	var lines := _path(controller.enigma.last_trace)
 	for i in lines.size():
@@ -133,7 +223,44 @@ func rebuild() -> void:
 		for k in pts.size() - 1:
 			_segments.append([pts[k][0], pts[k + 1][0], color])
 			_total += (pts[k][0] as Vector3).distance_to(pts[k + 1][0])
+	_place_stages()
 	_set_shown(0.0)
+
+
+## Longueur de fil au début et à la fin de chaque étage : les coudes arrondis ont déplacé
+## les points, on prend le plus proche en avançant toujours.
+func _place_stages() -> void:
+	_core_length = 0.0
+	var i := 0
+	var at := 0.0
+	for m in _marks:
+		var ends: Array[float] = []
+		for p: Vector3 in [m.from, m.to]:
+			var best := INF
+			var best_i := i
+			var best_at := at
+			var run := at
+			for k in range(i, _segments.size()):
+				if _segments[k][2] == m.color and p.distance_to(_segments[k][0]) < best - 1e-6:
+					best = p.distance_to(_segments[k][0])
+					best_i = k
+					best_at = run
+				run += (_segments[k][0] as Vector3).distance_to(_segments[k][1])
+				if _segments[k][2] == m.color and p.distance_to(_segments[k][1]) < best - 1e-6:
+					best = p.distance_to(_segments[k][1])
+					best_i = k + 1
+					best_at = run
+			i = best_i
+			at = best_at
+			ends.append(at)
+		_stages.append({"start": ends[0], "end": ends[1], "first": m.first, "last": m.last, "core": m.core})
+		if m.core:
+			_core_length += ends[1] - ends[0]
+
+
+## Note l'étage parcouru depuis le point d'indice `from` de la ligne en construction.
+func _mark(pts: Array, from: int, color: Color, first: int, last: int, core := true) -> void:
+	_marks.append({"from": pts[from][0], "to": pts[-1][0], "color": color, "first": first, "last": last, "core": core})
 
 
 ## Pointe du fil, dans le repère de la machine.
@@ -169,6 +296,14 @@ func _set_shown(length: float) -> void:
 	for pair in _wire_materials:
 		for m: ShaderMaterial in pair:
 			m.set_shader_parameter("shown", length + 0.001)
+	var now := -1
+	for i in _stages.size():
+		if length > _stages[i].start and length <= _stages[i].end + 0.0001:
+			now = i
+			break
+	if now != stage:
+		stage = now
+		stage_changed.emit()
 
 
 # --- Maillage --------------------------------------------------------------------------
@@ -369,12 +504,14 @@ func _through_reflector(pts: Array, from: String, to: String) -> void:
 ## Les deux lignes du trajet, aller et retour : listes de points [position, contact ?].
 func _path(trace: Array[Dictionary]) -> Array:
 	var rotors: Array = []          # étages des trois rotors, aller puis retour
+	var rows: Array[int] = []       # leurs lignes dans `trace`
 	var refl := {}
-	for st in trace:
-		var stage := String(st.stage)
-		if stage.begins_with("Rotor "):
+	for i in trace.size():
+		var st := trace[i]
+		if String(st.stage).begins_with("Rotor "):
 			rotors.append(st)
-		elif stage.begins_with("Réflecteur"):
+			rows.append(i)
+		elif String(st.stage).begins_with("Réflecteur"):
 			refl = st
 	if rotors.size() != 6 or refl.is_empty():
 		return []
@@ -384,26 +521,35 @@ func _path(trace: Array[Dictionary]) -> Array:
 
 	var go: Array = []
 	_key_to_panel(go, board_in.in)
+	var from := go.size()
 	_through_panel(go, board_in.in, board_in.out, KEYS_Z, INPUT_Z, Vector3.ZERO)
+	_mark(go, from, FORWARD, 0, 0, false)
 	_add(go, _cad(HARNESS_X, PANEL_BACK_Y, INPUT_Z))
 	for p in INPUT_WIRES:
 		_add(go, _cad(p[0], p[1], INPUT_Z))
 	_add(go, _contact(ENTRY_BOARD, _index(board_in.out)))
 	_add(go, _contact(ENTRY_FACE, _index(board_in.out)), true)
 	for k in 3:
+		from = go.size()
 		_through_rotor(go, xs[2 - k], rotors[k].in, rotors[k].out, true)
+		_mark(go, from, FORWARD, rows[k], rows[k])
 	_add(go, _contact(REFLECTOR_PIN, _index(refl.in)), true)
 
 	var back: Array = []
 	_through_reflector(back, refl.in, refl.out)
 	_add(back, _contact(REFLECTOR_PIN, _index(refl.out)), true)
+	_mark(back, 0, BACKWARD, rows[2] + 1, rows[3] - 1)   # avec le 4e rotor de la M4, sans modèle 3D
 	for k in 3:
+		from = back.size()
 		_through_rotor(back, xs[k], rotors[3 + k].in, rotors[3 + k].out, false)
+		_mark(back, from, BACKWARD, rows[3 + k], rows[3 + k])
 	_add(back, _contact(ENTRY_FACE, _index(board_out.in)), true)
 	_add(back, _contact(ENTRY_BOARD, _index(board_out.in)))
 	for i in range(INPUT_WIRES.size() - 1, -1, -1):
 		_add(back, _cad(INPUT_WIRES[i][0], INPUT_WIRES[i][1], INPUT_Z) + RETURN_OFFSET)
 	_add(back, _cad(HARNESS_X, PANEL_BACK_Y, INPUT_Z) + RETURN_OFFSET)
+	from = back.size()
 	_through_panel(back, board_out.in, board_out.out, INPUT_Z, KEYS_Z, RETURN_OFFSET)
+	_mark(back, from, BACKWARD, trace.size() - 1, trace.size() - 1, false)
 	_panel_to_lamp(back, board_out.out)
 	return [go, back]

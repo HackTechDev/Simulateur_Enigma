@@ -318,6 +318,7 @@ func _go_next() -> void:
 ## Interrompt ce que l'étape courante a lancé (frappe automatique, réflecteur sorti).
 func _leave_step() -> void:
 	_run += 1
+	main.current_path.guided = false
 	main.controller.stop_auto_type()
 
 
@@ -375,6 +376,7 @@ func go(i: int) -> void:
 	if main.hud.trace_panel.visible != _steps[i].get("trace", false):
 		main.hud.toggle_trace()
 	_leave_step()
+	main.current_path.guided = _steps[i].get("trace", false)
 	step = i
 	_remark = ""
 	var s: Dictionary = _steps[i]
@@ -585,6 +587,9 @@ func _key_typing_text() -> String:
 			+ "en commençant par [b]%s[/b].") % [GRUND, START, START[0]]
 	elif _typed < _target.length():
 		t = "[b]%s[/b] est devenu [b]%s[/b]. Lettre suivante : [b]%s[/b]." % [_last_in, _last_out, _target[_typed]]
+		t += ("\n\nLe fil avance lentement ; prenez la main pour le suivre. [b]Flèche droite[/b] : étage "
+			+ "suivant ; [b]flèche gauche[/b] : étage précédent. Maintenez la flèche pour faire défiler le "
+			+ "signal. Le tableau en bas à gauche marque l'étage où il se trouve.")
 	else:
 		t = ("La clé de message [b]%s[/b], chiffrée à partir de %s, donne [b]%s[/b]. L'en-tête du "
 			+ "message portera « %s %s » : la position de base en clair, la clé chiffrée. C'est "
@@ -605,7 +610,7 @@ func _typing_text() -> String:
 		if _typed == 1:
 			t += ("Suivez le fil : le courant traverse le tableau de connexions, les trois rotors de "
 				+ "droite à gauche (en jaune), le réflecteur, puis revient par les rotors et le "
-				+ "tableau jusqu'à la lampe (en rouge). ")
+				+ "tableau jusqu'à la lampe (en rouge). Les flèches gauche et droite le font reculer et avancer. ")
 		t += "Lettre suivante : [b]%s[/b]." % _target[_typed]
 	else:
 		t = ("[b]%s[/b] est devenu [b]%s[/b]. La phrase est chiffrée ! Les fenêtres sont passées de "

@@ -81,6 +81,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F11 | Tourner la manette d'alimentation |
 | Échap | Remettre en place le rotor ou le réflecteur sorti |
 | F12 | Trajet du courant de la dernière lettre, étage par étage, et fil lumineux dans la machine |
+| Flèches droite et gauche | Trajet affiché : mener le signal à l'étage suivant ou précédent ; maintenues, le faire défiler |
 | Ctrl+M | Vue en coupe du mécanisme : basculeur, cliquets et crantage vus de l'arrière, au ralenti (Ctrl+M ou Échap pour revenir) |
 | Ctrl+E | Ralenti : la prochaine lettre est suivie de la touche à la lampe (Échap pour abréger) |
 | Ctrl+P | Préférences : volume et sons, taille du texte, contraste du ruban, qualité graphique, fil du courant, ouverture au lancement |
@@ -104,7 +105,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (88 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (227 tests, affichage requis)
-godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur (85 tests, affichage requis)
+godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur (103 tests, affichage requis)
 ```
 
 ## Export

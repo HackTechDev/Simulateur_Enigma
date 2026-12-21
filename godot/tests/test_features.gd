@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow"]
 
 
 func _run() -> void:
@@ -373,4 +373,98 @@ func _slow() -> void:
 	await _key_code(KEY_ESCAPE)
 	await _seconds(0.5)
 	check("Échap abrège : la lettre est chiffrée quand même", [sm.running, main.hud.get_tape()[0], ctrl.enigma.get_positions(), ctrl._held_letter, main.cutaway.on], [false, "HA", "AAC", "", false])
+	main.hud.clear_tape()
+
+
+func _arrow(code: Key, pressed: bool) -> void:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = pressed
+	root.push_input(e)
+
+
+## Appui bref, puis attente de l'arrivée à l'étage.
+func _tap(code: Key) -> void:
+	_arrow(code, true)
+	_arrow(code, false)
+	await _seconds(0.7)
+
+
+func _follow() -> void:
+	print("Suivre le signal aux flèches")
+	var path: CurrentPath3D = main.current_path
+	var marked := func(): return Array(main.hud._trace.text.split("\n")).filter(func(l): return "]>" in l)
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA", "reflector": "B", "plugboard": "HB", "greek": "", "uhr": false})
+	if not main.hud.trace_panel.visible:
+		main.hud.toggle_trace()
+	await _key("h", true)
+	await _key("h", false)
+	await _seconds(0.3)
+	var stages: Array = path._stages
+	check("neuf étages, sur les lignes du tableau", stages.map(func(s): return s.first), [0, 1, 2, 3, 4, 5, 6, 7, 8])
+	var ordered := true
+	for i in stages.size():
+		ordered = ordered and stages[i].end > stages[i].start + 0.001 and (i == 0 or stages[i].start >= stages[i - 1].end - 0.001)
+	check("étages dans l'ordre, sans se chevaucher", ordered, true)
+	for i in 14:   # retour à la touche
+		_arrow(KEY_LEFT, true)
+		_arrow(KEY_LEFT, false)
+	await _seconds(0.8)
+	check("flèche gauche : retour à la touche", [is_zero_approx(path._shown), path.manual, marked.call().size()], [true, true, 0])
+	await _tap(KEY_RIGHT)
+	check("un appui à droite : tableau de connexions", [path.stage, marked.call().size(), "Tableau" in marked.call()[0], "H -> B" in marked.call()[0]], [0, 1, true, true])
+	await _tap(KEY_RIGHT)
+	check("puis le rotor de droite", [path.stage, "Rotor III" in marked.call()[0]], [1, true])
+	await _seconds(1.0)
+	check("le signal reste où on l'a laissé", path.stage, 1)
+	await _tap(KEY_LEFT)
+	check("un appui à gauche : étage précédent", path.stage, 0)
+	var before := path._shown
+	_arrow(KEY_RIGHT, true)
+	await _seconds(1.5)
+	_arrow(KEY_RIGHT, false)
+	await _frames(2)
+	var after := path._shown
+	await _seconds(0.5)
+	check("flèche maintenue : défilement, arrêté au relâchement", [after > before, after < path._total, is_equal_approx(path._shown, after)], [true, true, true])
+	for i in 14:
+		_arrow(KEY_RIGHT, true)
+		_arrow(KEY_RIGHT, false)
+	await _seconds(0.8)
+	check("jusqu'à la lampe", is_equal_approx(path._shown, path._total), true)
+	check("la machine n'a pas bougé", [ctrl.enigma.get_positions(), main.hud.get_tape()[0].right(1)], ["AAB", "H"])
+	await _key("a", true)
+	await _key("a", false)
+	check("nouvelle lettre : le fil repart seul", path.manual, false)
+	# Didacticiel : le fil est ralenti pendant les frappes guidées, et seulement là.
+	main.tutorial.start()
+	await main.tutorial.open_chapter(0, true)
+	var i6: int = main.tutorial._steps.find_custom(func(s): return "Chiffrer la clé" in s.title)
+	main.tutorial.go(i6)
+	await _seconds(1.2)
+	check("étape 6 : fil ralenti", [path.guided, main.hud.trace_panel.visible], [true, true])
+	await _key("b", true)
+	await _key("b", false)
+	await _seconds(2.0)
+	check("après 2 s, encore en chemin", [path._shown > 0.0, path._shown < path._total, main.tutorial._typed], [true, true, 1])
+	check("les flèches sont expliquées", "Flèche droite" in main.tutorial._body.text, true)
+	await _tap(KEY_RIGHT)
+	check("les flèches marchent dans le didacticiel", path.manual, true)
+	await _key("l", true)
+	await _key("l", false)
+	check("on peut taper la suite sans attendre", main.tutorial._typed, 2)
+	main.tutorial.stop()
+	await _frames(3)
+	check("didacticiel fermé : vitesse ordinaire", path.guided, false)
+	# M4 : la ligne du 4e rotor, sans modèle 3D, est marquée avec le réflecteur.
+	ctrl.apply_settings({"greek": "Beta", "reflector": "B mince", "plugboard": ""})
+	await _key("h", true)
+	await _key("h", false)
+	path.finish()
+	path._set_shown(path._stages[4].end)
+	check("M4 : 4e rotor et réflecteur ensemble", path.current_rows(), [4, 6])
+	ctrl.apply_settings({"greek": "", "reflector": "B"})
+	if main.hud.trace_panel.visible:
+		main.hud.toggle_trace()
 	main.hud.clear_tape()

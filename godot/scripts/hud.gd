@@ -29,7 +29,8 @@ var tape_start := ""
 var help: Label
 var _help_tip: Label
 var trace_panel: PanelContainer
-var _trace: Label
+var _trace: RichTextLabel
+var current_path: CurrentPath3D   # donne l'étage où est le signal ; posé par main.gd
 ## Fiches en cours de branchement, à côté du tableau de connexions (ouverture du coffret).
 var plug_list: PanelContainer
 var _plug_text: RichTextLabel
@@ -46,7 +47,7 @@ func _ready() -> void:
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
-		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban\n"
+		+ "F12 : trajet du courant (flèches gauche et droite : suivre le signal) · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban\n"
 		+ "Ctrl+P : préférences · Ctrl+M : vue en coupe des cliquets · Ctrl+E : ralenti d'une touche · Ctrl+D : didacticiel · Ctrl+O : mode opérateur\n"
 		+ " Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
 	help.position = Vector2(16, 12)
@@ -199,12 +200,17 @@ func _build_trace_panel() -> void:
 	trace_panel.offset_bottom = -112
 	trace_panel.visible = false
 	add_child(trace_panel)
-	_trace = Label.new()
+	_trace = RichTextLabel.new()
+	_trace.bbcode_enabled = true
+	_trace.fit_content = true
+	_trace.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_trace.scroll_active = false
+	_trace.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mono := SystemFont.new()
 	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
-	_trace.add_theme_font_override("font", mono)
-	_trace.add_theme_font_size_override("font_size", 15)
-	_trace.add_theme_color_override("font_color", TEXT_COLOR)
+	_trace.add_theme_font_override("normal_font", mono)
+	_trace.add_theme_font_size_override("normal_font_size", 15)
+	_trace.add_theme_color_override("default_color", TEXT_COLOR)
 	trace_panel.add_child(_trace)
 	_refresh_trace()
 
@@ -232,13 +238,18 @@ func _refresh_trace() -> void:
 	var lines := PackedStringArray()
 	lines.append("Trajet du courant (F12) : touche %s, lampe %s" % [t[0].in, t[-1].out])
 	var way := "aller "
-	for step in t:
+	var rows: Array = current_path.current_rows() if current_path else []
+	for i in t.size():
+		var step := t[i]
 		var stage := String(step.stage).trim_suffix(", retour")
 		if stage.begins_with("Réflecteur"):
 			way = "renvoi"
-		lines.append("  %s  %-30s %s -> %s" % [way, stage, step.in, step.out])
+		var here: bool = not rows.is_empty() and i >= rows[0] and i <= rows[1]
+		var line := "%s %s  %-30s %s -> %s" % [">" if here else " ", way, stage, step.in, step.out]
+		lines.append("[color=#ffd75e]%s[/color]" % line if here else line)
 		if way == "renvoi":
 			way = "retour"
+	lines.append("[color=#a89f8c]Flèches gauche et droite : suivre le signal[/color]")
 	_trace.text = "\n".join(lines)
 
 

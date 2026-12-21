@@ -82,6 +82,8 @@ func _ready() -> void:
 	current_path.hud = hud
 	current_path.exploded = exploded
 	machine.add_child(current_path)
+	hud.current_path = current_path
+	current_path.stage_changed.connect(hud._refresh_trace)
 	var rocker := Rocker3D.new()
 	rocker.name = "Rocker"
 	rocker.controller = controller
