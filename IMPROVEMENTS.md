@@ -41,13 +41,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 57. **Mini-bombe de Turing** (gros) : à partir d'un mot placé (piste 56), essayer les ordres et les positions des rotors jusqu'à trouver ceux qui conviennent, avec les tambours qui tournent à l'écran. Le temps de calcul en GDScript est à mesurer d'abord, surtout dans la version web.
 58. **Défis** (petit à moyen) : des messages à déchiffrer, du plus facile (une bague inconnue) au plus difficile (deux câbles manquants), avec des indices et la progression conservée, comme pour le didacticiel.
 
-## Jouer l'opérateur
-
-
-## Partager
-
-
 ## Comprendre
 
-64. **Ralenti d'une touche** (petit à moyen) : suivre une seule lettre au ralenti : la touche, le cliquet, le rotor, le courant, puis la lampe. La vue en coupe (Ctrl+M) ralentit déjà les rotors et les cliquets : il reste à y enchaîner la touche, le courant et la lampe.
 65. **Autres Enigma** (moyen) : la version commerciale, celle des chemins de fer et celle de l'Abwehr, pour comparer leurs faiblesses. Leurs câblages et leur mécanisme d'avance sont à vérifier sur des sources publiées ; la 3D resterait celle de l'Enigma I.

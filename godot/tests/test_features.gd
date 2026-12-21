@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow"]
 
 
 func _run() -> void:
@@ -325,3 +325,52 @@ func _shared() -> void:
 	check("le correspondant obtient le même", panel._sheet_list.get_item_text(0), first)
 	panel._new_sheet(usual)
 	panel.toggle(false)
+
+
+func _slow() -> void:
+	print("Ralenti d'une touche (64)")
+	var sm: SlowMotion = main.slow_motion
+	check("un rotor avance", SlowMotion.moved_text("AAA", "AAB"), "Le rotor de droite avance : A -> B.")
+	check("double pas", SlowMotion.moved_text("AEW", "BFX"), "Rotors qui avancent : droite (W -> X), milieu (E -> F), gauche (A -> B). C'est le double pas.")
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA", "reflector": "B", "plugboard": "", "greek": "", "uhr": false})
+	main.hud.clear_tape()
+	var view: Array = cam.view()
+	await _ctrl_key(KEY_E)
+	check("Ctrl+E : le ralenti attend une lettre", [sm.armed, sm.running], [true, false])
+	await _ctrl_key(KEY_E)
+	check("Ctrl+E encore : renoncé", sm.armed, false)
+	await _ctrl_key(KEY_E)
+	await _key("h", true)
+	await _key("h", false)
+	var limit := Time.get_ticks_msec() + 5000
+	while ctrl._held_letter == "" and Time.get_ticks_msec() < limit:
+		await process_frame
+	check("la touche descend, rien n'est encore chiffré", [sm.running, sm.phase, ctrl._held_letter, ctrl.enigma.get_positions(), main.hud.get_tape()[0]], [true, 1, "H", "AAA", ""])
+	await _key("k", true)
+	await _key("k", false)
+	var lamp_early := false
+	var t0 := Time.get_ticks_msec()
+	while sm.running and Time.get_ticks_msec() - t0 < 45000:
+		await process_frame
+		if sm.phase < 4 and ctrl._lit_letter != "":
+			lamp_early = true
+	print("  (durée : %.1f s)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	var order := []
+	for t in sm.seen:
+		if order.is_empty() or order[-1] != t.left(3):
+			order.append(t.left(3))
+	check("quatre temps, dans l'ordre", order, ["1/4", "2/4", "3/4", "4/4"])
+	check("la lampe ne s'allume qu'à la fin", lamp_early, false)
+	var texts := "\n".join(sm.seen)
+	check("chaque rotor est nommé, à l'aller et au retour", ["Rotor III, aller", "Rotor II, aller", "Rotor I, aller", "Faisceau de fils, vers le tableau", "Faisceau de fils, vers les rotors", "Réflecteur", "Rotor I, retour", "Rotor II, retour", "Rotor III, retour", "La lampe I"].all(func(t): return t in texts), true)
+	check("même résultat qu'une frappe ordinaire", [main.hud.get_tape(), ctrl.enigma.get_positions(), ctrl._held_letter, ctrl.locked], [["H", "I"], "AAB", "", false])
+	await _seconds(1.0)
+	check("vue et pièces rendues", [cam.view()[0].is_equal_approx(view[0]), is_equal_approx(cam.view()[3], view[3]), main.cutaway.on, main.hud.trace_panel.visible, main.current_path.held], [true, true, false, false, false])
+	check("le ruban se relit depuis AAA", "positions=AAA" in main.hud.tape_start, true)
+	await _ctrl_key(KEY_E)
+	await _key("a", true)
+	await _key("a", false)
+	await _key_code(KEY_ESCAPE)
+	await _seconds(0.5)
+	check("Échap abrège : la lettre est chiffrée quand même", [sm.running, main.hud.get_tape()[0], ctrl.enigma.get_positions(), ctrl._held_letter, main.cutaway.on], [false, "HA", "AAC", "", false])
+	main.hud.clear_tape()

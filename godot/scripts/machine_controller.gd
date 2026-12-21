@@ -33,6 +33,7 @@ var reflector_wiring: Node
 var typing_enabled := true
 ## Vrai pendant la vue éclatée : ni frappe, ni clic sur les touches, douilles ou rotors.
 var locked := false
+var slow_motion: SlowMotion
 var slow_step := 0.0   # durée d'un cran dans la vue en coupe ; 0 : normale
 ## Vrai quand le coffret est fermé : la machine est hors d'atteinte.
 var box_closed := false
@@ -623,12 +624,48 @@ func press_key(letter: String) -> String:
 		return ""
 	_held_letter = letter
 	_move_key(letter, true)
+	_sound("key_down")
+	var out := _advance(letter)
+	_light_lamp(out)
+	key_pressed.emit(letter, out)
+	positions_changed.emit(enigma.get_positions())
+	return out
+
+
+# Les trois temps d'une frappe, séparés pour le ralenti (slow_motion.gd).
+
+func slow_press(letter: String, time: float) -> void:
+	_held_letter = letter
+	_move_key(letter, true, time)
+	_sound("key_down")
+
+
+func slow_advance() -> String:
+	return _advance(_held_letter)
+
+
+func slow_light(out: String) -> void:
+	_light_lamp(out)
+	key_pressed.emit(_held_letter, out)
+	positions_changed.emit(enigma.get_positions())
+
+
+func key_center(letter: String) -> Vector3:
+	return _keys[letter].global_transform * _keys[letter].get_aabb().get_center()
+
+
+func lamp_center(letter: String) -> Vector3:
+	var lamp: MeshInstance3D = _lamps[letter][0]
+	return lamp.global_transform * lamp.get_aabb().get_center()
+
+
+## Fait avancer le basculeur et les rotors, et chiffre la lettre.
+func _advance(letter: String) -> String:
 	var before := enigma.get_positions()
 	if rocker:
 		rocker.press()
 	var out := enigma.press_key(letter)
 	var after := enigma.get_positions()
-	_sound("key_down")
 	var moved := 0
 	for i in 3:
 		var delta := posmod(after.unicode_at(i) - before.unicode_at(i), 26)
@@ -638,9 +675,6 @@ func press_key(letter: String) -> String:
 			moved += 1
 	if moved > 0:
 		_sound("rotor_step", -4.0 + 2.0 * (moved - 1))   # double pas : plus fort
-	_light_lamp(out)
-	key_pressed.emit(letter, out)
-	positions_changed.emit(after)
 	return out
 
 
@@ -763,8 +797,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""
 			if ch.length() == 1 and _keys.has(ch) and _held_letter == "":
 				if can_type():
-					press_key(ch)
-					_held_keycode = event.physical_keycode
+					if not (slow_motion and slow_motion.take(ch)):
+						press_key(ch)
+						_held_keycode = event.physical_keycode
 				else:
 					show_hint("Remettez d'abord le rotor ou le réflecteur en place (double-clic ou Échap).", 2.5)
 				get_viewport().set_input_as_handled()
@@ -816,8 +851,9 @@ func _on_left_press(event: InputEventMouseButton) -> void:
 		"key":
 			if _held_letter == "":
 				if can_type():
-					press_key(hit.get_meta("letter"))
-					_held_by_mouse = true
+					if not (slow_motion and slow_motion.take(hit.get_meta("letter"))):
+						press_key(hit.get_meta("letter"))
+						_held_by_mouse = true
 				else:
 					show_hint("Remettez d'abord le rotor ou le réflecteur en place (double-clic ou Échap).", 2.5)
 		"socket":
@@ -868,13 +904,13 @@ func socket_at(screen_pos: Vector2) -> String:
 
 # --- Animation ---------------------------------------------------------------
 
-func _move_key(letter: String, down: bool) -> void:
+func _move_key(letter: String, down: bool, time := KEY_TIME) -> void:
 	var key: Node3D = _keys[letter]
 	if _key_tweens.has(letter) and _key_tweens[letter].is_valid():
 		_key_tweens[letter].kill()
 	var target: Vector3 = _key_rest[letter] + (Vector3.DOWN * KEY_TRAVEL if down else Vector3.ZERO)
 	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(key, "position", target, KEY_TIME)
+	tw.tween_property(key, "position", target, time)
 	_key_tweens[letter] = tw
 
 

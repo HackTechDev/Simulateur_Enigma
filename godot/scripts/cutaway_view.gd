@@ -65,7 +65,8 @@ func set_on(value: bool, move_camera := true) -> void:
 	if rocker == null:
 		return
 	on = value
-	main.controller.release_key()
+	if not main.slow_motion.running:   # au ralenti, la touche reste enfoncée
+		main.controller.release_key()
 	main.controller.slow_step = STEP_TIME if on else 0.0
 	DetailLevels.reveal_inner(on)
 	_light.visible = on
@@ -86,6 +87,10 @@ func set_on(value: bool, move_camera := true) -> void:
 		_painted.clear()
 		if _moved_camera and move_camera:
 			main.camera.fly_to(_saved_view, VIEW_TIME)
+
+
+func hide_legend() -> void:
+	_legend.visible = false
 
 
 func toggle() -> void:

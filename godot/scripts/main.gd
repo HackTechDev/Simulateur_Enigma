@@ -23,6 +23,7 @@
 #   --mute                        sans son
 #   --preferences                 ouvre les préférences (Ctrl+P)
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
+#   --slow LETTRE                 ralenti d'une touche (Ctrl+E)
 #   --cutaway                     vue en coupe du mécanisme (Ctrl+M)
 #   --tutorial                    ouvre le didacticiel (Ctrl+D)
 #   --operator N                  mode opérateur (Ctrl+O), journée numéro N
@@ -57,6 +58,7 @@ var operator_day: OperatorDay
 var form_panel: FormPanel
 var received: ReceivedMessage
 var cutaway: CutawayView
+var slow_motion: SlowMotion
 var current_path: CurrentPath3D
 var preferences: Preferences
 var preferences_panel: PreferencesPanel
@@ -89,6 +91,10 @@ func _ready() -> void:
 	cutaway.name = "Cutaway"
 	cutaway.main = self
 	add_child(cutaway)
+	slow_motion = SlowMotion.new()
+	slow_motion.name = "SlowMotion"
+	slow_motion.main = self
+	add_child(slow_motion)
 	tutorial = Tutorial.new()
 	tutorial.name = "Tutorial"
 	tutorial.main = self
@@ -380,8 +386,20 @@ func _on_quit_dialog_visibility() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
+	# Pendant le ralenti, seuls Échap et Ctrl+E agissent : ils l'abrègent.
+	if slow_motion.running:
+		if event.keycode == KEY_ESCAPE or (event.keycode == KEY_E and event.is_command_or_control_pressed()):
+			slow_motion.skip()
+		return
 	if event.is_command_or_control_pressed():
 		match event.keycode:
+			KEY_E:
+				if exploded.exploded:
+					controller.show_hint("Quittez d'abord la vue éclatée (F6).", 2.5)
+				elif tutorial.visible:
+					controller.show_hint("Fermez d'abord le didacticiel (Ctrl+D).", 2.5)
+				elif _machine_reachable("le ralenti"):
+					slow_motion.toggle()
 			KEY_A:
 				hud.toggle_help()
 			KEY_O:
@@ -464,7 +482,8 @@ const VIEW_TIME := 0.6
 
 ## Vrai si un changement de fiches peut être montré : machine assemblée, coffret ouvert.
 func can_show_plugging() -> bool:
-	return box.is_open and not box.busy() and not exploded.exploded and not cutaway.on and not _parts_out()
+	return box.is_open and not box.busy() and not exploded.exploded and not cutaway.on \
+			and not slow_motion.running and not _parts_out()
 
 
 ## Regarde le branchement en cours, puis rend sa vue à l'utilisateur (sauf s'il a bougé la
@@ -573,6 +592,10 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		operator_day.start(int(service))
 	if "--cutaway" in args:
 		cutaway.set_on(true)
+	var slow := _arg(args, "--slow")
+	if slow != "":
+		slow_motion.armed = true
+		slow_motion.take(slow.to_upper().left(1))
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:

@@ -69,6 +69,7 @@ var controller: Node
 var hud: Node
 var exploded: Node
 
+var held := false                # le ralenti (slow_motion.gd) fait avancer le fil lui-même
 var _segments: Array = []         # [a, b, couleur] dans le repère de la machine
 var _total := 0.0
 var _shown := 0.0
@@ -109,6 +110,8 @@ func _process(delta: float) -> void:
 		and not controller.enigma.last_trace.is_empty())
 	if not visible:
 		return
+	if held:
+		return
 	if _dirty:
 		rebuild()
 		if controller.auto_typing:   # frappe rapide : pas le temps de voir le fil pousser
@@ -131,6 +134,27 @@ func rebuild() -> void:
 			_segments.append([pts[k][0], pts[k + 1][0], color])
 			_total += (pts[k][0] as Vector3).distance_to(pts[k + 1][0])
 	_set_shown(0.0)
+
+
+## Pointe du fil, dans le repère de la machine.
+func tip() -> Vector3:
+	var left := _shown
+	for s in _segments:
+		var length: float = (s[0] as Vector3).distance_to(s[1])
+		if left <= length:
+			return (s[0] as Vector3).lerp(s[1], left / maxf(length, 1e-6))
+		left -= length
+	return _segments[-1][1] if not _segments.is_empty() else Vector3.ZERO
+
+
+## Vrai quand la pointe est sur le fil du retour, après le réflecteur.
+func going_back() -> bool:
+	var left := _shown
+	for s in _segments:
+		left -= (s[0] as Vector3).distance_to(s[1])
+		if left <= 0.0:
+			return s[2] == BACKWARD
+	return true
 
 
 ## Montre le fil complet tout de suite (captures, tests).
