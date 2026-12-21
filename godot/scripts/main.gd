@@ -262,6 +262,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_A:
 				hud.toggle_help()
+			KEY_Q:   # même confirmation que la croix de la fenêtre (rien à quitter sur le web)
+				if not OS.has_feature("web") and not quit_dialog.visible:
+					quit_dialog.popup_centered()
 			KEY_V:
 				var err := type_text(DisplayServer.clipboard_get())
 				if err != "":

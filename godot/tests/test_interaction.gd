@@ -600,4 +600,14 @@ func _help() -> void:
 	root.push_input(up)
 	await _frames(4)
 	check("Ctrl+A : aide masquée", main.hud.help.visible, false)
+	var q := InputEventKey.new()
+	q.keycode = KEY_Q
+	q.physical_keycode = KEY_Q
+	q.ctrl_pressed = true
+	q.pressed = true
+	root.push_input(q)
+	await _frames(4)
+	check("Ctrl+Q : confirmation demandée", main.quit_dialog.visible, true)
+	main.quit_dialog.hide()
+	await _frames(2)
 

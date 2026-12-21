@@ -40,7 +40,8 @@ func _ready() -> void:
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
-		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban · Ctrl+A : masquer l'aide")
+		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban\n"
+		+ "Ctrl+A : masquer l'aide · Ctrl+Q : quitter")
 	help.position = Vector2(16, 12)
 	help.visible = false
 	_help_tip = _label(16, Color(TEXT_COLOR, 0.6))
@@ -130,7 +131,7 @@ func _ready() -> void:
 	info.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	info.offset_left = 16
 	info.offset_right = 16 + 560
-	info.offset_top = 216
+	info.offset_top = 242
 	info.offset_bottom = -130
 	add_child(info)
 	_refresh_settings()
