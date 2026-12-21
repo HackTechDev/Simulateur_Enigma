@@ -276,6 +276,7 @@ func _run() -> void:
 	await _session()
 	await _text()
 	await _rocker()
+	await _notches()
 	await _cutaway()
 	await _trace()
 	await _help()
@@ -761,6 +762,45 @@ func _rocker() -> void:
 	await _key("h", false)
 	await _seconds(0.4)
 	check("AEW : double pas, le cliquet de gauche est dans l'encoche du milieu", [ctrl.enigma.get_positions(), rk.engaged], ["AEW", [true, false, true]])
+
+
+## Encoches des bagues (piste 41) : sondées sur le maillage, là où tombe la pointe du cliquet.
+func _notches() -> void:
+	print("Encoches des bagues (41)")
+	var ctrl: Node = main.controller
+	var probe := func(slot: int, names: Array) -> String:
+		# Lettres en fenêtre pour lesquelles le flanc de la bague est creusé devant le cliquet.
+		ctrl.apply_settings({"rotors": PackedStringArray(names), "rings": "AAA", "positions": "AAA", "greek": "", "reflector": "B"})
+		await _seconds(0.3)
+		var model: int = ctrl.slot_model[slot]
+		var ring := ctrl._model_pivots[model].find_child("Black Letter Wheel*", true, false) as MeshInstance3D
+		var tris := ring.mesh.generate_triangle_mesh()
+		var to_ring := ring.global_transform.affine_inverse()
+		var center: Vector3 = ctrl.model_center(model) + Vector3(-0.0125, 0, 0)
+		var letters := ""
+		for k in 26:
+			var a := Rocker3D.TIP_ANGLE + k * Rocker3D.STEP   # A en fenêtre : la lettre k est k crans plus loin
+			var out := Vector3(0, cos(a), -sin(a))
+			var hit := tris.intersect_ray(to_ring * (center + out * 0.05), to_ring.basis * -out)
+			if not hit.is_empty() and (ring.global_transform * hit.position - center).length() < Rocker3D.TIP_RADIUS + 0.0008:
+				letters += String.chr(65 + k)
+		return letters
+	var found := []
+	for names in [["I", "II", "III"], ["IV", "V", "VI"], ["VII", "VIII", "I"], ["III", "I", "II"]]:
+		for slot in 3:
+			found.append(await probe.call(slot, names))
+	check("encoche de chaque bague à la lettre de son rotor, dans les trois modèles", found,
+		["Q", "E", "V", "J", "Z", "MZ", "MZ", "MZ", "Q", "V", "Q", "E"])
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "VI", "IV"]), "rings": "AAA", "positions": "AAA"})
+	var ring_vi: int = ctrl.slot_model[1]
+	var ring_iv: int = ctrl.slot_model[2]
+	ctrl.swap_slots(1, 2)
+	await _seconds(0.3)
+	check("rotors échangés : chaque bague part avec ses encoches",
+		[ctrl.slot_model[2] == ring_vi, ctrl._ring_notches[ring_vi]._shown, ctrl._ring_notches[ring_iv]._shown, ctrl.enigma.rotor_names[1]],
+		[true, "ZM", "J", "IV"])
+	ctrl.swap_slots(1, 2)
+	await _seconds(0.3)
 
 
 ## Vue en coupe (piste 55), Ctrl+M.

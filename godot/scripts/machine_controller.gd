@@ -110,6 +110,7 @@ var rotor_carriers: Array[Node3D] = []   # par modèle
 var _model_pivots: Array[Node3D] = []    # par modèle
 var _model_cores: Array[Node3D] = []     # par modèle
 var _model_home := PackedFloat32Array()  # x de l'axe de chaque modèle à sa place d'origine
+var _ring_notches: Array[RingNotches] = []       # par modèle
 var slot_model := PackedInt32Array([0, 1, 2])   # modèle présent dans chaque emplacement
 var slot_x := PackedFloat32Array()       # x de l'axe de chaque emplacement
 var _rotor_pivots: Array[Node3D] = []    # par emplacement (gauche, milieu, droite)
@@ -266,6 +267,7 @@ func _setup_rotors() -> void:
 		var ring := rotor.find_child("Black Letter Wheel Number %d" % (m + 1), true, false) as Node3D
 		if ring:
 			ring.reparent(pivot)
+			_ring_notches.append(RingNotches.new(ring, pivot, ROTOR_ZERO_LETTER[m]))
 		var half := Transform3D(Basis(Vector3.RIGHT, -PI / 26.0), center) * Transform3D(Basis(), -center)
 		for part in ROTOR_WIRING_PARTS:
 			var found := rotor.find_children(part + "*", "Node3D", true, false)
@@ -895,8 +897,15 @@ func step_curve() -> Tween.TransitionType:
 	return Tween.TRANS_BACK if step_time() == ROTOR_STEP_TIME else Tween.TRANS_SINE
 
 
+## Chaque bague porte les encoches du rotor qu'elle équipe.
+func _update_notches() -> void:
+	for s in _ring_notches.size():
+		_ring_notches[slot_model[s]].show_letters(EnigmaMachine.ROTORS[enigma.rotor_names[s]].notches)
+
+
 ## Le corps de chaque rotor est décalé de sa bague par rapport à la bague à lettres.
 func _update_ring_angles(animate: bool) -> void:
+	_update_notches()
 	var rings := enigma.get_rings()
 	for s in 3:
 		var model := slot_model[s]

@@ -39,6 +39,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Tableau de connexions** : câbles branchés par deux clics ou par glisser-déposer, fiches déplacées ou retirées. Les câbles pendent sous le tableau et reposent sur la porte avant rabattue.
 - **Réflecteur** : sorti d'un double-clic. Le D montre ses 24 douilles et se câble en posant 12 cavaliers ; les A, B et C (et les minces de la M4), au câblage fixe, sont fermés par un couvercle et marqués de leur lettre. Le modèle CAO n'a que le D : les autres sont dessinés dans son boîtier.
 - **Basculeur et cliquets** : à chaque touche, le basculeur pivote et ses trois cliquets montent d'un cran ; un cliquet engagé pousse la dent de son rotor, les autres glissent sur la bague du rotor voisin jusqu'à ce que son encoche les laisse tomber (double pas compris). Les ressorts de rappel du basculeur s'étirent, et les galets de crantage passent d'un creux à l'autre des molettes.
+- **Encoches des bagues** : chaque bague porte l'encoche de son rotor, à la bonne lettre, et les rotors VI à VIII en ont deux ; c'est là que tombe le cliquet du rotor voisin.
 - **Vue en coupe** (Ctrl+M) : la machine se dégage autour des rotors, vus de l'arrière ; molettes et bras de crantage translucides, cliquets engagés en jaune, avance ralentie. On y tape normalement ; Ctrl+M ou Échap rend la machine entière et la vue d'avant.
 - **Couvercle** (F5) : fermé, la lampe s'allume derrière sa fenêtre ; **volet des rotors** (F9).
 - **Alimentation** : manette du couvercle (hell, dkl., aus, Sammler 4V, F11) ; en position « dkl. » les lampes sont atténuées, sur « aus » les rotors avancent mais rien ne s'allume. Lampes d'essai pour tester toutes les lampes et chaque câble.
@@ -61,4 +62,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 225 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests).
