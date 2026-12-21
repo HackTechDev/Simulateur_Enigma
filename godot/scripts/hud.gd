@@ -23,6 +23,9 @@ var _lit: Label
 var _hint: Label
 ## Réglages de la machine quand le ruban était vide : ceux qu'il faut pour le relire.
 var tape_start := ""
+## Mode pédagogique (F12) : trajet du courant de la dernière lettre, étage par étage.
+var trace_panel: PanelContainer
+var _trace: Label
 
 
 func _ready() -> void:
@@ -34,7 +37,7 @@ func _ready() -> void:
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"
 		+ "F6 : vue éclatée · F7 : fiches · F8 : son · F9 : volet · F10 : ouvrir le coffret · F11 : alimentation\n"
-		+ "Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban")
+		+ "F12 : trajet du courant · Ctrl+V : chiffrer le texte copié · Ctrl+C : copier le ruban")
 	help.position = Vector2(16, 12)
 
 	_settings = _label(18)
@@ -58,6 +61,8 @@ func _ready() -> void:
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint.offset_bottom = -108
 	_hint.add_theme_constant_override("outline_size", 6)
+
+	_build_trace_panel()
 
 	var panel := PanelContainer.new()
 	var style := StyleBoxFlat.new()
@@ -157,11 +162,63 @@ func set_tape(input: String, output: String) -> void:
 	_refresh_tape()
 
 
+func _build_trace_panel() -> void:
+	trace_panel = PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.06, 0.05, 0.045, 0.85)
+	style.set_content_margin_all(12)
+	style.set_corner_radius_all(6)
+	trace_panel.add_theme_stylebox_override("panel", style)
+	trace_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	trace_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	trace_panel.offset_left = 16
+	trace_panel.offset_bottom = -112
+	trace_panel.visible = false
+	add_child(trace_panel)
+	_trace = Label.new()
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
+	_trace.add_theme_font_override("font", mono)
+	_trace.add_theme_font_size_override("font_size", 15)
+	_trace.add_theme_color_override("font_color", TEXT_COLOR)
+	trace_panel.add_child(_trace)
+	_refresh_trace()
+
+
+func toggle_trace() -> void:
+	trace_panel.visible = not trace_panel.visible
+	_refresh_trace()
+
+
+## Tableau du trajet : chaque étage, sa lettre d'entrée et sa lettre de sortie. Le
+## réflecteur renvoie le courant vers les rotors, dans l'autre sens. Texte en ASCII : la
+## police de la version web n'a pas les flèches.
+func _refresh_trace() -> void:
+	if not trace_panel.visible:
+		return
+	var t: Array[Dictionary] = controller.enigma.last_trace
+	if t.is_empty():
+		_trace.text = "Trajet du courant (F12)\nTapez une lettre pour voir son chemin."
+		return
+	var lines := PackedStringArray()
+	lines.append("Trajet du courant (F12) : touche %s, lampe %s" % [t[0].in, t[-1].out])
+	var way := "aller "
+	for step in t:
+		var stage := String(step.stage).trim_suffix(", retour")
+		if stage.begins_with("Réflecteur"):
+			way = "renvoi"
+		lines.append("  %s  %-30s %s -> %s" % [way, stage, step.in, step.out])
+		if way == "renvoi":
+			way = "retour"
+	_trace.text = "\n".join(lines)
+
+
 func _on_key_pressed(input: String, output: String) -> void:
 	_input_text += input
 	_output_text += output
 	_lit.text = output
 	_refresh_tape()
+	_refresh_trace()
 
 
 func _refresh_settings() -> void:

@@ -314,18 +314,31 @@ func step_rotors() -> void:
 
 
 ## Trajet du courant pour l'indice c (sans avancement des rotors).
+## Trajet du courant de la dernière lettre : une entrée par étage traversé,
+## {"stage": nom, "in": lettre d'entrée, "out": lettre de sortie} (mode pédagogique).
+var last_trace: Array[Dictionary] = []
+
+
 func _signal_path(c: int) -> int:
-	c = _entry[c]
+	last_trace.clear()
+	var board := "Uhr et tableau de connexions" if uhr_enabled else "Tableau de connexions"
+	c = _trace(board, c, _entry[c])
+	var slot_names := ["gauche", "milieu", "droite"]
 	for i in [2, 1, 0]:
-		c = _through_rotor(i, c, _fwd[i])
+		c = _trace("Rotor %s (%s, %s)" % [rotor_names[i], slot_names[i], get_positions()[i]], c, _through_rotor(i, c, _fwd[i]))
 	if greek_name != "":
-		c = _through_greek(c, _greek_fwd)
-	c = _reflector[c]
+		c = _trace("4e rotor %s (%s)" % [greek_name, get_greek_position()], c, _through_greek(c, _greek_fwd))
+	c = _trace("Réflecteur " + reflector_name, c, _reflector[c])
 	if greek_name != "":
-		c = _through_greek(c, _greek_bwd)
+		c = _trace("4e rotor %s, retour" % greek_name, c, _through_greek(c, _greek_bwd))
 	for i in [0, 1, 2]:
-		c = _through_rotor(i, c, _bwd[i])
-	return _exit[c]
+		c = _trace("Rotor %s, retour" % rotor_names[i], c, _through_rotor(i, c, _bwd[i]))
+	return _trace(board + ", retour", c, _exit[c])
+
+
+func _trace(stage: String, from: int, to: int) -> int:
+	last_trace.append({"stage": stage, "in": ALPHABET[from], "out": ALPHABET[to]})
+	return to
 
 
 func _through_greek(c: int, wiring: PackedInt32Array) -> int:

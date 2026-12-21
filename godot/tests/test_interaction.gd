@@ -224,6 +224,7 @@ func _run() -> void:
 	await _hands_on()
 	await _session()
 	await _text()
+	await _trace()
 
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
@@ -554,4 +555,26 @@ func _text() -> void:
 	main.type_text(tape[1])
 	check("déchiffrement avec les réglages de départ", main.hud.get_tape()[1], tape[0])
 	check("texte exporté : réglages et groupes", main.hud.tape_text().contains("Réglages de départ : " + start) and main.hud.tape_text().contains("RENDE ZVOUS"), true)
+
+
+## Mode pédagogique : trajet du courant étage par étage (F12).
+func _trace() -> void:
+	print("Trajet du courant (28)")
+	var ctrl: Node = main.controller
+	ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]), "rings": "BUL", "positions": "BLA", "reflector": "B", "plugboard": "AV BS CG"})
+	await _key_code(KEY_F12)
+	check("F12 : panneau du trajet affiché", main.hud.trace_panel.visible, true)
+	await _key("h", true)
+	var out: String = main.hud._lit.text
+	await _key("h", false)
+	var t: Array = ctrl.enigma.last_trace
+	check("9 étages (tableau, 3 rotors, réflecteur, 3 rotors, tableau)", t.size(), 9)
+	check("le trajet part de la touche et finit à la lampe", [t[0].in, t[-1].out], ["H", out])
+	var chained := true
+	for i in range(1, t.size()):
+		chained = chained and t[i].in == t[i - 1].out
+	check("chaque étage reprend la sortie du précédent", chained, true)
+	check("le tableau affiche le trajet", main.hud._trace.text.contains("renvoi  Réflecteur B"), true)
+	await _key_code(KEY_F12)
+	check("F12 : panneau masqué", main.hud.trace_panel.visible, false)
 

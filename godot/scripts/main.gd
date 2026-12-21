@@ -21,6 +21,7 @@
 #   --exploded                    vue éclatée
 #   --info FICHE                  ouvre une fiche (rotors, reflector, lid…, voir info_sheets.gd)
 #   --mute                        sans son
+#   --trace                       affiche le trajet du courant (F12)
 #   --fresh                       ignore la session enregistrée (réglages et ruban)
 #   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
 #   --type TEXTE                  frappe automatique ; la dernière lettre reste enfoncée
@@ -269,6 +270,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	match event.keycode:
 		KEY_F1:
 			hud.settings.toggle(not hud.settings.visible)
+		KEY_F12:
+			hud.toggle_trace()
 		KEY_F5:
 			if _machine_reachable("le couvercle"):
 				controller.set_lid_closed(not controller.is_lid_closed())
@@ -377,6 +380,8 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		controller.set_rotor_cover_closed(true, false)
 	if "--show-settings" in args:
 		hud.settings.toggle(true)
+	if "--trace" in args:
+		hud.toggle_trace()
 	if "--mute" in args:
 		sfx.enabled = false
 	if "--exploded" in args:

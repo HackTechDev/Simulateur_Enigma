@@ -26,6 +26,7 @@ func _init() -> void:
 	test_key_sheet()
 	test_settings_code()
 	test_letters_only()
+	test_trace()
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -375,4 +376,15 @@ func test_settings_code() -> void:
 func test_letters_only() -> void:
 	print("Texte libre")
 	check("accents, ligatures, ponctuation", EnigmaMachine.letters_only("Où ça ? Œuvre 42, Straße !"), "OUCAOEUVRESTRASSE")
+
+
+func test_trace() -> void:
+	print("Trajet du courant")
+	var m := make(["I", "II", "III"], "B", "AAA", "AAA", "AB")
+	m.set_greek("Beta")
+	m.set_reflector("B mince")
+	var out := m.press_key("A")
+	check("M4 : 11 étages", m.last_trace.size(), 11)
+	check("entrée par le tableau (A -> B)", [m.last_trace[0].in, m.last_trace[0].out], ["A", "B"])
+	check("sortie = lettre chiffrée", m.last_trace[-1].out, out)
 
