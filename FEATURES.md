@@ -9,11 +9,18 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Réflecteur D programmable** : 12 paires saisies en notation allemande (sans J ni Y), paire fixe B–O. Vérifié sur un message de la Luftwaffe du 11 mars 1945.
 - **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
 - **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
+- **Panneau de réglages** (F1) en quatre onglets : Machine (rotors, bagues, positions, réflecteur, fiches, Uhr), Messages, Carnet de clés, Texte. Une configuration incohérente est refusée avec un message, sans rien changer.
 - **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
+
+## Comprendre et utiliser
+
 - **Mode pédagogique** (F12) : le trajet du courant de la dernière lettre, étage par étage (tableau de connexions, chaque rotor avec sa lettre en fenêtre, 4e rotor, réflecteur, retour), avec la lettre d'entrée et de sortie de chacun.
+- **Ruban** : texte tapé et chiffré, en groupes de cinq lettres comme les messages de l'époque ; F4 remet les rotors sur AAA et l'efface.
 - **Texte chiffré d'un coup** : onglet « Texte » du panneau F1 ou Ctrl+V ; accents retirés, ponctuation ignorée. Le ruban se copie (Ctrl+C) ou s'enregistre en `.txt` avec les réglages de départ, qui permettent de le relire.
 - **Session conservée** : réglages (positions comprises), ruban, manette d'alimentation et son sont retrouvés au lancement suivant (`user://session.cfg` ; `--fresh` pour repartir de zéro).
 - **Réglages partagés par lien** : une ligne comme `#rotors=II-IV-V&rings=BUL&plugs=AV-BS` dans l'adresse de la version web, ou `--settings` sur ordinateur ; « Copier le lien » dans le panneau F1.
+- **Aide des commandes** : affichée ou masquée par Ctrl+A (masquée au lancement, un rappel reste en haut à gauche).
+- **Quitter** : la croix de la fenêtre ou Ctrl+Q demandent confirmation.
 
 ## La machine en 3D
 
@@ -21,15 +28,14 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Matériaux** : peinture noire givrée, acier, laiton, bois du coffret dont le veinage suit chaque planche, feutre, émail bleu de l'insigne.
 - **Clavier** : touches qui s'enfoncent au clavier ou à la souris, rotors qui avancent, lampe de la lettre chiffrée qui s'allume et s'éteint progressivement.
 - **Rotors** : molette pour les tourner ; glisser pour en échanger deux (le couvercle se relève, l'arbre sort) ; double-clic pour en sortir un et tourner sa bague, encoche comprise.
-- **Tableau de connexions** : câbles branchés par deux clics ou par glisser-déposer, fiches déplacées ou retirées.
+- **Tableau de connexions** : câbles branchés par deux clics ou par glisser-déposer, fiches déplacées ou retirées. Les câbles pendent sous le tableau et reposent sur la porte avant rabattue.
 - **Réflecteur D** : sorti d'un double-clic, câblé en posant 12 cavaliers sur ses 24 douilles.
 - **Couvercle** (F5) : fermé, la lampe s'allume derrière sa fenêtre ; **volet des rotors** (F9).
-- **Alimentation** : manette du couvercle (hell, dkl., aus, Sammler 4V, F11) ; lampes d'essai pour tester toutes les lampes et chaque câble.
-- **Coffret en bois** (F10) : couvercle à compas articulés et porte avant animés, ouverture au lancement ; notice « Zur Beachtung! » lisible dans le couvercle (texte reconstitué) ; coffret masquable (F2).
+- **Alimentation** : manette du couvercle (hell, dkl., aus, Sammler 4V, F11) ; en position « dkl. » les lampes sont atténuées, sur « aus » les rotors avancent mais rien ne s'allume. Lampes d'essai pour tester toutes les lampes et chaque câble.
+- **Coffret en bois** (F10) : couvercle à compas articulés et porte avant animés, ouverture au lancement ; à la fermeture, le volet des rotors puis le couvercle de la machine se ferment d'abord ; notice « Zur Beachtung! » lisible dans le couvercle (texte reconstitué) ; coffret masquable (F2).
 - **Vue éclatée** (F6) : les sous-ensembles s'écartent, se nomment au survol et ouvrent leur fiche au clic ; un clic écarte aussi leurs pièces.
 - **Fiches d'information** (F7) : 13 fiches en français d'après l'article Hackaday, illustrées de 33 rendus Blender du modèle CAO.
 - **Sons** synthétisés (touches, rotors, fiches), coupables (F8).
-- **Aide des commandes** affichée ou masquée par Ctrl+A (masquée au lancement) ; Ctrl+Q quitte, après confirmation comme la croix de la fenêtre.
 - **Caméra** : rotation, déplacement, zoom, recentrage (F3).
 - **Niveaux de détail** : petites pièces sans ombre et masquées de loin, pièces internes masquées hors vue éclatée.
 
@@ -43,5 +49,5 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
-- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--write-movie`…
-- **Tests** : chiffrement (`tests/test_enigma.gd`) et interaction à la souris et au clavier (`tests/test_interaction.gd`).
+- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 133 tests).
