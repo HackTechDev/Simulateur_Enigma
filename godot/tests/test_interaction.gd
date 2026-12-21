@@ -433,6 +433,19 @@ func _hands_on() -> void:
 
 	print("Câblage du réflecteur D (11)")
 	var refl_screen := cam.unproject_position(Vector3(-0.09, 0.115, -0.07))
+	# Réflecteur B : fermé, marqué de sa lettre ; on peut le sortir, pas le câbler (piste 49).
+	var jumpers_shown := func(): return rw._jumpers.values().any(func(j): return j.visible)
+	check("réflecteur B : couvercle, lettre B, pas de cavalier",
+		[rw._cover.visible, rw._letter.visible, rw._letter.mesh.text, rw._letter_d.visible, jumpers_shown.call()], [true, true, "B", false, false])
+	await _double_click(refl_screen)
+	await _seconds(1.3)
+	var fixed_wiring: String = ctrl.enigma.get_ukw_d_wiring()
+	await _ukw_socket(rw, "A")
+	check("réflecteur B sorti : pas de douille cliquable", [rw.is_out(), rw._pairs.size(), ctrl.enigma.get_ukw_d_wiring()], [true, 12, fixed_wiring])
+	await _key_code(KEY_ESCAPE)
+	await _seconds(1.3)
+	ctrl.apply_settings({"reflector": "D"})
+	check("réflecteur D : douilles et cavaliers montrés", [rw._cover.visible, rw._letter.visible, rw._letter_d.visible, jumpers_shown.call()], [false, false, true, true])
 	await _double_click(refl_screen)
 	await _seconds(1.3)
 	check("double-clic : réflecteur sorti", rw.is_out(), true)
@@ -447,6 +460,7 @@ func _hands_on() -> void:
 	await _key_code(KEY_ESCAPE)
 	await _seconds(1.3)
 	check("câblage incomplet abandonné, réflecteur remis", [rw.is_out(), ctrl.enigma.get_ukw_d_wiring()], [false, wired])
+	ctrl.apply_settings({"reflector": "B"})
 
 	print("Alimentation et lampes d'essai (12, 14)")
 	await _key_code(KEY_F11)

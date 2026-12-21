@@ -62,7 +62,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Glisser d'une douille à une autre | Brancher un câble ; glisser une fiche branchée la déplace, lâchée dans le vide elle est retirée |
 | Glisser un rotor le long de l'axe | Échanger deux rotors (couvercle ouvert) |
 | Double-clic sur un rotor | Le sortir ; la molette tourne sa bague ; double-clic ou Échap pour le remettre |
-| Double-clic sur le réflecteur | Le sortir et poser ses 12 cavaliers (réflecteur D) |
+| Double-clic sur le réflecteur | Le sortir ; le D se câble avec 12 cavaliers, les autres sont fermés |
 | Clic ou molette sur la manette du couvercle | Alimentation : hell, dkl., aus, Sammler 4V |
 | Lampe d'essai de droite (tenue) / de gauche (clic) | Test des lampes / test des câbles |
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
@@ -99,7 +99,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (82 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (184 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (187 tests, affichage requis)
 ```
 
 ## Export

@@ -35,7 +35,7 @@ func _ready() -> void:
 	help = _label(16, Color(TEXT_COLOR, 0.85))
 	help.text = ("Tapez au clavier ou cliquez sur les touches · Molette sur un rotor : le tourner\n"
 		+ "Douilles : clic sur deux douilles, ou glisser de l'une à l'autre · Clic sur une fiche : la retirer\n"
-		+ "Rotors : glisser pour les échanger · double-clic : sortir (bague) · Double-clic sur le réflecteur : câblage D\n"
+		+ "Rotors : glisser pour les échanger · double-clic : sortir (bague) · Double-clic sur le réflecteur : le sortir (câblage du D)\n"
 		+ "Manette du couvercle : alimentation · Lampes d'essai (bords du tableau) : test des lampes, des câbles\n"
 		+ "Clic gauche ailleurs : tourner · Clic droit : déplacer · Molette : zoom\n"
 		+ "F1 : réglages · F2 : coffret visible · F3 : recentrer · F4 : rotors sur AAA · F5 : couvercle\n"

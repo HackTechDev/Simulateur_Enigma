@@ -37,7 +37,7 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Clavier** : touches qui s'enfoncent au clavier ou à la souris, rotors qui avancent, lampe de la lettre chiffrée qui s'allume et s'éteint progressivement.
 - **Rotors** : molette pour les tourner ; glisser pour en échanger deux (le couvercle se relève, l'arbre sort) ; double-clic pour en sortir un et tourner sa bague, encoche comprise.
 - **Tableau de connexions** : câbles branchés par deux clics ou par glisser-déposer, fiches déplacées ou retirées. Les câbles pendent sous le tableau et reposent sur la porte avant rabattue.
-- **Réflecteur D** : sorti d'un double-clic, câblé en posant 12 cavaliers sur ses 24 douilles.
+- **Réflecteur** : sorti d'un double-clic. Le D montre ses 24 douilles et se câble en posant 12 cavaliers ; les A, B et C (et les minces de la M4), au câblage fixe, sont fermés par un couvercle et marqués de leur lettre. Le modèle CAO n'a que le D : les autres sont dessinés dans son boîtier.
 - **Couvercle** (F5) : fermé, la lampe s'allume derrière sa fenêtre ; **volet des rotors** (F9).
 - **Alimentation** : manette du couvercle (hell, dkl., aus, Sammler 4V, F11) ; en position « dkl. » les lampes sont atténuées, sur « aus » les rotors avancent mais rien ne s'allume. Lampes d'essai pour tester toutes les lampes et chaque câble.
 - **Coffret en bois** (F10) : couvercle à compas articulés et porte avant animés, ouverture au lancement ; à la fermeture, le volet des rotors puis le couvercle de la machine se ferment d'abord ; notice « Zur Beachtung! » lisible dans le couvercle (texte reconstitué) ; coffret masquable (F2).
@@ -58,4 +58,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 184 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 187 tests).

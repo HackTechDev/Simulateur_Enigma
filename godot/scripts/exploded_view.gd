@@ -25,7 +25,7 @@ const SPREAD_TIME := 0.6
 const PARTS := [
 	["Couvercle", "lid", ["Lid Assembly"], Vector3(0, 0.22, -0.10)],
 	["Enveloppe du boîtier", "case", ["Case Assembly"], Vector3(0, 0, -0.30)],
-	["Réflecteur D", "reflector", ["Reflector Assembly"], Vector3(-0.14, 0.20, 0)],
+	["Réflecteur", "reflector", ["Reflector Assembly"], Vector3(-0.14, 0.20, 0)],
 	["Rotor gauche", "rotors", ["Rotor 1 Assembly"], Vector3(-0.06, 0.20, 0)],
 	["Rotor du milieu", "rotors", ["Rotor 2 Assembly"], Vector3(0, 0.20, 0)],
 	["Rotor droit", "rotors", ["Rotor 3 Assembly"], Vector3(0.06, 0.20, 0)],

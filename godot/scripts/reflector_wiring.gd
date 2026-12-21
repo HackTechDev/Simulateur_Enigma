@@ -10,6 +10,10 @@
 # face aux douilles : leur ordre est déduit des contacts des rotors. L'indice croît vers
 # l'arrière, comme les lettres des bagues, à partir de la fenêtre (A), un cran en avant du
 # sommet ; B et O tombent alors juste sur les deux positions sans douille.
+#
+# Réflecteurs A, B et C (et les minces de la M4) : le modèle CAO n'a que le D. Ils prennent son
+# boîtier, marqué de leur lettre, avec un couvercle annulaire à la place des douilles et des
+# cavaliers : leur câblage est fixe. On peut les sortir pour les regarder, pas les câbler.
 extends Node
 
 signal pairs_changed   # cavalier posé ou retiré, réflecteur remis en place
@@ -28,6 +32,13 @@ const LIFT_OUT := Vector3(0.0, 0.10, 0.0)
 const OUT_TIME := 0.9
 const CAMERA_DISTANCE := 0.30
 const JUMPER_COLOR := Color(0.62, 0.12, 0.08)
+## Lettre peinte sur le boîtier : la surface rouge porte aussi le repère rond, plus en arrière.
+const LETTER_MIN_Z := -0.0625
+const LETTER_SIZE := 0.0062           # hauteur de la capitale
+const COVER_INNER := 0.0262           # les broches (cercle de 22,6 mm) restent visibles
+const COVER_OUTER := 0.0355
+const COVER_THICKNESS := 0.0006
+const COVER_SCREWS := 3
 const SELECT_COLOR := Color(1.0, 0.75, 0.3)
 
 var _carrier: Node3D
@@ -44,6 +55,9 @@ var _wire_material: StandardMaterial3D
 var _out := false
 var _moving := false
 var _camera_saved := {}
+var _letter_d: MeshInstance3D         # le « D » peint, détaché du boîtier
+var _letter: MeshInstance3D           # la lettre des autres réflecteurs
+var _cover: MeshInstance3D            # couvercle qui cache les douilles
 
 
 func _ready() -> void:
@@ -123,8 +137,146 @@ func _setup() -> void:
 	_marker.material_override = mm
 	_marker.visible = false
 	_carrier.add_child(_marker)
-	controller.settings_changed.connect(_sync_from_machine)
+	_split_letter()
+	_make_cover()
+	controller.settings_changed.connect(_on_settings_changed)
+	_on_settings_changed()
+
+
+func _on_settings_changed() -> void:
+	_show_model()
 	_sync_from_machine()
+
+
+## Vrai si le réflecteur choisi se câble à la main (le D).
+func wirable() -> bool:
+	return controller.enigma.reflector_name == "D"
+
+
+## Montre le réflecteur choisi : le D avec ses douilles, ou un réflecteur fermé et sa lettre.
+func _show_model() -> void:
+	var open := wirable()
+	_letter_d.visible = open
+	_letter.visible = not open
+	_cover.visible = not open
+	(_letter.mesh as TextMesh).text = String(controller.enigma.reflector_name).left(1)
+	for p in _jumpers:
+		_jumpers[p].visible = open
+	if not open:
+		_selected = ""
+		_marker.visible = false
+	for l in _labels:
+		l.visible = open and _out
+	for b in _socket_bodies:
+		b.collision_layer = 1 if open and _out and not _moving else 0
+	if _out and not _moving:
+		_show_hint()
+
+
+## Détache le « D » peint du boîtier, pour pouvoir le remplacer par une autre lettre.
+func _split_letter() -> void:
+	var can := _carrier.find_child("Reflector Can", true, false) as MeshInstance3D
+	var source := can.mesh
+	var body := ArrayMesh.new()
+	var paint := ArrayMesh.new()
+	var bounds := AABB()
+	var overrides: Array[Material] = []
+	for s in source.get_surface_count():
+		overrides.append(can.get_surface_override_material(s))
+		var arrays := source.surface_get_arrays(s)
+		var mat := source.surface_get_material(s) as BaseMaterial3D
+		if mat and mat.albedo_color.r > 0.8 and mat.albedo_color.g < 0.1:   # surface rouge
+			var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var kept := PackedInt32Array()
+			var moved := PackedInt32Array()
+			for i in range(0, idx.size(), 3):
+				var tri := idx.slice(i, i + 3)
+				if verts[tri[0]].z > LETTER_MIN_Z:
+					for k in tri:
+						bounds = bounds.expand(verts[k]) if not moved.is_empty() else AABB(verts[k], Vector3.ZERO)
+						moved.append(k)
+				else:
+					kept.append_array(tri)
+			arrays[Mesh.ARRAY_INDEX] = moved
+			paint.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			paint.surface_set_material(0, can.get_active_material(s))
+			arrays[Mesh.ARRAY_INDEX] = kept
+		body.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		body.surface_set_material(s, mat)
+	can.mesh = body
+	for s in overrides.size():
+		can.set_surface_override_material(s, overrides[s])
+	_letter_d = MeshInstance3D.new()
+	_letter_d.mesh = paint
+	can.add_child(_letter_d)
+
+	# L'autre lettre, à la même place : à plat, tangente au cylindre du boîtier.
+	var text := TextMesh.new()
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["DejaVu Sans", "Liberation Sans", "sans-serif"])
+	font.font_weight = 700
+	text.font = font
+	text.font_size = 64
+	text.pixel_size = LETTER_SIZE / 64.0 / 0.73   # la capitale fait 0,73 de la taille
+	text.depth = 0.0004
+	text.material = paint.surface_get_material(0)
+	_letter = MeshInstance3D.new()
+	_letter.mesh = text
+	var c := bounds.get_center()
+	var out := Vector3(0, c.y - _center.y, c.z - _center.z).normalized()
+	var top := Vector2(bounds.end.y - _center.y, bounds.position.z - _center.z).length()
+	_letter.transform = Transform3D(Basis(Vector3.RIGHT, out.cross(Vector3.RIGHT), out),
+		Vector3(c.x, _center.y, _center.z) + out * top)
+	can.add_child(_letter)
+
+
+## Couvercle des réflecteurs fermés : un anneau noir vissé sur la face, autour des broches.
+## Il suit la pièce « Reflector Base » dans la vue éclatée.
+func _make_cover() -> void:
+	var base := _carrier.find_child("Reflector Base", true, false) as MeshInstance3D
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile := [Vector2(0, COVER_INNER), Vector2(COVER_THICKNESS, COVER_INNER),
+		Vector2(COVER_THICKNESS, COVER_OUTER), Vector2(0, COVER_OUTER)]   # (x, rayon)
+	const SEGMENTS := 72
+	for k in SEGMENTS:
+		var a0 := TAU * k / SEGMENTS
+		var a1 := TAU * (k + 1) / SEGMENTS
+		for i in 3:
+			var p: Vector2 = profile[i]
+			var q: Vector2 = profile[i + 1]
+			var n2 := Vector2(q.y - p.y, p.x - q.x).normalized()
+			var quad := [[p, a0], [q, a0], [q, a1], [p, a1]]
+			for v in [0, 2, 1, 0, 3, 2]:
+				var pt: Vector2 = quad[v][0]
+				var a: float = quad[v][1]
+				st.set_normal(Vector3(n2.x, n2.y * cos(a), n2.y * sin(a)))
+				st.add_vertex(Vector3(pt.x, pt.y * cos(a), pt.y * sin(a)))
+	_cover = MeshInstance3D.new()
+	_cover.mesh = st.commit()
+	var black := StandardMaterial3D.new()
+	black.albedo_color = Color(0.035, 0.033, 0.03)
+	black.roughness = 0.45
+	_cover.material_override = black
+	_cover.position = Vector3(FACE_X, _center.y, _center.z)
+	base.add_child(_cover)
+	for k in COVER_SCREWS:
+		var a := TAU * (k + 0.5) / COVER_SCREWS
+		var screw := MeshInstance3D.new()
+		var head := CylinderMesh.new()
+		head.top_radius = 0.0017
+		head.bottom_radius = 0.0019
+		head.height = 0.0006
+		screw.mesh = head
+		var steel := StandardMaterial3D.new()
+		steel.albedo_color = Color(0.72, 0.72, 0.70)
+		steel.metallic = 0.8
+		steel.roughness = 0.4
+		screw.material_override = steel
+		screw.rotation.z = -PI / 2
+		screw.position = Vector3(COVER_THICKNESS + 0.0002, HOLE_RADIUS * cos(a), HOLE_RADIUS * sin(a))
+		_cover.add_child(screw)
 
 
 ## Cavaliers posés d'après le câblage de la machine (réglages F1, messages…).
@@ -166,7 +318,7 @@ func take_out(move_camera := true) -> void:
 	_pairs = controller.enigma.get_ukw_d_wiring().split(" ", false)
 	_rebuild_jumpers()
 	for l in _labels:
-		l.visible = true
+		l.visible = wirable()
 	controller.set_lid_raised(true)
 	_camera_saved = {}
 	if move_camera:
@@ -176,10 +328,8 @@ func take_out(move_camera := true) -> void:
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_method(_place, 0.0, 1.0, OUT_TIME)
 	await tw.finished
-	for b in _socket_bodies:
-		b.collision_layer = 1
 	_moving = false
-	_show_hint()
+	_show_model()   # douilles cliquables, message
 
 
 ## Remet le réflecteur en place ; un câblage incomplet est abandonné.
@@ -227,7 +377,7 @@ func set_pairs(pairs: PackedStringArray) -> void:
 
 ## Clic sur une douille du réflecteur sorti.
 func socket_clicked(letter: String) -> void:
-	if not _out or _moving:
+	if not _out or _moving or not wirable():
 		return
 	var pair := _pair_of(letter)
 	if pair != "":
@@ -263,11 +413,13 @@ func socket_clicked(letter: String) -> void:
 
 
 func _show_hint() -> void:
+	if not wirable():
+		controller.show_hint("Réflecteur %s : câblage fixe, rien à régler\nLe réflecteur D se câble à la main : choisissez-le dans les réglages (F1) · double-clic ou Échap : remettre en place"
+			% controller.enigma.reflector_name)
+		return
 	var text := "Réflecteur D : %d paires sur 12" % _pairs.size()
 	if _pairs.size() == 12:
 		text += " · câblage appliqué"
-		if controller.enigma.reflector_name != "D":
-			text += " (choisir le réflecteur D dans les réglages F1 pour s'en servir)"
 	if _selected != "":
 		text += " · douille %s choisie : cliquez sur l'autre extrémité" % _selected
 	controller.show_hint(text + "\nClic sur deux douilles : cavalier · clic sur une douille câblée : le retirer"
@@ -300,6 +452,7 @@ func _rebuild_jumpers() -> void:
 ## Cavalier : deux fiches bananes et un fil qui s'arrondit au-dessus de la face.
 func _make_jumper(a: String, b: String) -> Node3D:
 	var root := Node3D.new()
+	root.visible = wirable()
 	_carrier.add_child(root)
 	for letter in [a, b]:
 		var plug := MeshInstance3D.new()

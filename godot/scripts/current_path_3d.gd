@@ -17,8 +17,8 @@
 # rotors de la CAO sont décalées d'un demi-cran, d'où le petit coude de part et d'autre.
 #
 # Le 4e rotor de la M4 et l'Uhr n'ont pas de modèle 3D : la lettre change sur le segment qui
-# les traverse. Les réflecteurs A, B et C sont montrés dans celui du modèle, un D : le
-# courant y passe d'un contact à l'autre sur la carte ; avec le D, il suit le cavalier.
+# les traverse. Dans un réflecteur fermé (A, B, C), le courant passe d'un contact à l'autre sur
+# la carte ; avec le D, il suit le cavalier.
 class_name CurrentPath3D
 extends Node3D
 
