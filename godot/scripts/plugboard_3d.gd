@@ -16,6 +16,9 @@ extends Node
 const ROWS := ["QWERTZUIO", "ASDFGHJK", "PYXCVBNML"]
 const MAX_CABLES := 13
 const CABLE_RADIUS := 0.0022
+## Dessus en bois de la porte avant rabattue (repère du tableau, identique au repère glTF
+## au repos), mesuré sur la CAO : 4 mm. Le câble ne descend pas plus bas.
+const FLOOR_Y := 0.004
 const CABLE_COLOR := Color(0.11, 0.09, 0.08)
 const SELECT_COLOR := Color(1.0, 0.75, 0.3)
 
@@ -285,7 +288,9 @@ func _make_cable(a: String, b: String) -> Node3D:
 	return root
 
 
-## Courbe du câble : sort de chaque fiche vers l'avant puis pend sous le tableau.
+## Courbe du câble : sort de chaque fiche vers l'avant puis pend sous le tableau. Elle ne
+## descend pas sous le dessus de la porte avant rabattue (FLOOR_Y) : un câble long, ou
+## branché en bas du tableau, repose dessus au lieu de la traverser.
 func _cable_path(p0: Vector3, p3: Vector3) -> PackedVector3Array:
 	var span := p0.distance_to(p3)
 	var sag := Vector3(0, -0.03 - span * 0.35, 0.025 + span * 0.15)
@@ -296,7 +301,9 @@ func _cable_path(p0: Vector3, p3: Vector3) -> PackedVector3Array:
 	for i in n + 1:
 		var t := float(i) / n
 		var u := 1.0 - t
-		pts.append(u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3)
+		var p := u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3
+		p.y = maxf(p.y, FLOOR_Y + CABLE_RADIUS)
+		pts.append(p)
 	return pts
 
 
