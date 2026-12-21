@@ -1,7 +1,8 @@
 # Panneau de réglages (F1), en trois onglets :
-#  - Machine : rotors (dont le 4e de la M4), bagues, positions, réflecteur, câblage du
-#    réflecteur D, tableau de connexions et Uhr. Rien n'est appliqué avant « Appliquer » ;
-#    une saisie invalide est refusée avec un message.
+#  - Machine : rotors, bagues, positions, réflecteur et tableau de connexions ; une section
+#    repliable, « Accessoires et variantes », contient l'Uhr, le câblage du réflecteur D et le
+#    4e rotor de la M4, et son titre nomme ceux qui sont actifs. Rien n'est appliqué avant
+#    « Appliquer » ; une saisie invalide est refusée avec un message.
 #  - Messages : messages historiques authentiques ; un clic règle la machine, un autre
 #    tape le texte chiffré sur la machine 3D, et le ruban montre le texte clair.
 #  - Carnet de clés : un mois de clés au format d'époque ; un clic applique un jour.
@@ -14,7 +15,7 @@ const ROTOR_NAMES := ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
 const GREEK_NAMES := ["", "Beta", "Gamma"]
 const REFLECTORS := ["A", "B", "C", "D", "B mince", "C mince"]
 const REFLECTOR_LABELS := ["A (1930)", "B", "C", "D (programmable)", "B mince (M4)", "C mince (M4)"]
-const COLUMNS := ["4e (M4)", "Gauche", "Milieu", "Droite"]
+const COLUMNS := ["Gauche", "Milieu", "Droite"]
 const TYPE_INTERVAL := 0.25   # frappe d'un message : 4 lettres par seconde
 const TYPE_HOLD := 0.15
 
@@ -29,6 +30,12 @@ var _ukw_edit: LineEdit
 var _plug_edit: LineEdit
 var _uhr_check: CheckBox
 var _uhr_spin: SpinBox
+var _uhr_row: HBoxContainer
+var _uhr_note: Label
+var _ukw_box: VBoxContainer
+var _greek_row: HBoxContainer
+var _extras_button: Button        # titre de la section « Accessoires et variantes »
+var _extras: VBoxContainer
 var _error: Label
 
 var _msg_opt: OptionButton
@@ -87,7 +94,7 @@ func _ready() -> void:
 func _build_machine_tab(tabs: TabContainer) -> void:
 	var box := _tab(tabs)
 	var grid := GridContainer.new()
-	grid.columns = 5
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8)
 	box.add_child(grid)
 	grid.add_child(Label.new())
@@ -100,41 +107,25 @@ func _build_machine_tab(tabs: TabContainer) -> void:
 		ring_items.append("%02d (%s)" % [k + 1, char(65 + k)])
 
 	grid.add_child(_small("Rotor"))
-	_greek_opt = _option(grid, ["aucun", "Beta", "Gamma"])
-	_greek_opt.item_selected.connect(func(_i): _update_states())
 	for i in 3:
 		_rotor_opts.append(_option(grid, ROTOR_NAMES))
 	grid.add_child(_small("Bague"))
-	_greek_ring_opt = _option(grid, ring_items)
 	for i in 3:
 		_ring_opts.append(_option(grid, ring_items))
 	grid.add_child(_small("Position"))
-	_greek_pos_opt = _option(grid, letters)
 	for i in 3:
 		_pos_opts.append(_option(grid, letters))
 
 	var refl := HBoxContainer.new()
 	refl.add_child(_small("Réflecteur  "))
 	_reflector_opt = _option(refl, REFLECTOR_LABELS)
-	_reflector_opt.item_selected.connect(func(_i): _update_states())
+	_reflector_opt.item_selected.connect(_on_reflector_selected)
 	box.add_child(refl)
 
-	box.add_child(_small("Réflecteur D : 12 paires, notation allemande (sans J ni Y)"))
-	_ukw_edit = _line(box, "AC BZ DF EG HK IL MN OP QR ST UV WX")
 	box.add_child(_small("Fiches : paires de lettres, ou clic sur les douilles"))
 	_plug_edit = _line(box, "AV BS CG DL FU HZ IN KM OW RX")
-
-	var uhr := HBoxContainer.new()
-	_uhr_check = CheckBox.new()
-	_uhr_check.text = "Uhr (10 fiches : 1re lettre rouge, 2e noire)"
-	_uhr_check.toggled.connect(func(_b): _update_states())
-	uhr.add_child(_uhr_check)
-	uhr.add_child(_small("   Position "))
-	_uhr_spin = SpinBox.new()
-	_uhr_spin.min_value = 0
-	_uhr_spin.max_value = 39
-	uhr.add_child(_uhr_spin)
-	box.add_child(uhr)
+	_plug_edit.text_changed.connect(func(_t): _update_states())
+	_build_extras(box, ring_items, letters)
 
 	_error = _status(box)
 	var buttons := HBoxContainer.new()
@@ -149,6 +140,72 @@ func _build_machine_tab(tabs: TabContainer) -> void:
 	apply.pressed.connect(_apply)
 	buttons.add_child(apply)
 	box.add_child(buttons)
+
+
+## Section repliable : Uhr, câblage du réflecteur D, 4e rotor de la M4. Les réglages d'un
+## accessoire n'apparaissent que s'il est choisi.
+func _build_extras(box: VBoxContainer, ring_items: Array, letters: Array) -> void:
+	_extras_button = Button.new()
+	_extras_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_extras_button.pressed.connect(func(): _show_extras(not _extras.visible))
+	box.add_child(_extras_button)
+	_extras = VBoxContainer.new()
+	_extras.add_theme_constant_override("separation", 8)
+	_extras.visible = false
+	box.add_child(_extras)
+
+	_uhr_check = CheckBox.new()
+	_uhr_check.text = "Utiliser l'Uhr (boîtier à 40 positions, 1944)"
+	_uhr_check.add_theme_color_override("checkbox_unchecked_color", Color(3, 3, 3))   # case vide bien visible
+	_uhr_check.toggled.connect(func(_b): _update_states())
+	_extras.add_child(_uhr_check)
+	_uhr_row = HBoxContainer.new()
+	_uhr_row.add_child(_small("Position (00 à 39)  "))
+	_uhr_spin = SpinBox.new()
+	_uhr_spin.min_value = 0
+	_uhr_spin.max_value = 39
+	_uhr_row.add_child(_uhr_spin)
+	_extras.add_child(_uhr_row)
+	_uhr_note = _status(_extras)
+
+	_greek_row = HBoxContainer.new()
+	_greek_row.add_child(_small("4e rotor (M4)  "))
+	_greek_opt = _option(_greek_row, ["aucun", "Beta", "Gamma"])
+	_greek_opt.item_selected.connect(_on_greek_selected)
+	_greek_ring_opt = _option(_greek_row, ring_items)
+	_greek_ring_opt.tooltip_text = "Bague du 4e rotor"
+	_greek_pos_opt = _option(_greek_row, letters)
+	_greek_pos_opt.tooltip_text = "Position du 4e rotor"
+	_extras.add_child(_greek_row)
+
+	_ukw_box = VBoxContainer.new()
+	_ukw_box.add_child(_small("Réflecteur D : 12 paires, notation allemande (sans J ni Y)"))
+	_ukw_edit = _line(_ukw_box, "AC BZ DF EG HK IL MN OP QR ST UV WX")
+	_extras.add_child(_ukw_box)
+
+
+func _show_extras(show_it: bool) -> void:
+	_extras.visible = show_it
+	_update_states()
+
+
+## Le réflecteur D se câble dans la section repliable : elle s'ouvre quand on le choisit.
+func _on_reflector_selected(_i: int) -> void:
+	if REFLECTORS[_reflector_opt.selected] == "D":
+		_extras.visible = true
+	_update_states()
+
+
+## Le 4e rotor demande un réflecteur mince, et les trois rotors un réflecteur ordinaire :
+## le réflecteur suit le choix.
+func _on_greek_selected(i: int) -> void:
+	var refl: String = REFLECTORS[_reflector_opt.selected]
+	var thin := refl.ends_with("mince")
+	if i > 0 and not thin:
+		_reflector_opt.select(REFLECTORS.find("C mince" if refl == "C" else "B mince"))
+	elif i == 0 and thin:
+		_reflector_opt.select(REFLECTORS.find(refl.left(1)))
+	_update_states()
 
 
 func _copy_link() -> void:
@@ -208,11 +265,27 @@ func _load_positions() -> void:
 
 
 func _update_states() -> void:
-	_ukw_edit.editable = REFLECTORS[_reflector_opt.selected] == "D"
+	var ukw_d: bool = REFLECTORS[_reflector_opt.selected] == "D"
 	var m4 := _greek_opt.selected > 0
-	_greek_ring_opt.disabled = not m4
-	_greek_pos_opt.disabled = not m4
-	_uhr_spin.editable = _uhr_check.button_pressed
+	var uhr := _uhr_check.button_pressed
+	_ukw_box.visible = ukw_d
+	_greek_ring_opt.visible = m4
+	_greek_pos_opt.visible = m4
+	_uhr_row.visible = uhr
+	_uhr_note.visible = uhr
+	var pairs := _plug_edit.text.split(" ", false).size()
+	_report(_uhr_note, "" if pairs == 10 else "L'Uhr remplace dix câbles : il faut exactement 10 paires de fiches (%d actuellement)." % pairs,
+		"Dix paires de fiches : 1re lettre fiche rouge, 2e fiche noire.")
+	var active := PackedStringArray()
+	if uhr:
+		active.append("Uhr")
+	if m4:
+		active.append("M4")
+	if ukw_d:
+		active.append("réflecteur D")
+	_extras_button.text = "%s Accessoires et variantes (%s)" % ["-" if _extras.visible else "+",
+		"aucun" if active.is_empty() else "actif : " + ", ".join(active)]
+	reset_size.call_deferred()   # le panneau se resserre quand la section se replie
 
 
 # --- Onglet Messages -------------------------------------------------------------

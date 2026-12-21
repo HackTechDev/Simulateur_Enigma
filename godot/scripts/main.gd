@@ -192,11 +192,17 @@ func _save_session() -> void:
 	if not _persist:
 		return
 	var tape: Array = hud.get_tape()
+	var settings := SettingsCode.encode(controller.enigma)
+	var tape_start: String = hud.tape_start
+	if not tutorial.user_state.is_empty():   # didacticiel ouvert : garder l'état de l'utilisateur
+		tape = tutorial.user_state.tape
+		settings = tutorial.user_state.line
+		tape_start = tutorial.user_state.tape_start
 	SessionStore.save_to(SessionStore.path, {
-		"settings": SettingsCode.encode(controller.enigma),
+		"settings": settings,
 		"tape_in": tape[0],
 		"tape_out": tape[1],
-		"tape_start": hud.tape_start,
+		"tape_start": tape_start,
 		"power": controller.power_position,
 		"sound": sfx.enabled,
 	})

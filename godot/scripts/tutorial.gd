@@ -62,6 +62,8 @@ var _target_pos := PackedStringArray()
 var _typed := 0              # lettres déjà tapées correctement
 var _remark := ""            # message ponctuel (mauvaise lettre…)
 var _trace_was_visible := false
+## Réglages, ruban et caméra de l'utilisateur, rendus à la fermeture ; vide hors didacticiel.
+var user_state := {}
 
 var _title: Label
 var _counter: Label
@@ -163,8 +165,36 @@ func start() -> void:
 	main.hud.settings.toggle(false)
 	main.hud.info.visible = false
 	_trace_was_visible = main.hud.trace_panel.visible
+	if user_state.is_empty():
+		_save_user_state()
 	visible = true
 	show_menu()
+
+
+func _save_user_state() -> void:
+	var e: EnigmaMachine = main.controller.enigma
+	var cam: Node = main.camera
+	user_state = {
+		"settings": {"rotors": e.rotor_names.duplicate(), "rings": e.get_rings(), "positions": e.get_positions(),
+			"reflector": e.reflector_name, "ukw_d": e.get_ukw_d_wiring(), "plugboard": e.get_plugboard(),
+			"greek": e.greek_name, "greek_ring": e.get_greek_ring(), "greek_position": e.get_greek_position(),
+			"uhr": e.uhr_enabled, "uhr_position": e.uhr_position},
+		"line": SettingsCode.encode(e),
+		"tape": main.hud.get_tape(),
+		"tape_start": main.hud.tape_start,
+		"camera": [cam.target, cam.yaw_deg, cam.pitch_deg, cam.distance],
+	}
+
+
+func _restore_user_state() -> void:
+	if user_state.is_empty():
+		return
+	var st := user_state
+	user_state = {}
+	_apply(st.settings)
+	main.hud.set_tape(st.tape[0], st.tape[1])
+	main.hud.tape_start = st.tape_start
+	_tween_camera(st.camera)
 
 
 func show_menu() -> void:
@@ -177,7 +207,7 @@ func show_menu() -> void:
 		main.hud.toggle_trace()
 	_title.text = "Didacticiel"
 	_counter.text = ""
-	_body.text = "Choisissez un chapitre. Chacun règle la machine à sa façon : vos réglages actuels seront remplacés."
+	_body.text = "Choisissez un chapitre. Chacun règle la machine à sa façon : vos réglages et votre ruban reviennent à la fermeture."
 	_phrase_edit.visible = false
 	_phrase_edit.release_focus()
 	_action.visible = false
@@ -246,6 +276,8 @@ func stop() -> void:
 	_steps_reset()
 	if main.controller.key_pressed.is_connected(_on_key):
 		main.controller.key_pressed.disconnect(_on_key)
+	main.controller.release_key()
+	_restore_user_state()
 
 
 ## Coffret ouvert, couvercle ouvert, rien de sorti, pas de vue éclatée.
@@ -323,6 +355,12 @@ func _move_camera(view: String) -> void:
 	cam.pitch_deg = from[2]
 	cam.distance = from[3]
 	cam._apply()
+	_tween_camera(v)
+
+
+func _tween_camera(v: Array) -> void:
+	var cam: Node = main.camera
+	var from := [cam.target, cam.yaw_deg, cam.pitch_deg, cam.distance]
 	if _cam_tween:
 		_cam_tween.kill()
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

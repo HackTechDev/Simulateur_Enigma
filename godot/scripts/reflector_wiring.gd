@@ -209,6 +209,7 @@ func put_back() -> void:
 	controller.set_lid_raised(false)
 	_out = false
 	_moving = false
+	_sync_from_machine()   # la clé a pu changer pendant qu'il était sorti
 	pairs_changed.emit()
 
 

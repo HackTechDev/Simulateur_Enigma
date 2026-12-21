@@ -119,8 +119,39 @@ func _run() -> void:
 	hud.settings.toggle(false)
 	check("panneau fermé : frappe réactivée", ctrl.typing_enabled, true)
 
-	print("Messages historiques et carnet de clés (panneau F1)")
+	print("Accessoires et variantes (panneau F1)")
 	var panel: Node = hud.settings
+	panel.toggle(true)
+	check("section repliée, aucun accessoire", [panel._extras.visible, panel._extras_button.text], [false, "+ Accessoires et variantes (aucun)"])
+	panel._extras_button.pressed.emit()
+	check("section dépliée, position de l'Uhr masquée", [panel._extras.visible, panel._uhr_row.visible], [true, false])
+	panel._uhr_check.button_pressed = true
+	panel._uhr_spin.value = 7
+	panel._apply()
+	check("Uhr activée avec dix câbles", [ctrl.enigma.uhr_enabled, ctrl.enigma.uhr_position, panel._uhr_row.visible], [true, 7, true])
+	panel._extras_button.pressed.emit()
+	check("section repliée : l'Uhr active est signalée", panel._extras_button.text, "+ Accessoires et variantes (actif : Uhr)")
+	panel._plug_edit.text = "AV BS"
+	panel._plug_edit.text_changed.emit("AV BS")
+	check("Uhr : rappel des dix câbles", panel._uhr_note.text.contains("2 actuellement"), true)
+	panel._uhr_check.button_pressed = false
+	panel._apply()
+	check("Uhr désactivée", ctrl.enigma.uhr_enabled, false)
+	panel._greek_opt.select(1)
+	panel._on_greek_selected(1)
+	panel._apply()
+	check("4e rotor : le réflecteur mince suit", [ctrl.enigma.greek_name, ctrl.enigma.reflector_name], ["Beta", "B mince"])
+	panel._greek_opt.select(0)
+	panel._on_greek_selected(0)
+	panel._apply()
+	check("sans 4e rotor : réflecteur B", [ctrl.enigma.greek_name, ctrl.enigma.reflector_name], ["", "B"])
+	panel._reflector_opt.select(3)
+	panel._on_reflector_selected(3)
+	check("réflecteur D : la section s'ouvre sur son câblage", [panel._extras.visible, panel._ukw_box.visible], [true, true])
+	panel._show_extras(false)
+	panel.toggle(false)
+
+	print("Messages historiques et carnet de clés (panneau F1)")
 	panel.toggle(true)
 	panel._msg_opt.select(1)   # manuel de 1930 : réflecteur A
 	panel._show_message()
@@ -676,6 +707,10 @@ func _ctrl_key(code: Key) -> void:
 func _tutorial() -> void:
 	print("Didacticiel (Ctrl+D)")
 	var tu: Tutorial = main.tutorial
+	ctrl.apply_settings({"rotors": PackedStringArray(["III", "I", "II"]), "rings": "CDE", "positions": "XYZ", "reflector": "C", "plugboard": "AB CD", "greek": "", "uhr": false})
+	main.hud.clear_tape()
+	main.hud.set_tape("ABC", "XYZ")
+	var user_line := SettingsCode.encode(ctrl.enigma)
 	await _ctrl_key(KEY_D)
 	await _seconds(0.3)
 	check("Ctrl+D : menu des chapitres", [tu.visible, tu.chapter, tu._menu.visible, tu._menu_buttons.size()], [true, -1, true, 6])
@@ -716,6 +751,25 @@ func _tutorial() -> void:
 	await _tutorial_chapters(tu)
 	await _ctrl_key(KEY_D)
 	check("Ctrl+D : didacticiel fermé", tu.visible, false)
+	check("réglages et ruban de l'utilisateur rendus", [SettingsCode.encode(ctrl.enigma), main.hud.get_tape()], [user_line, ["ABC", "XYZ"]])
+	# Fermé en plein chapitre Uhr : elle ne reste pas active.
+	await _ctrl_key(KEY_D)
+	tu.open_chapter(4)
+	await _seconds(0.3)
+	check("chapitre Uhr : Uhr active", ctrl.enigma.uhr_enabled, true)
+	await _ctrl_key(KEY_D)
+	check("chapitre Uhr fermé : Uhr désactivée, réglages rendus", [ctrl.enigma.uhr_enabled, SettingsCode.encode(ctrl.enigma)], [false, user_line])
+	# Fermé pendant que le réflecteur est sorti : il rentre avec le câblage de l'utilisateur.
+	var ukw: String = ctrl.enigma.get_ukw_d_wiring()
+	await _ctrl_key(KEY_D)
+	tu.open_chapter(3)
+	await _seconds(0.3)
+	tu.go(1)
+	await _seconds(1.3)
+	tu._action.pressed.emit()
+	await _ctrl_key(KEY_D)
+	await _seconds(1.5)
+	check("réflecteur rentré avec son câblage d'origine", [main.reflector_wiring.is_out(), ctrl.enigma.get_ukw_d_wiring(), " ".join(main.reflector_wiring._pairs)], [false, ukw, ukw])
 
 
 func _open(tu: Tutorial, i: int, steps: int) -> void:

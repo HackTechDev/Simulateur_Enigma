@@ -9,12 +9,12 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Réflecteur D programmable** : 12 paires saisies en notation allemande (sans J ni Y), paire fixe B–O. Vérifié sur un message de la Luftwaffe du 11 mars 1945.
 - **Uhr** : 40 positions, 10 fiches dans l'ordre rouge/noire. Câblage reconstitué d'après les faits publiés par Crypto Museum.
 - **Messages historiques** : Barbarossa 1941, manuel de 1930, U-264 1942 (M4), Luftwaffe 1945 (réflecteur D). Un clic règle la machine, un autre tape le message chiffré.
-- **Panneau de réglages** (F1) en quatre onglets : Machine (rotors, bagues, positions, réflecteur, fiches, Uhr), Messages, Carnet de clés, Texte. Une configuration incohérente est refusée avec un message, sans rien changer.
+- **Panneau de réglages** (F1) en quatre onglets : Machine (rotors, bagues, positions, réflecteur, fiches), Messages, Carnet de clés, Texte. Une configuration incohérente est refusée avec un message, sans rien changer. Une section repliable « Accessoires et variantes » regroupe l'Uhr, le 4e rotor de la M4 et le câblage du réflecteur D ; repliée, elle nomme ceux qui sont actifs.
 - **Carnet de clés** : un mois de clés d'époque, reproductible, avec les Kenngruppen ; un jour s'applique d'un double-clic, le carnet se copie.
 
 ## Comprendre et utiliser
 
-- **Didacticiel** (Ctrl+D) : un menu de six chapitres, faits d'étapes expliquées ; la caméra montre chaque pièce, une mauvaise frappe est annulée.
+- **Didacticiel** (Ctrl+D) : un menu de six chapitres, faits d'étapes expliquées ; la caméra montre chaque pièce, une mauvaise frappe est annulée. À la fermeture, vos réglages, votre ruban et votre vue reviennent.
   1. **Chiffrer une phrase** : réglage pas à pas avec la clé d'un vrai message de 1941, procédure d'indicateur de 1940–1945 (position de base WXC, clé de message BLA chiffrée en KCH, l'en-tête du vrai message), phrase au choix (« GUTEN TAG » par défaut), message transmis avec son Kenngruppe, puis vérification.
   2. **Déchiffrer un message reçu** : trouver la clé dans la feuille du mois grâce au Kenngruppe, retrouver la clé de message, lire le texte.
   3. **Le double pas** : quatre appuis, de ADU à BFY, qui montrent le rotor du milieu avancer deux fois de suite.
@@ -58,4 +58,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 171 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 184 tests).
