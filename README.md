@@ -81,7 +81,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | F11 | Tourner la manette d'alimentation |
 | Échap | Remettre en place le rotor ou le réflecteur sorti |
 | F12 | Trajet du courant de la dernière lettre, étage par étage |
-| Ctrl+D | Didacticiel : régler la machine pas à pas et chiffrer une phrase (« GUTEN TAG » par défaut) |
+| Ctrl+D | Didacticiel : régler la machine pas à pas, chiffrer la clé de message puis une phrase (« GUTEN TAG » par défaut), comme les opérateurs de 1940–1945 |
 | Ctrl+A | Afficher ou masquer l'aide des commandes (en haut à gauche, masquée au lancement) |
 | Ctrl+V / Ctrl+C | Chiffrer d'un coup le texte copié / copier le ruban (avec ses réglages de départ) |
 | Croix de la fenêtre ou Ctrl+Q | Demande confirmation avant de quitter |
@@ -99,7 +99,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (82 tests)
-godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (141 tests, affichage requis)
+godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (144 tests, affichage requis)
 ```
 
 ## Export

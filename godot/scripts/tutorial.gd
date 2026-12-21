@@ -4,8 +4,11 @@
 # Chaque étape règle une partie de la machine (rotors, bagues, réflecteur, tableau de
 # connexions, position de départ), amène la caméra sur la pièce concernée et l'explique.
 # Les réglages sont ceux d'un vrai message de l'opération Barbarossa (juillet 1941), vérifié
-# par les tests. Pendant la frappe, le didacticiel attend la bonne lettre : une autre lettre
-# est annulée (rotors et ruban reviennent en arrière) et l'étape le signale.
+# par les tests, et la procédure d'indicateur de l'époque est suivie : position de base
+# choisie par l'opérateur (WXC, transmise en clair), clé de message (BLA) chiffrée à partir
+# d'elle (KCH, c'est l'en-tête « WXC KCH » du vrai message), puis texte chiffré à partir de
+# la clé de message. Pendant la frappe, le didacticiel attend la bonne lettre : une autre
+# lettre est annulée (rotors et ruban reviennent en arrière) et l'étape le signale.
 class_name Tutorial
 extends PanelContainer
 
@@ -13,7 +16,9 @@ const ROTORS := ["II", "IV", "V"]
 const RINGS := "BUL"
 const REFLECTOR := "B"
 const PLUGS := "AV BS CG DL FU HZ IN KM OW RX"
-const START := "BLA"
+const GRUND := "WXC"   # position de base (Grundstellung), choisie par l'opérateur
+const START := "BLA"   # clé de message (Spruchschlüssel), position de départ du texte
+const KENN := "QF"     # deux lettres de remplissage devant le Kenngruppe (au choix)
 const DEFAULT_PHRASE := "GUTEN TAG"
 
 ## Vues de caméra : cible, lacet, tangage (degrés), distance.
@@ -34,7 +39,13 @@ var step := 0
 var _steps: Array[Dictionary] = []
 var _phrase := ""            # lettres à chiffrer (A–Z)
 var _expected_out := ""      # texte chiffré attendu
-var _positions := PackedStringArray()   # fenêtres avant chaque lettre
+var _key_out := ""           # clé de message chiffrée (KCH)
+var _kenngruppe := ""        # groupe d'identification, en tête du texte
+# Frappe en cours (clé de message ou phrase) : lettres attendues, résultat, fenêtres avant
+# chaque lettre.
+var _target := ""
+var _target_out := ""
+var _target_pos := PackedStringArray()
 var _typed := 0              # lettres déjà tapées correctement
 var _remark := ""            # message ponctuel (mauvaise lettre…)
 var _trace_was_visible := false
@@ -135,10 +146,12 @@ func start() -> void:
 
 func stop() -> void:
 	visible = false
+	_run += 1
 	main.controller.stop_auto_type()
 	_phrase_edit.release_focus()
 	if main.hud.trace_panel.visible != _trace_was_visible:
 		main.hud.toggle_trace()
+	_steps_reset()
 	if main.controller.key_pressed.is_connected(_on_key):
 		main.controller.key_pressed.disconnect(_on_key)
 
@@ -159,7 +172,10 @@ func go(i: int) -> void:
 	i = clampi(i, 0, _steps.size() - 1)
 	if step == 0 and i > 0:
 		_set_phrase(_phrase_edit.text)
+	if main.hud.trace_panel.visible != _steps[i].get("trace", false):
+		main.hud.toggle_trace()
 	main.controller.stop_auto_type()
+	_run += 1
 	step = i
 	_remark = ""
 	var s: Dictionary = _steps[i]
@@ -185,7 +201,7 @@ func _refresh() -> void:
 		text += "\n\n[color=#e5735f]" + _remark + "[/color]"
 	_body.text = text
 	_prev.disabled = step == 0
-	_next.disabled = step == _steps.size() - 1 or (s.get("wait_typing", false) and _typed < _phrase.length())
+	_next.disabled = step == _steps.size() - 1 or (s.get("wait_typing", false) and _typed < _target.length())
 
 
 func _move_camera(view: String) -> void:
@@ -222,24 +238,54 @@ func _apply(st: Dictionary) -> void:
 
 # --- Phrase et texte attendu ----------------------------------------------------
 
-func _set_phrase(text: String) -> void:
-	_phrase = EnigmaMachine.letters_only(text)
-	if _phrase == "":
-		_phrase = EnigmaMachine.letters_only(DEFAULT_PHRASE)
-		_phrase_edit.text = DEFAULT_PHRASE
-	# Machine témoin, réglée comme la vraie : texte chiffré attendu et fenêtres avant chaque lettre.
+func _steps_reset() -> void:
+	_typed = 0
+	_target = ""
+
+
+## Machine témoin réglée sur la clé du jour, à une position donnée.
+static func _reference(positions: String) -> EnigmaMachine:
 	var m := EnigmaMachine.new()
 	m.set_rotors(ROTORS)
 	m.set_rings(RINGS)
 	m.set_reflector(REFLECTOR)
 	m.set_plugboard(PLUGS)
-	m.set_positions(START)
-	_expected_out = ""
-	_positions = PackedStringArray()
-	for ch in _phrase:
-		_positions.append(m.get_positions())
-		_expected_out += m.press_key(ch)
-	_positions.append(m.get_positions())
+	m.set_positions(positions)
+	return m
+
+
+func _set_phrase(text: String) -> void:
+	_phrase = EnigmaMachine.letters_only(text)
+	if _phrase == "":
+		_phrase = EnigmaMachine.letters_only(DEFAULT_PHRASE)
+		_phrase_edit.text = DEFAULT_PHRASE
+	_expected_out = _reference(START).encode(_phrase)
+	_key_out = _reference(GRUND).encode(START)
+	# Kenngruppe : un des groupes du carnet du simulateur (fictif), précédé de deux lettres
+	# au choix, pour former un groupe de cinq.
+	var d := Time.get_date_dict_from_system()
+	_kenngruppe = KENN + "ABC"
+	for e in KeySheet.generate(d.year * 100 + d.month):   # carnet du mois, comme le panneau F1
+		if e.day == d.day:
+			_kenngruppe = KENN + String(e.groups[0])
+
+
+## Prépare une frappe guidée : machine réglée sur `start`, ruban vide, `text` attendu.
+func _begin_typing(text: String, start: String) -> void:
+	_apply({"rotors": PackedStringArray(ROTORS), "rings": RINGS, "reflector": REFLECTOR,
+		"plugboard": PLUGS, "positions": start, "greek": "", "uhr": false})
+	main.controller.release_key()
+	main.controller._show_positions(start)
+	main.hud.clear_tape()
+	_target = text
+	_typed = 0
+	var m := _reference(start)
+	_target_out = ""
+	_target_pos = PackedStringArray()
+	for ch in text:
+		_target_pos.append(m.get_positions())
+		_target_out += m.press_key(ch)
+	_target_pos.append(m.get_positions())
 
 
 static func _groups(s: String) -> String:
@@ -249,15 +295,22 @@ static func _groups(s: String) -> String:
 	return " ".join(out)
 
 
+## Le message tel qu'il partait : en-tête (heure, nombre de lettres, position de base et clé
+## chiffrée), puis le Kenngruppe et le texte chiffré en groupes de cinq.
+func _transmitted() -> String:
+	var body := _kenngruppe + _expected_out
+	return "1840 = %d = %s %s =\n%s" % [body.length(), GRUND, _key_out, _groups(body)]
+
+
 # --- Frappe -------------------------------------------------------------------------
 
 func _on_key(input: String, output: String) -> void:
 	if not visible or not _steps[step].get("wait_typing", false) or main.controller.auto_typing:
 		return
-	if _typed >= _phrase.length():
-		_undo_last("La phrase est déjà entièrement chiffrée : passez à l'étape suivante.")
+	if _typed >= _target.length():
+		_undo_last("Tout est déjà tapé : passez à l'étape suivante.")
 		return
-	var want := _phrase[_typed]
+	var want := _target[_typed]
 	if input != want:
 		_undo_last("Vous avez tapé %s au lieu de %s : la machine a été remise comme avant cette lettre." % [input, want])
 		return
@@ -277,7 +330,7 @@ func _undo_last(message: String) -> void:
 	_remark = message
 	var tape: Array = main.hud.get_tape()
 	main.hud.set_tape(String(tape[0]).left(-1), String(tape[1]).left(-1))
-	_undo_positions.call_deferred(_positions[_typed])
+	_undo_positions.call_deferred(_target_pos[_typed])
 	_refresh()
 
 
@@ -286,28 +339,45 @@ func _undo_positions(positions: String) -> void:
 	main.controller._show_positions(positions)
 
 
+## Ligne de suivi de la frappe : lettres tapées en couleur, texte chiffré obtenu.
+func _progress() -> String:
+	return "\n\n[code]Clair   : [color=#f2c14e]%s[/color]%s\nChiffré : %s[/code]" % [
+		_target.substr(0, _typed), _target.substr(_typed).to_lower(), _target_out.substr(0, _typed)]
+
+
+func _key_typing_text() -> String:
+	var t := ""
+	if _typed == 0:
+		t = ("Les rotors sont sur la position de base [b]%s[/b]. Tapez la clé de message [b]%s[/b], "
+			+ "en commençant par [b]%s[/b].") % [GRUND, START, START[0]]
+	elif _typed < _target.length():
+		t = "[b]%s[/b] est devenu [b]%s[/b]. Lettre suivante : [b]%s[/b]." % [_last_in, _last_out, _target[_typed]]
+	else:
+		t = ("La clé de message [b]%s[/b], chiffrée à partir de %s, donne [b]%s[/b]. L'en-tête du "
+			+ "message portera « %s %s » : la position de base en clair, la clé chiffrée. C'est "
+			+ "exactement l'en-tête du vrai message de 1941.") % [START, GRUND, _key_out, GRUND, _key_out]
+	return t + _progress()
+
+
 func _typing_text() -> String:
 	var t := ""
 	if _typed == 0:
 		t = ("Tapez la phrase au clavier, une lettre après l'autre, en commençant par [b]%s[/b].\n\n"
 			+ "À chaque touche, [b]le rotor de droite avance d'un cran avant[/b] que le courant passe : "
 			+ "la même lettre tapée deux fois ne donne donc presque jamais la même lettre chiffrée. "
-			+ "Le tableau en bas à gauche (F12) montre le chemin du courant, étage par étage.") % _phrase[0]
-	elif _typed < _phrase.length():
+			+ "Le tableau en bas à gauche (F12) et le fil lumineux dans la machine montrent le chemin "
+			+ "du courant.") % _target[0]
+	elif _typed < _target.length():
 		t = "[b]%s[/b] est devenu [b]%s[/b] : c'est la lampe qui s'est allumée.\n\n" % [_last_in, _last_out]
 		if _typed == 1:
-			t += ("Suivez le tableau du trajet : le courant traverse le tableau de connexions, les trois "
-				+ "rotors de droite à gauche, le réflecteur, puis revient par les rotors et le tableau "
-				+ "jusqu'à la lampe. ")
-		t += "Lettre suivante : [b]%s[/b]." % _phrase[_typed]
+			t += ("Suivez le fil : le courant traverse le tableau de connexions, les trois rotors de "
+				+ "droite à gauche (en jaune), le réflecteur, puis revient par les rotors et le "
+				+ "tableau jusqu'à la lampe (en rouge). ")
+		t += "Lettre suivante : [b]%s[/b]." % _target[_typed]
 	else:
 		t = ("[b]%s[/b] est devenu [b]%s[/b]. La phrase est chiffrée ! Les fenêtres sont passées de "
-			+ "%s à %s. Passez à l'étape suivante.") % [_last_in, _last_out, START, _positions[-1]]
-	var done := _phrase.substr(0, _typed)
-	var rest := _phrase.substr(_typed)
-	t += "\n\n[code]Clair   : [color=#f2c14e]%s[/color]%s\nChiffré : %s[/code]" % [
-		done, rest.to_lower(), _expected_out.substr(0, _typed)]
-	return t
+			+ "%s à %s. Passez à l'étape suivante.") % [_last_in, _last_out, START, _target_pos[-1]]
+	return t + _progress()
 
 
 # --- Étapes ----------------------------------------------------------------------------
@@ -318,10 +388,10 @@ func _build_steps() -> void:
 			"title": "Chiffrer une phrase",
 			"view": "overview",
 			"text": ("Ce didacticiel règle la machine pas à pas, puis vous fait chiffrer une phrase lettre "
-				+ "par lettre.\n\nL'Enigma n'a que 26 lettres : ni espaces, ni chiffres, ni accents. "
-				+ "Les opérateurs supprimaient les espaces ou les remplaçaient par X. Ici, « GUTEN TAG » "
-				+ "devient [b]GUTENTAG[/b].\n\nVous pouvez changer la phrase ci-dessous, puis cliquez sur "
-				+ "« Suivant »."),
+				+ "par lettre, en suivant la procédure des opérateurs allemands.\n\nL'Enigma n'a que 26 "
+				+ "lettres : ni espaces, ni chiffres, ni accents. Les opérateurs supprimaient les espaces "
+				+ "ou les remplaçaient par X. Ici, « GUTEN TAG » devient [b]GUTENTAG[/b].\n\n"
+				+ "Vous pouvez changer la phrase ci-dessous, puis cliquez sur « Suivant »."),
 		},
 		{
 			"title": "La clé du jour",
@@ -329,8 +399,9 @@ func _build_steps() -> void:
 			"text": ("Pour se comprendre, l'expéditeur et le destinataire règlent leurs machines à "
 				+ "l'identique, d'après la même [b]feuille de clés[/b] (Schlüsseltafel), changée chaque jour.\n\n"
 				+ "Nous prenons la clé d'un vrai message de l'opération Barbarossa, en juillet 1941 :\n"
-				+ "[code]Rotors    : II IV V\nBagues    : B U L\nRéflecteur: B\nFiches    : %s\nDépart    : B L A[/code]\n\n"
-				+ "Les étapes suivantes règlent chaque élément sous vos yeux.") % PLUGS,
+				+ "[code]Rotors    : II IV V\nBagues    : B U L\nRéflecteur: B\nFiches    : %s[/code]\n\n"
+				+ "La feuille ne donne pas la position de départ des rotors : chaque message a la "
+				+ "sienne, choisie par l'opérateur (voir plus loin).") % PLUGS,
 		},
 		{
 			"title": "1. L'ordre des rotors",
@@ -373,63 +444,99 @@ func _build_steps() -> void:
 				+ "Dans le simulateur, on branche un câble en cliquant sur deux douilles.") % PLUGS,
 		},
 		{
-			"title": "5. La position de départ",
+			"title": "5. Position de base et clé de message",
+			"view": "windows",
+			"enter": func():
+				main.controller.release_key()
+				main.controller._show_positions(GRUND),
+			"text": ("Si tous les messages du jour partaient de la même position, l'ennemi aurait des "
+				+ "dizaines de textes chiffrés de la même façon. L'opérateur choisit donc, pour chaque "
+				+ "message :\n"
+				+ "- une [b]position de base[/b] (Grundstellung), ici [b]%s[/b], transmise en clair ;\n"
+				+ "- une [b]clé de message[/b] (Spruchschlüssel), ici [b]%s[/b], qui restera secrète.\n\n"
+				+ "Les rotors sont tournés sur %s : les lettres sont en haut des rotors, et dans les "
+				+ "fenêtres du couvercle quand on le ferme (F5). La molette sur un rotor le tourne d'un "
+				+ "cran.") % [GRUND, START, GRUND],
+		},
+		{
+			"title": "6. Chiffrer la clé de message",
+			"view": "keyboard",
+			"wait_typing": true,
+			"trace": true,
+			"enter": func(): _begin_typing(START, GRUND),
+			"text": _key_typing_text,
+		},
+		{
+			"title": "7. Régler la clé de message",
 			"view": "windows",
 			"enter": func():
 				main.controller.release_key()
 				main.controller._show_positions(START),
-			"text": ("Il reste à tourner les rotors sur leur [b]position de départ[/b] : les lettres "
-				+ "[b]B, L, A[/b] sont maintenant en haut des rotors, et apparaissent dans les petites "
-				+ "fenêtres du couvercle quand on le ferme (F5).\n\n"
-				+ "Dans le simulateur, la molette sur un rotor le tourne d'un cran.\n\n"
-				+ "La machine est prête."),
+			"text": func(): return ("L'opérateur tourne maintenant les rotors sur la clé de message "
+				+ "[b]%s[/b], en clair dans les fenêtres. C'est à partir de cette position que la phrase "
+				+ "sera chiffrée.\n\nLe destinataire fera de même : rotors sur %s, il tape %s et ses "
+				+ "lampes lui donnent %s, la position où commencer à déchiffrer.") % [START, GRUND, _key_out, START],
 		},
 		{
-			"title": "6. Taper la phrase",
+			"title": "8. Taper la phrase",
 			"view": "keyboard",
 			"wait_typing": true,
-			"enter": func():
-				_apply({"rotors": PackedStringArray(ROTORS), "rings": RINGS, "reflector": REFLECTOR,
-					"plugboard": PLUGS, "positions": START, "greek": "", "uhr": false})
-				main.controller.release_key()
-				main.controller._show_positions(START)
-				main.hud.clear_tape()
-				_typed = 0
-				if not main.hud.trace_panel.visible:
-					main.hud.toggle_trace(),
+			"trace": true,
+			"enter": func(): _begin_typing(_phrase, START),
 			"text": _typing_text,
 		},
 		{
-			"title": "7. Le message chiffré",
+			"title": "9. Le message transmis",
 			"view": "overview",
 			"action_label": "Déchiffrer pour vérifier",
 			"action_button": _decrypt,
-			"text": func(): return ("Votre phrase chiffrée, en groupes de cinq lettres comme à l'époque :\n"
-				+ "[code][color=#f2c14e]%s[/color][/code]\n\nL'opérateur la transmettait en morse. "
-				+ "Le destinataire, avec la même clé, remet ses rotors sur [b]B L A[/b] et tape le texte "
-				+ "chiffré : les lampes donnent la phrase d'origine.\n\n"
-				+ "Cliquez sur « Déchiffrer pour vérifier » : la machine revient sur B L A et tape le "
-				+ "texte chiffré toute seule.") % _groups(_expected_out),
+			"text": func(): return ("Le message part en morse, avec son en-tête :\n"
+				+ "[code][color=#f2c14e]%s[/color][/code]\n\n"
+				+ "[b]1840[/b] : l'heure ; [b]%d[/b] : le nombre de lettres ; [b]%s %s[/b] : la position de "
+				+ "base et la clé de message chiffrée. Le premier groupe, [b]%s[/b], est le "
+				+ "[b]Kenngruppe[/b] : deux lettres au choix et un groupe de trois lettres de la feuille "
+				+ "de clés (ici celle, fictive, du simulateur), qui indique au destinataire quelle clé "
+				+ "du jour utiliser. Il n'est pas chiffré.\n\n"
+				+ "« Déchiffrer pour vérifier » fait le travail du destinataire : rotors sur %s, %s "
+				+ "donne %s ; rotors sur %s, le texte chiffré redonne la phrase.") % [
+					_transmitted(), (_kenngruppe + _expected_out).length(), GRUND, _key_out, _kenngruppe,
+					GRUND, _key_out, START, START],
 		},
 		{
 			"title": "Pour aller plus loin",
 			"view": "overview",
-			"text": ("[b]F12[/b] affiche le chemin du courant pour chaque lettre.\n"
+			"text": ("[b]F12[/b] affiche le chemin du courant pour chaque lettre, en texte et dans la machine.\n"
 				+ "[b]F1[/b], onglet Messages : de vrais messages de 1930 à 1945 à déchiffrer.\n"
 				+ "[b]F1[/b], onglet Carnet de clés : un mois de clés d'époque.\n"
 				+ "[b]F1[/b], onglet Texte, ou [b]Ctrl+V[/b] : chiffrer un long texte d'un coup.\n\n"
-				+ "En réalité, l'opérateur ne chiffrait pas son message avec la position du jour : il "
-				+ "choisissait une clé de message, chiffrée en tête du message.\n\n"
+				+ "Cette procédure est celle de 1940 à 1945. Avant mai 1940, la position de base était "
+				+ "donnée par la feuille de clés et la clé de message était tapée deux fois, une "
+				+ "répétition qui a permis aux mathématiciens polonais de casser Enigma.\n\n"
 				+ "Ctrl+D ferme ce didacticiel."),
 		},
 	]
 
 
+## Fait le travail du destinataire : la clé chiffrée redonne la clé de message, puis le
+## texte chiffré redonne la phrase.
+var _run := 0   # change à chaque étape : une vérification en cours s'arrête
+
+
 func _decrypt() -> void:
+	_run += 1
+	var run := _run
 	var ctrl: Node = main.controller
 	ctrl.release_key()
-	ctrl._show_positions(START)
+	ctrl._show_positions(GRUND)
 	main.hud.clear_tape()
 	_remark = ""
 	_refresh()
+	await ctrl.auto_type(_key_out, 0.45, 0.3)
+	if not visible or run != _run:
+		return
+	await get_tree().create_timer(0.6).timeout
+	ctrl._show_positions(START)
+	await get_tree().create_timer(0.6).timeout
+	if not visible or run != _run:
+		return
 	ctrl.auto_type(_expected_out, 0.45, 0.3)
