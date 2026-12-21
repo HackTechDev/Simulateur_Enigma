@@ -18,6 +18,7 @@ extends Camera3D
 var _defaults := {}
 var _rotating := false   # vrai seulement si le clic gauche a commencé « dans le vide »
 var _panning := false
+var _flight: Tween
 
 func _ready() -> void:
 	_defaults = {"target": target, "distance": distance, "yaw": yaw_deg, "pitch": pitch_deg}
@@ -52,6 +53,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		yaw_deg = _defaults.yaw
 		pitch_deg = _defaults.pitch
 		_apply()
+
+## Vue courante : [cible, lacet, tangage, distance].
+func view() -> Array:
+	return [target, yaw_deg, pitch_deg, distance]
+
+
+## Va en douceur à une vue ; un second appel remplace le premier.
+func fly_to(v: Array, time: float) -> void:
+	if _flight:
+		_flight.kill()
+	var from := view()
+	_flight = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_flight.tween_method(func(t: float):
+		target = (from[0] as Vector3).lerp(v[0], t)
+		yaw_deg = lerpf(from[1], v[1], t)
+		pitch_deg = lerpf(from[2], v[2], t)
+		distance = lerpf(from[3], v[3], t)
+		_apply(), 0.0, 1.0, time)
+
 
 func _apply() -> void:
 	var rot := Basis.from_euler(Vector3(deg_to_rad(pitch_deg), deg_to_rad(yaw_deg), 0.0))

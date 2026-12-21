@@ -345,7 +345,16 @@ func _place_plug_list() -> void:
 	if not cam.is_position_behind(at):
 		pos = cam.unproject_position(at) + Vector2(14, 0)
 	pos.y -= plug_list.size.y / 2.0
-	plug_list.position = pos.clamp(Vector2(16, 12), (screen - plug_list.size - Vector2(16, 108)).max(Vector2(16, 12)))
+	var limit := (screen - plug_list.size - Vector2(16, 108)).max(Vector2(16, 12))
+	pos = pos.clamp(Vector2(16, 12), limit)
+	# Le panneau du didacticiel occupe la droite : la liste passe dessous, ou à sa gauche.
+	var guide: Control = get_node_or_null("Tutorial")
+	if guide and guide.visible and guide.get_rect().intersects(Rect2(pos, plug_list.size)):
+		if guide.get_rect().end.y + 10 <= limit.y:
+			pos.y = guide.get_rect().end.y + 10
+		else:
+			pos.x = maxf(guide.position.x - plug_list.size.x - 10, 16)
+	plug_list.position = pos
 
 
 func _process(_delta: float) -> void:

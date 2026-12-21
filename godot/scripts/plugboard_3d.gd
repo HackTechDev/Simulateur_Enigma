@@ -12,7 +12,8 @@
 # Coffret fermé, les câbles sont rangés (`stow`) : ils traverseraient la porte avant. Une fois la
 # porte rabattue, ils se branchent un par un (`deploy`), dans l'ordre des fiches de la machine ;
 # une touche ou un clic termine le branchement. Ce n'est qu'un affichage : le chiffrement utilise
-# les fiches réglées dès le départ.
+# les fiches réglées dès le départ. Avec `animate_changes`, un changement de fiches se voit aussi :
+# les câbles retirés se débranchent, puis les nouveaux se branchent ; les câbles communs restent.
 extends Node
 
 ## Branchement animé : `index` est la paire en cours, égal à pairs.size() quand tout est branché ;
@@ -55,8 +56,15 @@ const PLUG_TIME := 0.25
 const PLUG_PAUSE := 0.10
 const UNPLUG_TIME := 0.15
 const UNPLUG_STEP := 0.06
+const CHANGE_DELAY := 0.6              # le temps que la caméra arrive devant le tableau
+## Vrai le temps d'un apply_settings dont le changement de fiches doit être animé.
+var animate_changes := false
+var interrupted := false               # dernier branchement terminé par une touche ou un clic
 var _stowed := false
-var _plugging := PackedStringArray()   # paires du branchement en cours ; vide sinon
+var _active := false                   # branchement en cours
+var _plugging := PackedStringArray()   # ses paires, celles qui restent d'abord
+var _target_plugs := ""                # les fiches qu'il doit donner
+var _leaving: Array[Node3D] = []       # câbles retirés, en train de se débrancher
 var _moves: Array[Tween] = []
 var _plug_run := 0                     # change à chaque branchement ou rangement
 
@@ -98,15 +106,16 @@ func right_edge() -> Vector3:
 
 
 func is_plugging() -> bool:
-	return not _plugging.is_empty()
+	return _active
 
 
 ## Une touche ou un clic gauche termine le branchement ; l'événement garde son effet normal.
 func _input(event: InputEvent) -> void:
-	if _plugging.is_empty():
+	if not _active:
 		return
 	if ((event is InputEventKey and event.pressed and not event.echo)
 			or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)):
+		interrupted = true
 		finish_plugging()
 
 
@@ -119,38 +128,66 @@ func stow(animate := true) -> void:
 	plugging_changed.emit(PackedStringArray(), 0)   # la liste des fiches s'efface
 	_selected = ""
 	_marker.visible = false
-	if animate and not _cables.is_empty():
-		for p in _cables.keys():
-			if not _cables.has(p):
-				continue
-			var cable: Node3D = _cables[p]
-			var tw := cable.create_tween()
-			_moves.append(tw)
-			tw.tween_property(cable, "position", PLUG_FROM, UNPLUG_TIME)
-			tw.tween_callback(cable.hide)
-			_sound("plug_out")
-			await get_tree().create_timer(UNPLUG_STEP).timeout
-			if run != _plug_run:
-				return
-		await get_tree().create_timer(UNPLUG_TIME).timeout
-		if run != _plug_run:
-			return
+	if animate and not await _unplug(_cables.values(), run):
+		return
 	_settle_cables()
+
+
+## Débranche des câbles à la suite ; faux si un autre mouvement a pris la place.
+func _unplug(cables: Array, run: int) -> bool:
+	for cable: Node3D in cables:
+		if not is_instance_valid(cable):
+			continue
+		var tw := cable.create_tween()
+		_moves.append(tw)
+		tw.tween_property(cable, "position", PLUG_FROM, UNPLUG_TIME)
+		tw.tween_callback(cable.hide)
+		_sound("plug_out")
+		await get_tree().create_timer(UNPLUG_STEP).timeout
+		if run != _plug_run:
+			return false
+	if not cables.is_empty():
+		await get_tree().create_timer(UNPLUG_TIME).timeout
+	return run == _plug_run
 
 
 ## Branche les câbles un par un, porte ouverte.
 func deploy(animate := true) -> void:
-	_plug_run += 1
-	var run := _plug_run
+	finish_plugging()
 	_stowed = false
 	if not animate or _cables.is_empty():
+		_plug_run += 1
 		_settle_cables()
 		return
-	var pairs := PackedStringArray()
-	for p: String in controller.enigma.get_plugboard().split(" ", false):
-		pairs.append(p)
-	_plugging = pairs
-	for i in pairs.size():
+	_start(PackedStringArray(), controller.enigma.get_plugboard().split(" ", false), 0.0)
+
+
+## Rebranche devant l'utilisateur tous les câbles déjà en place (didacticiel).
+func replay() -> void:
+	if _stowed or _cables.is_empty():
+		return
+	finish_plugging()
+	for p in _cables:
+		_cables[p].visible = false
+	_start(PackedStringArray(), controller.enigma.get_plugboard().split(" ", false), CHANGE_DELAY)
+
+
+## Débranche les câbles de `_leaving`, puis branche `entering` un par un ; `kept` ne bouge pas.
+func _start(kept: PackedStringArray, entering: PackedStringArray, delay: float) -> void:
+	_plug_run += 1
+	var run := _plug_run
+	_active = true
+	interrupted = false
+	_target_plugs = controller.enigma.get_plugboard()
+	_plugging = kept + entering
+	var pairs := _plugging
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+		if run != _plug_run:
+			return
+	if not await _unplug(_leaving, run):
+		return
+	for i in range(kept.size(), pairs.size()):
 		plugging_changed.emit(pairs, i)
 		var cable: Node3D = _cables[pairs[i]]
 		cable.position = PLUG_FROM
@@ -170,9 +207,13 @@ func deploy(animate := true) -> void:
 
 ## Termine tout de suite le branchement en cours.
 func finish_plugging() -> void:
-	if _plugging.is_empty():
+	if not _active:
 		return
+	_active = false
 	_plug_run += 1
+	for cable in _leaving:
+		cable.queue_free()
+	_leaving.clear()
 	var pairs := _plugging
 	_plugging = PackedStringArray()
 	_settle_cables()
@@ -377,16 +418,27 @@ func _sync_from_machine() -> void:
 	var plugs: String = controller.enigma.get_plugboard()
 	for p in plugs.split(" ", false):
 		wanted[p] = true
-	if not _plugging.is_empty() and " ".join(_plugging) != plugs:
+	if _active and plugs != _target_plugs:
 		finish_plugging()   # les fiches ont changé pendant le branchement
+	var animate := animate_changes and not _stowed
+	var kept := PackedStringArray()
+	var entering := PackedStringArray()
 	for p in _cables.keys():
 		if not wanted.has(p):
-			_cables[p].queue_free()
+			if animate:
+				_leaving.append(_cables[p])
+			else:
+				_cables[p].queue_free()
 			_cables.erase(p)
-	for p in wanted:
-		if not _cables.has(p):
+	for p: String in wanted:
+		if _cables.has(p):
+			kept.append(p)
+		else:
 			_cables[p] = _make_cable(p[0], p[1])
-			_cables[p].visible = not _stowed
+			_cables[p].visible = not _stowed and not animate
+			entering.append(p)
+	if animate and not (entering.is_empty() and _leaving.is_empty()):
+		_start(kept, entering, CHANGE_DELAY)
 	if _selected != "" and _pair_of(_selected) != "":
 		_selected = ""
 		_marker.visible = false

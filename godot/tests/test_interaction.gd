@@ -158,6 +158,12 @@ func _run() -> void:
 	panel._load_message(true)
 	check("message : machine réglée (réflecteur A, II I III)", [ctrl.enigma.reflector_name, " ".join(ctrl.enigma.rotor_names)], ["A", "II I III"])
 	check("message : le panneau se ferme pour la frappe", panel.visible, false)
+	var plug_board: Node = ctrl.plugboard
+	check("message : les câbles se branchent avant la frappe", [plug_board.is_plugging(), ctrl.auto_typing], [true, false])
+	await _key("h", true)
+	await _key("h", false)
+	await _frames(3)
+	check("message : une touche termine le branchement sans taper", [plug_board.is_plugging(), ctrl.auto_typing, hud._input_text.contains("H")], [false, true, false])
 	await _seconds(1.5)
 	ctrl.stop_auto_type()
 	await _seconds(0.4)
@@ -169,6 +175,20 @@ func _run() -> void:
 	var day0: Dictionary = panel._sheet[0]
 	check("carnet : rotors du jour appliqués", ctrl.enigma.rotor_names, day0.rotors)
 	check("carnet : fiches du jour appliquées", ctrl.enigma.get_plugboard(), day0.plugboard)
+	check("carnet : panneau caché pendant le branchement", [panel.visible, plug_board.is_plugging()], [false, true])
+	await _seconds(6.8)
+	check("carnet : tous les câbles branchés, panneau revenu", [plug_board.is_plugging(), plug_board._leaving.size(),
+		plug_board._cables.values().filter(func(c): return c.visible and c.position == Vector3.ZERO).size(), panel.visible],
+		[false, 0, day0.plugboard.split(" ").size(), true])
+	# Un seul câble change : les autres restent en place.
+	plug_board.animate_changes = true
+	var kept_pairs: PackedStringArray = day0.plugboard.split(" ")
+	kept_pairs.remove_at(0)
+	ctrl.set_plugboard(" ".join(kept_pairs))
+	plug_board.animate_changes = false
+	check("un câble retiré : les autres ne bougent pas", [plug_board.is_plugging(), plug_board._leaving.size(),
+		plug_board._cables.values().all(func(c): return c.visible)], [true, 1, true])
+	plug_board.finish_plugging()
 	panel.toggle(false)
 	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA",
 		"reflector": "B", "plugboard": "", "greek": "", "uhr": false})

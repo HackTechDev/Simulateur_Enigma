@@ -72,6 +72,7 @@ func _ready() -> void:
 	current_path.exploded = exploded
 	machine.add_child(current_path)
 	tutorial = Tutorial.new()
+	tutorial.name = "Tutorial"
 	tutorial.main = self
 	hud.add_child(tutorial)
 	_restore_session(OS.get_cmdline_user_args())
@@ -337,6 +338,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			controller.stop_auto_type()
 			controller.reset()
 			hud.clear_tape()
+
+
+## Vue de face du tableau de connexions, pour regarder les câbles se brancher.
+const PLUGBOARD_VIEW := [Vector3(0.0, 0.05, 0.15), 0.0, -14.0, 0.55]
+const VIEW_TIME := 0.6
+
+
+## Vrai si un changement de fiches peut être montré : machine assemblée, coffret ouvert.
+func can_show_plugging() -> bool:
+	return box.is_open and not box.busy() and not exploded.exploded and not _parts_out()
+
+
+## Regarde le branchement en cours, puis rend sa vue à l'utilisateur (sauf s'il a bougé la
+## caméra entre-temps).
+func watch_plugging() -> void:
+	var before: Array = camera.view()
+	camera.fly_to(PLUGBOARD_VIEW, VIEW_TIME)
+	while controller.plugboard.is_plugging():
+		await get_tree().process_frame
+	if not controller.plugboard.interrupted:
+		await get_tree().create_timer(0.6).timeout
+		var now: Array = camera.view()
+		if not (now[0].is_equal_approx(PLUGBOARD_VIEW[0]) and is_equal_approx(now[1], PLUGBOARD_VIEW[1])
+				and is_equal_approx(now[2], PLUGBOARD_VIEW[2]) and is_equal_approx(now[3], PLUGBOARD_VIEW[3])):
+			return
+	camera.fly_to(before, VIEW_TIME)
 
 
 func _parts_out() -> bool:

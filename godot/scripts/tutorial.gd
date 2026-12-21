@@ -50,7 +50,6 @@ var step := 0
 var _chapters: Array[Dictionary] = []
 var uhr_position := 0        # chapitre « Uhr »
 var with_plugs := true       # chapitre « Avant mai 1940 »
-var _cam_tween: Tween
 var _steps: Array[Dictionary] = []
 var _phrase := ""            # lettres à chiffrer (A–Z)
 var _expected_out := ""      # texte chiffré attendu
@@ -69,6 +68,7 @@ var user_state := {}
 ## Progression, conservée d'un lancement à l'autre : chapitres terminés, et étape où chacun a été
 ## quitté (absente au début et à la fin d'un chapitre). Voir SessionStore.
 var done := {}      # indice du chapitre -> true
+var _replaying := false   # étapes passées rejouées à la reprise : sans animation
 var resume := {}    # indice du chapitre -> étape
 
 var _title: Label
@@ -273,11 +273,13 @@ func _record_progress() -> void:
 func _replay_before(target: int) -> void:
 	if chapter == 0:
 		_set_phrase(_phrase_edit.text)
+	_replaying = true
 	var uhr := uhr_position   # la première étape du chapitre de l'Uhr la remet à zéro
 	for k in target:
 		if _steps[k].has("enter") and not _steps[k].get("reflector_out", false):
 			_steps[k].enter.call()
 			uhr_position = uhr
+	_replaying = false
 
 
 ## Ouvre un chapitre à l'étape où il a été quitté, ou au début.
@@ -426,18 +428,20 @@ func _move_camera(view: String) -> void:
 
 
 func _tween_camera(v: Array) -> void:
-	var cam: Node = main.camera
-	var from := [cam.target, cam.yaw_deg, cam.pitch_deg, cam.distance]
-	if _cam_tween:
-		_cam_tween.kill()
-	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_cam_tween = tw
-	tw.tween_method(func(t: float):
-		cam.target = (from[0] as Vector3).lerp(v[0], t)
-		cam.yaw_deg = lerpf(from[1], v[1], t)
-		cam.pitch_deg = lerpf(from[2], v[2], t)
-		cam.distance = lerpf(from[3], v[3], t)
-		cam._apply(), 0.0, 1.0, CAMERA_TIME)
+	main.camera.fly_to(v, CAMERA_TIME)
+
+
+## Étape du tableau de connexions : les câbles se branchent un par un, même s'ils y étaient déjà.
+func _plug_cables() -> void:
+	var board: Node = main.controller.plugboard
+	if _replaying:
+		_apply({"plugboard": PLUGS})
+	elif main.controller.enigma.get_plugboard() == PLUGS:
+		board.replay()
+	else:
+		board.animate_changes = true
+		_apply({"plugboard": PLUGS})
+		board.animate_changes = false
 
 
 func _apply(st: Dictionary) -> void:
@@ -687,7 +691,7 @@ func _encrypt_steps() -> Array[Dictionary]:
 		{
 			"title": "4. Le tableau de connexions",
 			"view": "plugboard",
-			"enter": func(): _apply({"plugboard": PLUGS}),
+			"enter": _plug_cables,
 			"text": ("À l'avant, le [b]tableau de connexions[/b] (Steckerbrett) échange des paires de "
 				+ "lettres, avant et après les rotors. Dix câbles sont branchés :\n[code]%s[/code]\n\n"
 				+ "Le câble A–V fait entrer un A tapé dans les rotors comme un V. C'est l'élément qui "

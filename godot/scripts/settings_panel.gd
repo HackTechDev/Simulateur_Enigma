@@ -37,6 +37,7 @@ var _greek_row: HBoxContainer
 var _extras_button: Button        # titre de la section « Accessoires et variantes »
 var _extras: VBoxContainer
 var _error: Label
+var _watching := false   # panneau caché le temps d'un branchement
 
 var _msg_opt: OptionButton
 var _msg_info: Label
@@ -340,7 +341,35 @@ func _show_message() -> void:
 	_msg_status.text = ""
 
 
+## Applique la clé d'un message ou d'un jour ; les câbles qui changent se branchent un par un.
+func _apply_key(st: Dictionary) -> String:
+	var main := _main()
+	controller.plugboard.animate_changes = main != null and main.can_show_plugging()
+	var err: String = controller.apply_settings(st)
+	controller.plugboard.animate_changes = false
+	return err
+
+
+## Cache le panneau le temps du branchement, face au tableau. Faux si l'utilisateur est passé à
+## autre chose entre-temps (panneau rouvert, didacticiel, coffret, vue éclatée).
+func _watch_plugging() -> bool:
+	if not controller.plugboard.is_plugging():
+		return true
+	var main := _main()
+	_watching = true
+	toggle(false)
+	controller.typing_enabled = false   # une touche termine le branchement, sans taper
+	await main.watch_plugging()
+	_watching = false
+	if visible:
+		return false
+	controller.typing_enabled = true
+	return main.can_show_plugging() and not main.tutorial.visible and not hud.info.visible
+
+
 func _load_message(type_it: bool) -> void:
+	if _watching:
+		return
 	var m: Dictionary = HistoricalMessages.MESSAGES[_msg_opt.selected]
 	var st: Dictionary = m.settings.duplicate()
 	st.rotors = PackedStringArray(st.rotors)
@@ -349,12 +378,18 @@ func _load_message(type_it: bool) -> void:
 			st[k] = "" if k == "greek" else "A"
 	st.uhr = false
 	controller.stop_auto_type()
-	var err: String = controller.apply_settings(st)
+	var err := _apply_key(st)
 	_report(_msg_status, err, "Machine réglée pour « %s »." % m.title)
-	if err != "" or not type_it:
+	if err != "":
 		return
-	if hud:
+	if type_it and hud:
 		hud.clear_tape()
+	if not await _watch_plugging():
+		return
+	if not type_it:
+		if not visible:
+			toggle(true)
+		return
 	toggle(false)
 	controller.auto_type(m.cipher.replace(" ", ""), TYPE_INTERVAL, TYPE_HOLD)
 
@@ -453,13 +488,17 @@ func _new_sheet(seed_value: int) -> void:
 
 
 func _apply_day() -> void:
+	if _watching:
+		return
 	var sel := _sheet_list.get_selected_items()
 	if sel.is_empty():
 		_report(_sheet_status, "Choisissez d'abord un jour dans la liste.", "")
 		return
 	var e: Dictionary = _sheet[sel[0]]
-	var err: String = controller.apply_settings(KeySheet.settings_for(e))
+	var err := _apply_key(KeySheet.settings_for(e))
 	_report(_sheet_status, err, "Clé du %d appliquée (positions de départ inchangées)." % e.day)
+	if err == "" and await _watch_plugging() and not visible:
+		toggle(true)
 
 
 func _copy_sheet() -> void:
@@ -483,6 +522,8 @@ func toggle(show: bool) -> void:
 	visible = show
 	controller.typing_enabled = not show   # les lettres vont aux champs, pas à la machine
 	if show:
+		if hud and hud.plug_list:
+			hud.plug_list.visible = false
 		controller.stop_auto_type()
 		_load()
 		_error.text = ""
