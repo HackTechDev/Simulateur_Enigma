@@ -49,6 +49,7 @@ extends Node3D
 var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
+var current_path: CurrentPath3D
 var _typing_before_dialog := true
 
 
@@ -63,6 +64,12 @@ func _ready() -> void:
 	for n in machine.find_children("Box Assembly*", "Node3D", true, false):
 		_box_nodes.append(n)
 	_build_quit_dialog()
+	current_path = CurrentPath3D.new()
+	current_path.name = "CurrentPath"
+	current_path.controller = controller
+	current_path.hud = hud
+	current_path.exploded = exploded
+	machine.add_child(current_path)
 	tutorial = Tutorial.new()
 	tutorial.main = self
 	hud.add_child(tutorial)
@@ -432,6 +439,7 @@ func _run_script(text: String, shot: String, quit_when_done: bool) -> void:
 		controller.press_key(text.right(1))   # dernière lettre tenue : lampe allumée
 		await get_tree().create_timer(0.4).timeout
 	if shot != "":
+		current_path.finish()   # fil du trajet (F12) dessiné en entier
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(shot)
 		print("Capture : ", shot, "  FPS=", Engine.get_frames_per_second())

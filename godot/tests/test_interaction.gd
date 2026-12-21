@@ -577,8 +577,27 @@ func _trace() -> void:
 		chained = chained and t[i].in == t[i - 1].out
 	check("chaque étage reprend la sortie du précédent", chained, true)
 	check("le tableau affiche le trajet", main.hud._trace.text.contains("renvoi  Réflecteur B"), true)
+	# Fil lumineux en 3D (piste 44).
+	var path: CurrentPath3D = main.current_path
+	await _frames(2)
+	path.finish()
+	var segs: Array = path._segments
+	check("fil 3D affiché avec le panneau", path.visible, true)
+	check("fil 3D : part de la touche, finit à la lampe", [
+		(segs[0][0] as Vector3).distance_to(path._key_top("H")) < 0.001,
+		(segs[-1][1] as Vector3).distance_to(path._lamp(out)) < 0.001], [true, true])
+	var colors := {}
+	for sg in segs:
+		colors[sg[2]] = true
+	check("fil 3D : aller et retour en deux couleurs", colors.size(), 2)
+	var joined := true
+	for i in range(1, segs.size()):
+		joined = joined and (segs[i][0] as Vector3).distance_to(segs[i - 1][1]) < 0.0001
+	check("fil 3D continu", joined, true)
 	await _key_code(KEY_F12)
 	check("F12 : panneau masqué", main.hud.trace_panel.visible, false)
+	await _frames(2)
+	check("fil 3D masqué avec le panneau", path.visible, false)
 
 
 ## Aide des commandes : masquée au départ, Ctrl+A l'affiche puis la masque.
