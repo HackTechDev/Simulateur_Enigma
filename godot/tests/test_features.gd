@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form"]
 
 
 func _run() -> void:
@@ -215,4 +215,43 @@ func _morse() -> void:
 	tab.repeat()
 	check("son coupé (F8) : c'est dit", [tab.player.playing, "F8" in tab._status.text], [false, true])
 	main.sfx.enabled = true
+	main.hud.clear_tape()
+
+
+func _form() -> void:
+	print("Formulaire de message (61)")
+	var fp: FormPanel = main.form_panel
+	main.hud.clear_tape()
+	check("ruban vide : pas de formulaire", [fp.open() != "", fp.visible], [true, false])
+	ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]), "rings": "BUL", "positions": "BLA", "reflector": "B",
+		"plugboard": "AV BS CG DL FU HZ IN KM OW RX"})
+	ctrl.type_text("AUFKLXABTEILUNG")
+	var tape: Array = main.hud.get_tape()
+	var head := MessageForm.header_for(main.hud.tape_start, tape[0], tape[1], "1725")
+	check("en-tête comme en 1941 : heure et nombre de lettres", head.begins_with("(1725) - 15 - "), true)
+	var parts := head.split(" ")
+	check("la clé chiffrée de l'en-tête redonne la position de départ",
+		Tutorial.witness(parts[4]).encode(parts[5]), "BLA")
+	ctrl.apply_settings({"plugboard": "AV"})
+	ctrl.type_text("SUITE")
+	tape = main.hud.get_tape()
+	check("réglages changés en route : pas de clé dans l'en-tête", MessageForm.header_for(main.hud.tape_start, tape[0], tape[1], "1725"), "(1725) - 20 -")
+	ctrl.apply_settings({"plugboard": ""})
+	main.hud.clear_tape()
+	ctrl.type_text("A".repeat(MessageForm.PER_PAGE + 7))
+	check("formulaire ouvert, sur deux pages", [fp.open(), fp.visible, fp.pages(), ctrl.typing_enabled], ["", true, 2, false])
+	await _frames(3)
+	check("il tient dans l'écran", root.get_visible_rect().encloses(fp.get_global_rect()), true)
+	var images := await fp.render_pages()
+	var img := Image.new()
+	check("deux images A4", [images.size(), img.load_png_from_buffer(images[1]), img.get_size()], [2, OK, Vector2i(MessageForm.PAGE)])
+	check("seconde page : les sept dernières lettres", main.hud.get_tape()[1].right(7), fp._cipher.substr(MessageForm.PER_PAGE))
+	var path := ProjectSettings.globalize_path("user://test_formulaire.png")
+	main.write_files(path, images, "Formulaire enregistré")
+	var second: String = main.numbered(path, 1)
+	check("deux fichiers, le second numéroté", [FileAccess.file_exists(path), second.ends_with("test_formulaire-2.png"), FileAccess.file_exists(second)], [true, true, true])
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(second)
+	fp.close()
+	check("fermé : la frappe reprend", ctrl.typing_enabled, true)
 	main.hud.clear_tape()

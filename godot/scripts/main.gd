@@ -54,6 +54,7 @@ var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
 var operator_day: OperatorDay
+var form_panel: FormPanel
 var cutaway: CutawayView
 var current_path: CurrentPath3D
 var preferences: Preferences
@@ -95,6 +96,10 @@ func _ready() -> void:
 	operator_day.name = "OperatorDay"
 	operator_day.main = self
 	hud.add_child(operator_day)
+	form_panel = FormPanel.new()
+	form_panel.name = "FormPanel"
+	form_panel.main = self
+	hud.add_child(form_panel)
 	_setup_preferences(OS.get_cmdline_user_args())
 	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
@@ -269,32 +274,45 @@ func copy_tape() -> void:
 	DisplayServer.clipboard_set(hud.tape_text())
 
 
-## Enregistre le ruban en .txt : boîte d'enregistrement sur ordinateur, téléchargement
-## dans le navigateur.
 func save_tape() -> void:
-	var name := "enigma-%s.txt" % Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	save_files("enigma", "txt", "text/plain", [hud.tape_text().to_utf8_buffer()], "Ruban enregistré")
+
+
+## Enregistre un ou plusieurs fichiers : boîte d'enregistrement sur ordinateur, téléchargement
+## dans le navigateur. À partir du deuxième, le nom choisi reçoit un numéro.
+func save_files(prefix: String, ext: String, mime: String, contents: Array, done: String) -> void:
+	var name := "%s-%s.%s" % [prefix, Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_"), ext]
 	if OS.has_feature("web"):
-		JavaScriptBridge.download_buffer(hud.tape_text().to_utf8_buffer(), name, "text/plain")
+		for i in contents.size():
+			JavaScriptBridge.download_buffer(contents[i], numbered(name, i), mime)
 		return
 	var dlg := FileDialog.new()
 	dlg.file_mode = FileDialog.FILE_MODE_SAVE_FILE
 	dlg.access = FileDialog.ACCESS_FILESYSTEM
-	dlg.filters = PackedStringArray(["*.txt ; Texte"])
+	dlg.filters = PackedStringArray(["*." + ext])
 	dlg.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
 	dlg.current_file = name
-	dlg.title = "Enregistrer le ruban"
-	dlg.file_selected.connect(func(path: String):
-		var f := FileAccess.open(path, FileAccess.WRITE)
-		if f:
-			f.store_string(hud.tape_text())
-			controller.show_hint("Ruban enregistré : " + path, 4.0)
-		else:
-			controller.show_hint("Impossible d'écrire " + path, 4.0))
+	dlg.title = "Enregistrer"
+	dlg.file_selected.connect(func(path: String): write_files(path, contents, done))
 	dlg.visibility_changed.connect(func():
 		if not dlg.visible:
 			dlg.queue_free())
 	add_child(dlg)
 	dlg.popup_centered_ratio(0.6)
+
+
+func write_files(path: String, contents: Array, done: String) -> void:
+	for i in contents.size():
+		var f := FileAccess.open(numbered(path, i), FileAccess.WRITE)
+		if f == null:
+			controller.show_hint("Impossible d'écrire " + numbered(path, i), 4.0)
+			return
+		f.store_buffer(contents[i])
+	controller.show_hint("%s : %s" % [done, path], 4.0)
+
+
+static func numbered(path: String, i: int) -> String:
+	return path if i == 0 else "%s-%d.%s" % [path.get_basename(), i + 1, path.get_extension()]
 
 
 func _notification(what: int) -> void:

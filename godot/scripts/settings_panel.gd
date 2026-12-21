@@ -478,7 +478,16 @@ func _build_text_tab(tabs: TabContainer) -> void:
 	var save := Button.new()
 	save.text = "Enregistrer (.txt)"
 	save.pressed.connect(func(): _main().save_tape())
-	for b in [run, paste, copy, save]:
+	var form := Button.new()
+	form.text = "Formulaire"
+	form.tooltip_text = "Le texte chiffré du ruban sur un formulaire d'époque, à imprimer."
+	form.pressed.connect(func():
+		var err: String = _main().form_panel.open()
+		if err != "":
+			_report(_text_status, err, "")
+			return
+		visible = false)
+	for b in [run, paste, copy, save, form]:
 		buttons.add_child(b)
 	box.add_child(buttons)
 	_text_status = _status(box)
