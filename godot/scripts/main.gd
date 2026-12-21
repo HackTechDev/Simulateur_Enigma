@@ -25,6 +25,7 @@
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
 #   --cutaway                     vue en coupe du mécanisme (Ctrl+M)
 #   --tutorial                    ouvre le didacticiel (Ctrl+D)
+#   --operator N                  mode opérateur (Ctrl+O), journée numéro N
 #   --chapter N                   ouvre le didacticiel au chapitre N (1 à 6)
 #   --trace                       affiche le trajet du courant (F12)
 #   --fresh                       ignore la session enregistrée (réglages et ruban)
@@ -52,6 +53,7 @@ extends Node3D
 var _box_nodes: Array[Node3D] = []
 var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
+var operator_day: OperatorDay
 var cutaway: CutawayView
 var current_path: CurrentPath3D
 var preferences: Preferences
@@ -89,6 +91,10 @@ func _ready() -> void:
 	tutorial.name = "Tutorial"
 	tutorial.main = self
 	hud.add_child(tutorial)
+	operator_day = OperatorDay.new()
+	operator_day.name = "OperatorDay"
+	operator_day.main = self
+	hud.add_child(operator_day)
 	_setup_preferences(OS.get_cmdline_user_args())
 	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
@@ -316,7 +322,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_A:
 				hud.toggle_help()
+			KEY_O:
+				operator_day.toggle()
 			KEY_D:
+				if operator_day.visible:
+					operator_day.stop()
 				tutorial.toggle()
 			KEY_M:
 				if cutaway.on:
@@ -493,6 +503,9 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 	if chapter != "":
 		tutorial.start()
 		tutorial.open_chapter(clampi(int(chapter), 1, tutorial._chapters.size()) - 1, true)
+	var service := _arg(args, "--operator")
+	if service != "":
+		operator_day.start(int(service))
 	if "--cutaway" in args:
 		cutaway.set_on(true)
 	if "--trace" in args:

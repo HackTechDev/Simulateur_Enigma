@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences"]
+const TESTS := ["_preferences", "_operator"]
 
 
 func _run() -> void:
@@ -89,3 +89,90 @@ func _preferences() -> void:
 	await _frames(3)
 	check("ouverture rapide : câbles déjà branchés", [main.box.is_open, pb.is_plugging(), pb._cables.values().all(func(c): return c.visible)], [true, false, true])
 	ctrl.apply_settings({"plugboard": ""})
+
+
+## Une journée au poste : un message sans faute, un message avec des erreurs, un envoi.
+func _operator() -> void:
+	print("Mode opérateur (59)")
+	var op: OperatorDay = main.operator_day
+	ctrl.apply_settings({"rotors": PackedStringArray(["III", "I", "V"]), "rings": "DEF", "positions": "QRS", "plugboard": "AZ BY"})
+	main.hud.set_tape("BONJOUR", "XYZABCD")
+	await _ctrl_key(KEY_O)
+	op.new_day(1941)
+	await _seconds(0.5)
+	check("journée ouverte, machine au repos", [op.visible, " ".join(ctrl.enigma.rotor_names), ctrl.enigma.get_plugboard(), main.hud.get_tape()[0]], [true, "I II III", "", ""])
+	var again := []
+	for m in op.messages:
+		again.append(m.cipher)
+	op.new_day(1941)
+	check("même graine, même journée", op.messages.map(func(m): return m.cipher), again)
+	var entry: Dictionary = op.sheet[op.sheet.size() - op.day]
+	check("la feuille contient le jour et son Kenngruppe", [entry.day, op.messages[0].kenn.right(3) in entry.groups, op.messages[1].kenn.right(3) in entry.groups], [op.day, true, true])
+	op._sheet_button.pressed.emit()
+	await _frames(4)
+	var screen := root.get_visible_rect()
+	op._next.pressed.emit()
+	await _frames(4)
+	check("message et feuille tiennent dans l'écran, sans se recouvrir", [screen.encloses(op.get_global_rect()), screen.encloses(op._sheet_box.get_global_rect()),
+		op.get_global_rect().intersects(op._sheet_box.get_global_rect())], [true, true, false])
+
+	main.hud.settings.toggle(true)
+	await _frames(4)
+	check("la feuille se lit à côté du panneau F1", [op._sheet_box.get_global_rect().intersects(main.hud.settings.get_global_rect()),
+		KeySheet.format_line(entry) in op._sheet_text.text], [false, true])
+	main.hud.settings.toggle(false)
+
+	# Premier message, comme le ferait un joueur : clé du jour, clé de message, texte.
+	var m: Dictionary = op.messages[0]
+	ctrl.apply_settings(op.key)
+	ctrl.apply_settings({"positions": m.grund})
+	await _key(m.key_out[0].to_lower(), true)
+	await _key(m.key_out[0].to_lower(), false)
+	ctrl.type_text(m.key_out.substr(1))
+	check("clé de message retrouvée sur le ruban", main.hud.get_tape()[1], m.start)
+	ctrl.apply_settings({"positions": m.start})
+	ctrl.type_text(m.cipher)
+	op._next.pressed.emit()
+	check("message sans faute", [op.reports[0].errors.size(), op.reports[0].good], [0, m.plain.length()])
+	check("compte rendu affiché", "sans faute" in op._body.text and m.sense in op._body.text, true)
+
+	# Deuxième : deux rotors inversés, une bague fausse et un câble oublié.
+	op._next.pressed.emit()
+	check("ruban vidé au message suivant", main.hud.get_tape()[0], "")
+	m = op.messages[1]
+	var r: PackedStringArray = op.key.rotors
+	var rings: String = op.key.rings
+	var ring_bad := String.chr(65 + (rings.unicode_at(2) - 64) % 26)
+	var plugs: PackedStringArray = op.key.plugboard.split(" ")
+	ctrl.apply_settings({"rotors": PackedStringArray([r[1], r[0], r[2]]), "rings": rings.left(2) + ring_bad,
+		"plugboard": " ".join(plugs.slice(1)), "positions": m.start})
+	ctrl.type_text(m.cipher)
+	op._next.pressed.emit()
+	var errs: PackedStringArray = op.reports[1].errors
+	var lost := plugs[0] if plugs[0][0] < plugs[0][1] else plugs[0][1] + plugs[0][0]
+	check("erreurs relevées : deux rotors, une bague, un câble", [errs.size(), errs[0].begins_with("rotor de gauche"), errs[1].begins_with("rotor du milieu"), errs[2].begins_with("bague de droite"), errs[3]],
+		[4, true, true, true, "câbles manquants : " + lost])
+
+	# Troisième : à chiffrer, avec une faute de frappe.
+	op._next.pressed.emit()
+	m = op.messages[2]
+	check("le dernier message est à envoyer", [m.sending, m.cipher in op._body.text], [true, false])
+	ctrl.apply_settings(op.key)
+	ctrl.apply_settings({"positions": m.start})
+	ctrl.type_text(("B" if m.plain[0] != "B" else "C") + m.plain.substr(1))
+	op._next.pressed.emit()
+	check("une faute de frappe : une lettre fausse", [op.reports[2].good, op.reports[2].errors.size()], [m.plain.length() - 1, 1])
+	op._next.pressed.emit()
+	check("bilan de la journée", "1 message(s) sans faute sur 3" in op._body.text, true)
+	await _ctrl_key(KEY_O)
+	await _seconds(0.3)
+	check("fermeture : réglages et ruban de l'utilisateur rendus", [op.visible, " ".join(ctrl.enigma.rotor_names), ctrl.enigma.get_positions(), ctrl.enigma.get_plugboard(), main.hud.get_tape()],
+		[false, "III I V", "QRS", "AZ BY", ["BONJOUR", "XYZABCD"]])
+	check("rien tapé", OperatorDay.review(ctrl.enigma, KeySheet.settings_for(entry), m, "").good, 0)
+	await _ctrl_key(KEY_O)
+	await _ctrl_key(KEY_D)
+	check("le didacticiel remplace le mode opérateur", [op.visible, main.tutorial.visible], [false, true])
+	await _ctrl_key(KEY_D)
+	check("puis rend l'état de départ", ctrl.enigma.get_plugboard(), "AZ BY")
+	ctrl.apply_settings({"plugboard": ""})
+	main.hud.clear_tape()
