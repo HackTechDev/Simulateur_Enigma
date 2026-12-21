@@ -177,15 +177,13 @@ static func header_for(tape_start: String, tape_in: String, tape_out: String, ti
 	var st := SettingsCode.parse(tape_start)
 	if st.is_empty() or st.get("greek", "") != "":
 		return count
-	var key := {"rotors": st.rotors, "rings": st.rings, "reflector": st.reflector, "plugboard": st.get("plugboard", ""),
-		"uhr": st.get("uhr", "") == "oui", "uhr_position": int(st.get("uhr_position", 0))}
-	if st.has("ukw_d"):
-		key.ukw_d = st.ukw_d
-	if Tutorial.witness(st.positions, key).encode(tape_in) != tape_out:
+	if SettingsCode.machine(st).encode(tape_in) != tape_out:
 		return count
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(tape_start + tape_out)
 	var grund := ""
 	for i in 3:
 		grund += String.chr(65 + rng.randi_range(0, 25))
-	return "%s %s %s -" % [count, grund, Tutorial.witness(grund, key).encode(st.positions)]
+	var start: String = st.positions
+	st.positions = grund
+	return "%s %s %s -" % [count, grund, SettingsCode.machine(st).encode(start)]

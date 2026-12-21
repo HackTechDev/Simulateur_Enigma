@@ -5,7 +5,8 @@
 # accepté. Exemple :
 #   #rotors=II-IV-V&rings=BUL&positions=BLA&reflector=B&plugs=AV-BS-CE
 # Clés : rotors, rings, positions, reflector, plugboard (ou plugs), ukw_d (ou ukw), greek,
-# greek_ring, greek_position, uhr (oui/non), uhr_position. Voir apply_settings.
+# greek_ring, greek_position, uhr (oui/non), uhr_position. Voir apply_settings. Un lien peut
+# aussi porter un message chiffré : text (voir received_message.gd).
 class_name SettingsCode
 extends RefCounted
 
@@ -15,7 +16,9 @@ const ALIASES := {"plugs": "plugboard", "ukw": "ukw_d", "pos": "positions", "rin
 ## Lit une ligne de réglages ; le dictionnaire va tel quel à controller.apply_settings().
 static func parse(text: String) -> Dictionary:
 	var st := {}
-	text = text.strip_edges().trim_prefix("#")
+	# Une adresse entière ou une option --settings, collées telles quelles, conviennent aussi.
+	text = text.strip_edges().get_slice("#", text.get_slice_count("#") - 1)
+	text = text.trim_prefix("--settings").replace("\"", "").strip_edges()
 	for kv in text.replace(";", "&").split("&", false):
 		var eq := kv.find("=")
 		if eq < 0:
@@ -26,7 +29,7 @@ static func parse(text: String) -> Dictionary:
 			value = value.replace(sep, " ")
 		value = " ".join(value.split(" ", false))
 		key = ALIASES.get(key, key)
-		if key in ["rotors", "rings", "positions", "plugboard", "ukw_d", "greek_ring", "greek_position"]:
+		if key in ["rotors", "rings", "positions", "plugboard", "ukw_d", "greek_ring", "greek_position", "text"]:
 			value = value.to_upper()
 		if key == "reflector":
 			value = value.substr(0, 1).to_upper() + value.substr(1).to_lower()
@@ -36,6 +39,33 @@ static func parse(text: String) -> Dictionary:
 	if st.has("rotors"):
 		st.rotors = (st.rotors as String).split(" ", false)
 	return st
+
+
+## Complète une ligne avec ce que encode() omet : sans câble ni accessoire.
+static func complete(st: Dictionary) -> Dictionary:
+	var full := {"rotors": PackedStringArray(["I", "II", "III"]), "rings": "AAA", "positions": "AAA",
+		"reflector": "B", "plugboard": "", "greek": "", "greek_ring": "A", "greek_position": "A",
+		"uhr": "non", "uhr_position": "0"}
+	full.merge(st, true)
+	return full
+
+
+## Machine réglée selon une ligne valide.
+static func machine(st: Dictionary) -> EnigmaMachine:
+	st = complete(st)
+	var m := EnigmaMachine.new()
+	m.set_rotors(PackedStringArray(st.rotors))
+	m.set_rings(st.rings)
+	m.set_greek(st.greek)
+	m.set_greek_ring(st.greek_ring)
+	m.set_greek_position(st.greek_position)
+	if st.has("ukw_d"):
+		m.set_ukw_d_wiring(st.ukw_d)
+	m.set_reflector(st.reflector)
+	m.set_plugboard(st.plugboard)
+	m.set_uhr(st.uhr == "oui", int(st.uhr_position))
+	m.set_positions(st.positions)
+	return m
 
 
 ## Ligne de réglages de l'état courant (sans # ; séparateur « & »). Les valeurs par défaut

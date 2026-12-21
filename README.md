@@ -68,7 +68,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Clic gauche + glisser ailleurs | Tourner autour de la machine |
 | Clic droit + glisser | Déplacer la vue |
 | Molette (ailleurs) | Zoom |
-| F1 | Panneau de réglages en cinq onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr ; « Copier le lien » donne une adresse qui rouvre la même configuration (version web : `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`). Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic. Texte : chiffrer un texte collé d'un coup, copier ou enregistrer le ruban en `.txt`, ou le mettre sur un formulaire d'époque à imprimer (PNG). Morse : écouter le texte chiffré, s'exercer à le recevoir |
+| F1 | Panneau de réglages en cinq onglets. Machine : rotors I–VIII, 4e rotor de la M4 (Beta, Gamma), bagues, positions, réflecteurs A, B, C, D, B mince et C mince, câblage D, fiches, Uhr ; « Copier le lien » donne une adresse qui rouvre la même configuration (version web : `#rotors=II-IV-V&rings=BUL&plugs=AV-BS`). Messages : messages historiques à déchiffrer en un clic. Carnet de clés : un mois de clés d'époque, applicables d'un double-clic. Texte : chiffrer un texte collé d'un coup, copier ou enregistrer le ruban en `.txt`, ou le mettre sur un formulaire d'époque à imprimer (PNG), ou l'envoyer par un lien. Morse : écouter le texte chiffré, s'exercer à le recevoir |
 | F2 | Afficher ou masquer le coffret en bois |
 | F3 | Recentrer la vue |
 | F4 | Remettre les rotors sur AAA et effacer le ruban |
@@ -86,7 +86,7 @@ Depuis l'éditeur Godot, désactivez l'intégration du jeu : onglet **Jeu**, men
 | Ctrl+D | Didacticiel en six chapitres : chiffrer une phrase, déchiffrer un message, double pas, réflecteur D, Uhr, procédure d'avant mai 1940 |
 | Ctrl+O | Mode opérateur : une journée de 1941, deux messages à déchiffrer et un à envoyer, en réglant tout soi-même |
 | Ctrl+A | Afficher ou masquer l'aide des commandes (en haut à gauche, masquée au lancement) |
-| Ctrl+V / Ctrl+C | Chiffrer d'un coup le texte copié / copier le ruban (avec ses réglages de départ) |
+| Ctrl+V / Ctrl+C | Chiffrer d'un coup le texte copié, ou ouvrir le lien de message copié / copier le ruban (avec ses réglages de départ) |
 | Croix de la fenêtre ou Ctrl+Q | Demande confirmation avant de quitter |
 
 Faire une capture d'écran ou une vidéo de démonstration sans interaction :
@@ -103,7 +103,7 @@ godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BO
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (82 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (227 tests, affichage requis)
-godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur (56 tests, affichage requis)
+godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur (70 tests, affichage requis)
 ```
 
 ## Export

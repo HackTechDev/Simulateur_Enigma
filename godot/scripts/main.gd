@@ -55,6 +55,7 @@ var quit_dialog: ConfirmationDialog
 var tutorial: Tutorial
 var operator_day: OperatorDay
 var form_panel: FormPanel
+var received: ReceivedMessage
 var cutaway: CutawayView
 var current_path: CurrentPath3D
 var preferences: Preferences
@@ -100,6 +101,10 @@ func _ready() -> void:
 	form_panel.name = "FormPanel"
 	form_panel.main = self
 	hud.add_child(form_panel)
+	received = ReceivedMessage.new()
+	received.name = "ReceivedMessage"
+	received.main = self
+	hud.add_child(received)
 	_setup_preferences(OS.get_cmdline_user_args())
 	_restore_session(OS.get_cmdline_user_args())
 	_apply_cmdline(OS.get_cmdline_user_args())
@@ -113,6 +118,7 @@ func _ready() -> void:
 # qu'on puisse copier le lien depuis la barre d'adresse.
 var _url_callback: JavaScriptObject
 var _writing_hash := false
+const MESSAGE_MAX := 1500   # lettres : une adresse trop longue est coupée par certains logiciels
 
 
 func _apply_url_settings() -> void:
@@ -128,21 +134,59 @@ func _read_hash() -> void:
 	var h: String = str(JavaScriptBridge.eval("window.location.hash", true))
 	if h.trim_prefix("#").strip_edges() == "":
 		return
-	var err: String = controller.apply_settings(SettingsCode.parse(h))
+	var err := open_link(h)
 	if err != "":
 		controller.show_hint("Adresse : " + err, 6.0)
 
 
 func _write_hash() -> void:
 	_writing_hash = true
-	JavaScriptBridge.eval("history.replaceState(null, '', '#%s')" % SettingsCode.encode(controller.enigma), true)
+	JavaScriptBridge.eval("history.replaceState(null, '', '#%s')" % (SettingsCode.encode(controller.enigma) + _text_part(received.cipher)), true)
 	_writing_hash = false
 
 
 ## Lien vers la configuration courante : adresse de la page sur le web, sinon option
 ## --settings équivalente.
 func settings_link() -> String:
-	var code := SettingsCode.encode(controller.enigma)
+	return _link(SettingsCode.encode(controller.enigma))
+
+
+static func _text_part(cipher: String) -> String:
+	return "" if cipher == "" else "&text=" + cipher
+
+
+## Applique une ligne de réglages (adresse, --settings) ; avec un texte, c'est un message reçu.
+func open_link(line: String) -> String:
+	var st := SettingsCode.parse(line)
+	var cipher := EnigmaMachine.letters_only(st.get("text", "")).left(MESSAGE_MAX)
+	st.erase("text")
+	if cipher == "":
+		return controller.apply_settings(st)
+	if operator_day.visible:
+		operator_day.stop()
+	if tutorial.visible:
+		tutorial.stop()
+	var err: String = controller.apply_settings(SettingsCode.complete(st))
+	if err == "":
+		received.receive(cipher)
+	return err
+
+
+## Lien vers le message du ruban : réglages de départ et texte chiffré. Copie le lien et
+## renvoie un message d'erreur, ou "".
+func copy_message_link() -> String:
+	var tape: Array = hud.get_tape()
+	if tape[1] == "":
+		return "Le ruban est vide : chiffrez d'abord un texte."
+	if tape[1].length() > MESSAGE_MAX:
+		return "Message trop long pour un lien : %d lettres au plus." % MESSAGE_MAX
+	if SettingsCode.machine(SettingsCode.parse(hud.tape_start)).encode(tape[0]) != tape[1]:
+		return "Les réglages ont changé en cours de ruban : effacez-le (F4) et retapez le message."
+	DisplayServer.clipboard_set(_link(hud.tape_start + _text_part(tape[1])))
+	return ""
+
+
+func _link(code: String) -> String:
 	if OS.has_feature("web"):
 		var page: String = str(JavaScriptBridge.eval("window.location.href.split('#')[0]", true))
 		return page + "#" + code
@@ -359,7 +403,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not OS.has_feature("web") and not quit_dialog.visible:
 					quit_dialog.popup_centered()
 			KEY_V:
-				var err := type_text(DisplayServer.clipboard_get())
+				var pasted := DisplayServer.clipboard_get()
+				# Un lien de message collé s'ouvre, au lieu d'être chiffré lettre à lettre.
+				var is_link := SettingsCode.parse(pasted).has_all(["rotors", "text"])
+				var err := open_link(pasted) if is_link else type_text(pasted)
 				if err != "":
 					controller.show_hint(err, 3.0)
 			KEY_C:
@@ -492,7 +539,7 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 				n.visible = false
 	var settings := _arg(args, "--settings")
 	if settings != "":
-		var err: String = controller.apply_settings(SettingsCode.parse(settings))
+		var err := open_link(settings)
 		if err != "":
 			push_error(err)
 	if "--box-closed" in args:

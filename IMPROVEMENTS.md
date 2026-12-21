@@ -46,7 +46,6 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Partager
 
-62. **Message par lien** (petit) : ajouter le texte chiffré aux réglages déjà portés par l'adresse de la version web. Le destinataire ouvre le lien et n'a plus qu'à déchiffrer. Un tel lien contient la clé : il sert à montrer, pas à garder un secret. Il devient vraiment utile une fois le site en ligne (piste 34).
 63. **Carnet de clés commun** (petit) : tirer le carnet d'un mot de passe, pour que deux personnes obtiennent le même et s'écrivent avec une clé par jour.
 
 ## Comprendre

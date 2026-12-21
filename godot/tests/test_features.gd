@@ -3,7 +3,7 @@
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link"]
 
 
 func _run() -> void:
@@ -254,4 +254,55 @@ func _form() -> void:
 	DirAccess.remove_absolute(second)
 	fp.close()
 	check("fermé : la frappe reprend", ctrl.typing_enabled, true)
+	main.hud.clear_tape()
+
+
+func _link() -> void:
+	print("Message par lien (62)")
+	var rec: ReceivedMessage = main.received
+	main.hud.clear_tape()
+	check("ruban vide : pas de lien", main.copy_message_link() != "", true)
+	ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]), "rings": "BUL", "positions": "BLA", "plugboard": ""})
+	ctrl.type_text("TREFFEN UM ACHT")
+	var cipher: String = main.hud.get_tape()[1]
+	var code: String = main.hud.tape_start + "&text=" + cipher
+	# Le destinataire a d'autres réglages, des câbles et l'Uhr : rien ne doit en rester.
+	ctrl.apply_settings({"rotors": PackedStringArray(["I", "II", "III"]), "positions": "QQQ", "plugboard": "AB CD EF GH IJ KL MN OP QR ST", "uhr": true, "uhr_position": 7})
+	check("lien ouvert", main.open_link("https://exemple.org/enigma/#" + code), "")
+	await _frames(3)
+	check("machine réglée, sans les anciens câbles", [" ".join(ctrl.enigma.rotor_names), ctrl.enigma.get_positions(), ctrl.enigma.get_plugboard(), ctrl.enigma.uhr_enabled], ["II IV V", "BLA", "", false])
+	check("message annoncé", [rec.visible, "13 lettres" in rec._body.text, main.hud.get_tape()[0]], [true, true, ""])
+	check("l'annonce tient dans l'écran", root.get_visible_rect().encloses(rec.get_global_rect()), true)
+	rec.decipher(true)
+	check("déchiffré d'un coup", main.hud.get_tape()[1], "TREFFENUMACHT")
+	rec.decipher(false)
+	await _seconds(0.7)
+	check("ou tapé lettre à lettre, depuis le début", [main.hud.get_tape()[1].length() >= 2, "TREFFENUMACHT".begins_with(main.hud.get_tape()[1])], [true, true])
+	rec.close()
+	await _seconds(0.4)
+	check("fermer arrête la frappe", [rec.visible, ctrl.auto_typing], [false, false])
+	main.hud.clear_tape()
+	check("option --settings, avec des guillemets", [main.open_link('--settings "%s"' % code.replace("&", ";")), rec.cipher], ["", cipher])
+	rec.close()
+	var before: String = SettingsCode.encode(ctrl.enigma)
+	check("lien abîmé refusé, sans rien changer", [main.open_link("rotors=I-II-III&rings=A1&positions=AAA&text=ABC") != "", rec.visible, SettingsCode.encode(ctrl.enigma)], [true, false, before])
+	check("lien de réglages seul : pas de message", [main.open_link("#rotors=I-II-III&rings=AAA&positions=AAA"), rec.visible], ["", false])
+	main.hud.clear_tape()
+	ctrl.type_text("ABC")
+	ctrl.apply_settings({"plugboard": "AB"})
+	ctrl.type_text("ABC")
+	check("réglages changés en route : pas de lien", main.copy_message_link().begins_with("Les réglages ont changé"), true)
+	ctrl.apply_settings({"plugboard": ""})
+	# M4 : le lien porte aussi le 4e rotor.
+	ctrl.apply_settings({"greek": "Beta", "greek_position": "K", "reflector": "B mince"})
+	main.hud.clear_tape()
+	ctrl.type_text("UBOOT")
+	code = main.hud.tape_start + "&text=" + main.hud.get_tape()[1]
+	check("lien M4 copiable", main.copy_message_link(), "")
+	ctrl.apply_settings({"greek": "", "reflector": "B"})
+	main.open_link(code)
+	rec.decipher(true)
+	check("message M4 déchiffré", main.hud.get_tape()[1], "UBOOT")
+	rec.close()
+	ctrl.apply_settings({"greek": "", "reflector": "B"})
 	main.hud.clear_tape()

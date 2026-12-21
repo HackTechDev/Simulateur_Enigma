@@ -403,6 +403,10 @@ func apply_settings(st: Dictionary) -> String:
 	for r in rotors:
 		if not EnigmaMachine.ROTORS.has(r):
 			return "Rotor inconnu : %s" % r
+	for key in ["rings", "positions"]:   # un lien peut être mal recopié
+		var three: String = st.get(key, "AAA")
+		if three.length() != 3 or EnigmaMachine.letters_only(three) != three:
+			return "Bagues et positions : trois lettres de A à Z."
 	var greek: String = st.get("greek", enigma.greek_name)
 	var reflector: String = st.get("reflector", enigma.reflector_name)
 	var err := EnigmaMachine.validate_configuration(greek, reflector)

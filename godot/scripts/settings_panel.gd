@@ -487,7 +487,12 @@ func _build_text_tab(tabs: TabContainer) -> void:
 			_report(_text_status, err, "")
 			return
 		visible = false)
-	for b in [run, paste, copy, save, form]:
+	var link := Button.new()
+	link.text = "Lien du message"
+	link.tooltip_text = "Copie un lien qui règle la machine et porte le texte chiffré.\nIl contient la clé : il montre le message, il ne le protège pas."
+	link.pressed.connect(func():
+		_report(_text_status, _main().copy_message_link(), "Lien du message copié (il contient aussi la clé)."))
+	for b in [run, paste, copy, save, form, link]:
 		buttons.add_child(b)
 	box.add_child(buttons)
 	_text_status = _status(box)
