@@ -10,6 +10,8 @@
 # numérotation sont un choix : la CAO ne grave pas de lettres face aux douilles.
 extends Node
 
+signal pairs_changed   # cavalier posé ou retiré, réflecteur remis en place
+
 @export var controller: Node
 @export var camera: Camera3D
 @export var machine_root: Node3D
@@ -147,7 +149,8 @@ func toggle() -> void:
 
 
 ## Sort le réflecteur et le présente, face aux douilles, devant la caméra.
-func take_out() -> void:
+## `move_camera` à false : l'appelant (le didacticiel) place lui-même la caméra.
+func take_out(move_camera := true) -> void:
 	if _carrier == null or _out or _moving:
 		return
 	if controller.is_lid_closed():
@@ -163,8 +166,10 @@ func take_out() -> void:
 	for l in _labels:
 		l.visible = true
 	controller.set_lid_raised(true)
-	_camera_saved = {"target": camera.target, "distance": camera.distance}
-	_tween_camera(SHOW_POINT, CAMERA_DISTANCE)
+	_camera_saved = {}
+	if move_camera:
+		_camera_saved = {"target": camera.target, "distance": camera.distance}
+		_tween_camera(SHOW_POINT, CAMERA_DISTANCE)
 	controller._sound("key_up")
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_method(_place, 0.0, 1.0, OUT_TIME)
@@ -202,6 +207,19 @@ func put_back() -> void:
 	controller.set_lid_raised(false)
 	_out = false
 	_moving = false
+	pairs_changed.emit()
+
+
+## Remplace tous les cavaliers ; les 12 paires posées, le câblage s'applique à la machine.
+func set_pairs(pairs: PackedStringArray) -> void:
+	_pairs = pairs.duplicate()
+	_selected = ""
+	_marker.visible = false
+	_rebuild_jumpers()
+	if _pairs.size() == 12:
+		controller.apply_settings({"ukw_d": " ".join(_pairs)})
+	if _out and not _moving:
+		_show_hint()
 
 
 ## Clic sur une douille du réflecteur sorti.
@@ -232,6 +250,7 @@ func socket_clicked(letter: String) -> void:
 		_marker.visible = false
 		controller._sound("plug_in")
 	_rebuild_jumpers()
+	pairs_changed.emit()
 	if _pairs.size() == 12:
 		var err: String = controller.apply_settings({"ukw_d": " ".join(_pairs)})
 		if err != "":

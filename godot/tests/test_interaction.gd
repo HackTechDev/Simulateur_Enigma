@@ -651,7 +651,10 @@ func _tutorial() -> void:
 	var tu: Tutorial = main.tutorial
 	await _ctrl_key(KEY_D)
 	await _seconds(0.3)
-	check("Ctrl+D : didacticiel ouvert à la 1re étape", [tu.visible, tu.step], [true, 0])
+	check("Ctrl+D : menu des chapitres", [tu.visible, tu.chapter, tu._menu.visible, tu._menu_buttons.size()], [true, -1, true, 6])
+	tu._menu_buttons[0].pressed.emit()
+	await _seconds(0.3)
+	check("chapitre 1 ouvert à la 1re étape", [tu.chapter, tu.step, tu._menu.visible], [0, 0, false])
 	for i in 7:
 		tu._next.pressed.emit()
 		await _frames(2)
@@ -683,6 +686,94 @@ func _tutorial() -> void:
 	tu._action.pressed.emit()
 	await _seconds(0.45 * 11 + 2.2)
 	check("déchiffrement : KCH redonne BLA, puis la phrase", main.hud.get_tape()[1], "BLAGUTENTAG")
+	await _tutorial_chapters(tu)
 	await _ctrl_key(KEY_D)
 	check("Ctrl+D : didacticiel fermé", tu.visible, false)
+
+
+func _open(tu: Tutorial, i: int, steps: int) -> void:
+	tu.show_menu()
+	tu._menu_buttons[i].pressed.emit()
+	await _seconds(0.3)
+	for k in steps:
+		tu._next.pressed.emit()
+		await _frames(2)
+
+
+func _type_all(text: String) -> void:
+	for ch in text.to_lower():
+		await _key(ch, true)
+		await _key(ch, false)
+
+
+## Chapitres 2 à 6 du didacticiel (piste 43).
+func _tutorial_chapters(tu: Tutorial) -> void:
+	await _open(tu, 1, 3)
+	await _type_all(tu._target)
+	check("ch. 2 : l'en-tête redonne la clé de message", main.hud.get_tape()[1], TutorialChapters.RECEIVED_KEY)
+	tu._next.pressed.emit()
+	await _frames(2)
+	await _type_all(tu._target)
+	check("ch. 2 : message déchiffré", main.hud.get_tape()[1], TutorialChapters.RECEIVED_TEXT)
+
+	await _open(tu, 2, 1)
+	var seen := [ctrl.enigma.get_positions()]
+	for i in 4:
+		await _type_all("a")
+		seen.append(ctrl.enigma.get_positions())
+	check("ch. 3 : double pas du rotor du milieu", seen, ["ADU", "ADV", "AEW", "BFX", "BFY"])
+	check("ch. 3 : frappe terminée", tu._next.disabled, false)
+
+	await _open(tu, 3, 1)
+	await _seconds(1.6)
+	var rw: Node = main.reflector_wiring
+	check("ch. 4 : réflecteur sorti, sans cavalier", [rw.is_out(), rw._pairs.size(), tu._next.disabled], [true, 0, true])
+	for l in ["A", "V"]:
+		var at: Vector2 = main.camera.unproject_position(rw._carrier.global_transform * rw._sockets[l])
+		await _click(at, true)
+		await _click(at, false)
+	check("ch. 4 : cavalier AV posé à la souris", Array(rw._pairs), ["AV"])
+	rw.socket_clicked("B")
+	rw.socket_clicked("C")
+	check("ch. 4 : mauvaise paire retirée", [Array(rw._pairs), tu._remark != ""], [["AV"], true])
+	tu._action.pressed.emit()
+	check("ch. 4 : câblage complet", [rw._pairs.size(), tu._next.disabled], [12, false])
+	tu._next.pressed.emit()
+	await _seconds(1.6)
+	check("ch. 4 : réflecteur remis en place", rw.busy(), false)
+	await _type_all(tu._target)
+	check("ch. 4 : début du message de 1945", main.hud.get_tape()[1], "ZWEITENSJA")
+	# Quitter l'étape pendant que le réflecteur sort : il doit rentrer tout seul.
+	tu._prev.pressed.emit()
+	await _frames(3)
+	tu.show_menu()
+	tu.open_chapter(4)
+	await _seconds(3.5)
+	check("réflecteur rentré après un départ en cours de route", [rw.is_out(), tu.chapter, tu.step], [false, 4, 0])
+
+	tu._next.pressed.emit()
+	await _frames(2)
+	for i in 5:
+		tu._action.pressed.emit()
+	check("ch. 5 : Uhr tournée de 5 crans", [ctrl.enigma.uhr_enabled, ctrl.enigma.uhr_position], [true, 5])
+	tu._next.pressed.emit()
+	await _frames(2)
+	await _type_all(TutorialChapters.UHR_TEXT)
+	tu._next.pressed.emit()
+	await _frames(2)
+	tu._action.pressed.emit()
+	await _seconds(0.45 * 6 + 0.8)
+	check("ch. 5 : même position de l'Uhr, texte retrouvé", main.hud.get_tape()[1], TutorialChapters.UHR_TEXT)
+
+	await _open(tu, 5, 1)
+	check("ch. 6 : l'Uhr est retirée", ctrl.enigma.uhr_enabled, false)
+	await _type_all("ablabl")
+	check("ch. 6 : indicateur du manuel de 1930", main.hud.get_tape()[1], "PKPJXI")
+	var with := TutorialChapters.indicator_cycles(true)
+	var without := TutorialChapters.indicator_cycles(false)
+	check("ch. 6 : les câbles ne changent pas les longueurs des cycles", [with != without, TutorialChapters.cycle_lengths(with)], [true, TutorialChapters.cycle_lengths(without)])
+	for i in 4:
+		tu._next.pressed.emit()
+		await _frames(2)
+	check("dernier chapitre : pas de suite", [tu.chapter, tu._next.disabled], [5, true])
 

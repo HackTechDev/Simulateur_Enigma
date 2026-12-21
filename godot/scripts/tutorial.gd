@@ -1,6 +1,12 @@
-# Didacticiel (Ctrl+D) : chiffrer une phrase pas à pas, des réglages de la machine jusqu'au
-# texte chiffré, puis le vérifier en le déchiffrant.
+# Didacticiel (Ctrl+D) : un menu de chapitres, chacun fait d'étapes expliquées. Ce fichier
+# contient le panneau, le menu, la frappe guidée et le premier chapitre (chiffrer une phrase
+# pas à pas, puis la déchiffrer) ; les autres sont dans tutorial_chapters.gd.
 #
+# Clés d'une étape : title, text (texte ou Callable), view (VIEWS), enter (Callable), trace
+# (panneau F12), wait_typing (« Suivant » attend la fin de la frappe), wait (Callable -> bool),
+# action_label et action_button, reflector_out et check_pairs (réflecteur D sorti).
+#
+# Premier chapitre :
 # Chaque étape règle une partie de la machine (rotors, bagues, réflecteur, tableau de
 # connexions, position de départ), amène la caméra sur la pièce concernée et l'explique.
 # Les réglages sont ceux d'un vrai message de l'opération Barbarossa (juillet 1941), vérifié
@@ -28,14 +34,21 @@ const VIEWS := {
 	"reflector": [Vector3(-0.065, 0.085, -0.07), -60.0, -22.0, 0.3],
 	"plugboard": [Vector3(0, 0.05, 0.15), 0.0, -10.0, 0.45],
 	"windows": [Vector3(0, 0.1, -0.06), 0.0, -50.0, 0.4],
+	"ukw": [Vector3(-0.01, 0.2, 0.09), 0.0, -12.0, 0.22],
 	"keyboard": [Vector3(0, 0.07, 0.02), 0.0, -48.0, 0.55],
 }
+const KEY_1941 := {"rotors": ROTORS, "rings": RINGS, "reflector": REFLECTOR, "plugboard": PLUGS}
 const CAMERA_TIME := 0.9
 const SHIFT := 0.13   # décalage de la cible vers la droite, en fraction de la distance
 
 var main: Node   # main.gd : contrôleur, caméra, HUD, coffret…
 
+var chapter := -1            # -1 : menu des chapitres
 var step := 0
+var _chapters: Array[Dictionary] = []
+var uhr_position := 0        # chapitre « Uhr »
+var with_plugs := true       # chapitre « Avant mai 1940 »
+var _cam_tween: Tween
 var _steps: Array[Dictionary] = []
 var _phrase := ""            # lettres à chiffrer (A–Z)
 var _expected_out := ""      # texte chiffré attendu
@@ -57,6 +70,9 @@ var _phrase_edit: LineEdit
 var _prev: Button
 var _next: Button
 var _action: Button
+var _menu: VBoxContainer
+var _menu_buttons: Array[Button] = []
+var _chapters_button: Button
 
 
 func _ready() -> void:
@@ -94,25 +110,33 @@ func _ready() -> void:
 	_body.custom_minimum_size = Vector2(470, 0)
 	_body.add_theme_font_size_override("normal_font_size", 16)
 	_body.add_theme_font_size_override("bold_font_size", 16)
-	_body.add_theme_font_size_override("mono_font_size", 16)
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "monospace"])
+	_body.add_theme_font_override("mono_font", mono)
+	_body.add_theme_font_size_override("mono_font_size", 15)
 	box.add_child(_body)
 	_phrase_edit = LineEdit.new()
 	_phrase_edit.text = DEFAULT_PHRASE
 	_phrase_edit.max_length = 60
 	_phrase_edit.placeholder_text = "Phrase à chiffrer"
 	box.add_child(_phrase_edit)
+	_menu = VBoxContainer.new()
+	_menu.add_theme_constant_override("separation", 6)
+	box.add_child(_menu)
 	_action = _button("", func(): _steps[step].action_button.call())
 	box.add_child(_action)
 	var nav := HBoxContainer.new()
 	nav.alignment = BoxContainer.ALIGNMENT_END
 	_prev = _button("Précédent", func(): go(step - 1))
-	_next = _button("Suivant", func(): go(step + 1))
+	_next = _button("Suivant", _go_next)
 	var close := _button("Fermer (Ctrl+D)", stop)
+	_chapters_button = _button("Chapitres", show_menu)
 	nav.add_child(close)
+	nav.add_child(_chapters_button)
 	nav.add_child(_prev)
 	nav.add_child(_next)
 	box.add_child(nav)
-	_build_steps()
+	_build_chapters()
 
 
 ## Les boutons ne prennent pas le focus : les lettres tapées vont à la machine, et Entrée ou
@@ -140,14 +164,82 @@ func start() -> void:
 	main.hud.info.visible = false
 	_trace_was_visible = main.hud.trace_panel.visible
 	visible = true
+	show_menu()
+
+
+func show_menu() -> void:
+	_leave_step()
+	chapter = -1
+	step = 0
+	_steps = []
+	_remark = ""
+	if main.hud.trace_panel.visible != _trace_was_visible:
+		main.hud.toggle_trace()
+	_title.text = "Didacticiel"
+	_counter.text = ""
+	_body.text = "Choisissez un chapitre. Chacun règle la machine à sa façon : vos réglages actuels seront remplacés."
+	_phrase_edit.visible = false
+	_phrase_edit.release_focus()
+	_action.visible = false
+	_menu.visible = true
+	for b in [_prev, _next, _chapters_button]:
+		b.visible = false
+	_fit()
+
+
+func open_chapter(i: int) -> void:
+	_leave_step()
+	var run := _run
+	chapter = i
+	step = 0
+	_steps = []
+	_steps_reset()
+	_menu.visible = false
+	_body.text = "Préparation de la machine..."
 	await _make_machine_ready()
+	if run != _run or not visible:
+		return
+	main.hud.clear_tape()
+	_steps = _chapters[i].steps.call()
+	for b in [_prev, _next, _chapters_button]:
+		b.visible = true
 	go(0)
+
+
+func _go_next() -> void:
+	if step < _steps.size() - 1:
+		go(step + 1)
+	elif chapter < _chapters.size() - 1:
+		open_chapter(chapter + 1)
+
+
+## Interrompt ce que l'étape courante a lancé (frappe automatique, réflecteur sorti).
+func _leave_step() -> void:
+	_run += 1
+	main.controller.stop_auto_type()
+
+
+## Le panneau garde la taille de l'étape la plus grande si on ne la remet pas à zéro ;
+## il reste calé contre le bord droit.
+func _fit() -> void:
+	_place_panel.call_deferred()
+
+
+func _place_panel() -> void:
+	reset_size()
+	set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)
+	offset_left -= 16
+	offset_right -= 16
+	offset_top = 146
+	offset_bottom = 146 + get_combined_minimum_size().y
 
 
 func stop() -> void:
 	visible = false
-	_run += 1
-	main.controller.stop_auto_type()
+	_leave_step()
+	_steps = []
+	chapter = -1
+	_reflector_in()
 	_phrase_edit.release_focus()
 	if main.hud.trace_panel.visible != _trace_was_visible:
 		main.hud.toggle_trace()
@@ -161,7 +253,9 @@ func _make_machine_ready() -> void:
 	if main.exploded.exploded:
 		main.exploded.set_exploded(false, false)
 	main.rotor_handling.put_back()
-	main.reflector_wiring.put_back()
+	await _reflector_in()
+	if not main.reflector_wiring.pairs_changed.is_connected(_on_pairs_changed):
+		main.reflector_wiring.pairs_changed.connect(_on_pairs_changed)
 	if not main.box.is_open and not main.box.busy():
 		await main.box.set_open(true)
 	if main.controller.is_lid_closed():
@@ -170,12 +264,11 @@ func _make_machine_ready() -> void:
 
 func go(i: int) -> void:
 	i = clampi(i, 0, _steps.size() - 1)
-	if step == 0 and i > 0:
+	if chapter == 0 and step == 0 and i > 0:
 		_set_phrase(_phrase_edit.text)
 	if main.hud.trace_panel.visible != _steps[i].get("trace", false):
 		main.hud.toggle_trace()
-	main.controller.stop_auto_type()
-	_run += 1
+	_leave_step()
 	step = i
 	_remark = ""
 	var s: Dictionary = _steps[i]
@@ -183,8 +276,10 @@ func go(i: int) -> void:
 		s.enter.call()
 	if s.has("view"):
 		_move_camera(s.view)
-	_phrase_edit.visible = i == 0
-	if i != 0:
+	if not s.get("reflector_out", false):
+		_reflector_in()
+	_phrase_edit.visible = chapter == 0 and i == 0
+	if not _phrase_edit.visible:
 		_phrase_edit.release_focus()
 	_action.visible = s.has("action_button")
 	if s.has("action_label"):
@@ -193,15 +288,22 @@ func go(i: int) -> void:
 
 
 func _refresh() -> void:
+	if _steps.is_empty():
+		return
 	var s: Dictionary = _steps[step]
 	_title.text = s.title
-	_counter.text = "%d / %d" % [step + 1, _steps.size()]
+	_counter.text = "Chapitre %d · %d / %d" % [chapter + 1, step + 1, _steps.size()]
 	var text: String = s.text.call() if s.text is Callable else s.text
 	if _remark != "":
 		text += "\n\n[color=#e5735f]" + _remark + "[/color]"
 	_body.text = text
 	_prev.disabled = step == 0
-	_next.disabled = step == _steps.size() - 1 or (s.get("wait_typing", false) and _typed < _target.length())
+	var last := step == _steps.size() - 1
+	_next.text = "Chapitre suivant" if last and chapter < _chapters.size() - 1 else "Suivant"
+	_next.disabled = ((last and chapter == _chapters.size() - 1)
+		or (s.get("wait_typing", false) and _typed < _target.length())
+		or (s.has("wait") and not s.wait.call()))
+	_fit()
 
 
 func _move_camera(view: String) -> void:
@@ -221,7 +323,10 @@ func _move_camera(view: String) -> void:
 	cam.pitch_deg = from[2]
 	cam.distance = from[3]
 	cam._apply()
+	if _cam_tween:
+		_cam_tween.kill()
 	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_cam_tween = tw
 	tw.tween_method(func(t: float):
 		cam.target = (from[0] as Vector3).lerp(v[0], t)
 		cam.yaw_deg = lerpf(from[1], v[1], t)
@@ -231,6 +336,9 @@ func _move_camera(view: String) -> void:
 
 
 func _apply(st: Dictionary) -> void:
+	st = st.duplicate()
+	if st.has("rotors"):
+		st["rotors"] = PackedStringArray(st.rotors)
 	var err: String = main.controller.apply_settings(st)
 	if err != "":
 		push_warning("Didacticiel : " + err)
@@ -243,15 +351,27 @@ func _steps_reset() -> void:
 	_target = ""
 
 
-## Machine témoin réglée sur la clé du jour, à une position donnée.
-static func _reference(positions: String) -> EnigmaMachine:
+## Machine témoin réglée sur une clé (rotors, rings, reflector, plugboard, ukw_d, uhr,
+## uhr_position), à une position donnée.
+static func witness(positions: String, key: Dictionary = KEY_1941) -> EnigmaMachine:
 	var m := EnigmaMachine.new()
-	m.set_rotors(ROTORS)
-	m.set_rings(RINGS)
-	m.set_reflector(REFLECTOR)
-	m.set_plugboard(PLUGS)
+	m.set_rotors(PackedStringArray(key.rotors))
+	m.set_rings(key.rings)
+	if key.has("ukw_d"):
+		m.set_ukw_d_wiring(key.ukw_d)
+	m.set_reflector(key.reflector)
+	m.set_plugboard(key.plugboard)
+	m.set_uhr(key.get("uhr", false), key.get("uhr_position", 0))
 	m.set_positions(positions)
 	return m
+
+
+## Règle toute la machine sur une clé, rotors à une position donnée.
+func _set_machine(key: Dictionary, positions: String) -> void:
+	var st := {"greek": "", "uhr": false}
+	st.merge(key, true)
+	st["positions"] = positions
+	_apply(st)
 
 
 func _set_phrase(text: String) -> void:
@@ -259,8 +379,8 @@ func _set_phrase(text: String) -> void:
 	if _phrase == "":
 		_phrase = EnigmaMachine.letters_only(DEFAULT_PHRASE)
 		_phrase_edit.text = DEFAULT_PHRASE
-	_expected_out = _reference(START).encode(_phrase)
-	_key_out = _reference(GRUND).encode(START)
+	_expected_out = witness(START).encode(_phrase)
+	_key_out = witness(GRUND).encode(START)
 	# Kenngruppe : un des groupes du carnet du simulateur (fictif), précédé de deux lettres
 	# au choix, pour former un groupe de cinq.
 	var d := Time.get_date_dict_from_system()
@@ -271,15 +391,12 @@ func _set_phrase(text: String) -> void:
 
 
 ## Prépare une frappe guidée : machine réglée sur `start`, ruban vide, `text` attendu.
-func _begin_typing(text: String, start: String) -> void:
-	_apply({"rotors": PackedStringArray(ROTORS), "rings": RINGS, "reflector": REFLECTOR,
-		"plugboard": PLUGS, "positions": start, "greek": "", "uhr": false})
-	main.controller.release_key()
-	main.controller._show_positions(start)
+func _begin_typing(text: String, start: String, key: Dictionary = KEY_1941) -> void:
+	_set_machine(key, start)
 	main.hud.clear_tape()
 	_target = text
 	_typed = 0
-	var m := _reference(start)
+	var m := witness(start, key)
 	_target_out = ""
 	_target_pos = PackedStringArray()
 	for ch in text:
@@ -305,7 +422,7 @@ func _transmitted() -> String:
 # --- Frappe -------------------------------------------------------------------------
 
 func _on_key(input: String, output: String) -> void:
-	if not visible or not _steps[step].get("wait_typing", false) or main.controller.auto_typing:
+	if not visible or _steps.is_empty() or not _steps[step].get("wait_typing", false) or main.controller.auto_typing:
 		return
 	if _typed >= _target.length():
 		_undo_last("Tout est déjà tapé : passez à l'étape suivante.")
@@ -340,9 +457,9 @@ func _undo_positions(positions: String) -> void:
 
 
 ## Ligne de suivi de la frappe : lettres tapées en couleur, texte chiffré obtenu.
-func _progress() -> String:
-	return "\n\n[code]Clair   : [color=#f2c14e]%s[/color]%s\nChiffré : %s[/code]" % [
-		_target.substr(0, _typed), _target.substr(_typed).to_lower(), _target_out.substr(0, _typed)]
+func _progress(typed_label := "Clair", lit_label := "Chiffré") -> String:
+	return "\n\n[code]%-8s: [color=#f2c14e]%s[/color]%s\n%-8s: %s[/code]" % [typed_label,
+		_target.substr(0, _typed), _target.substr(_typed).to_lower(), lit_label, _target_out.substr(0, _typed)]
 
 
 func _key_typing_text() -> String:
@@ -382,8 +499,31 @@ func _typing_text() -> String:
 
 # --- Étapes ----------------------------------------------------------------------------
 
-func _build_steps() -> void:
-	_steps = [
+func _build_chapters() -> void:
+	_chapters = [
+		{"title": "Chiffrer une phrase", "steps": _encrypt_steps,
+			"about": "De la clé du jour au message transmis, comme les opérateurs de 1940 à 1945."},
+		{"title": "Déchiffrer un message reçu", "steps": TutorialChapters.decipher.bind(self),
+			"about": "Trouver la bonne clé dans la feuille du mois, puis lire le message."},
+		{"title": "Le double pas", "steps": TutorialChapters.double_step.bind(self),
+			"about": "Comment les rotors avancent, et la bizarrerie de celui du milieu."},
+		{"title": "Câbler le réflecteur D", "steps": TutorialChapters.ukw_d.bind(self),
+			"about": "Douze cavaliers à poser pour lire un vrai message de 1945."},
+		{"title": "L'Uhr", "steps": TutorialChapters.uhr.bind(self),
+			"about": "Le boîtier à 40 positions qui rend les câbles non réciproques."},
+		{"title": "Avant mai 1940", "steps": TutorialChapters.doubled_key.bind(self),
+			"about": "La clé de message tapée deux fois, et la faille trouvée par les Polonais."},
+	]
+	for i in _chapters.size():
+		var c: Dictionary = _chapters[i]
+		var b := _button("%d. %s\n%s" % [i + 1, c.title, c.about], open_chapter.bind(i))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		_menu.add_child(b)
+		_menu_buttons.append(b)
+
+
+func _encrypt_steps() -> Array[Dictionary]:
+	return [
 		{
 			"title": "Chiffrer une phrase",
 			"view": "overview",
@@ -509,9 +649,9 @@ func _build_steps() -> void:
 				+ "[b]F1[/b], onglet Messages : de vrais messages de 1930 à 1945 à déchiffrer.\n"
 				+ "[b]F1[/b], onglet Carnet de clés : un mois de clés d'époque.\n"
 				+ "[b]F1[/b], onglet Texte, ou [b]Ctrl+V[/b] : chiffrer un long texte d'un coup.\n\n"
-				+ "Cette procédure est celle de 1940 à 1945. Avant mai 1940, la position de base était "
-				+ "donnée par la feuille de clés et la clé de message était tapée deux fois, une "
-				+ "répétition qui a permis aux mathématiciens polonais de casser Enigma.\n\n"
+				+ "Cette procédure est celle de 1940 à 1945. Avant mai 1940, la clé de message était "
+				+ "tapée deux fois, une répétition qui a permis aux mathématiciens polonais de casser "
+				+ "Enigma : c'est le sujet du chapitre 6.\n\n"
 				+ "Ctrl+D ferme ce didacticiel."),
 		},
 	]
@@ -540,3 +680,69 @@ func _decrypt() -> void:
 	if not visible or run != _run:
 		return
 	ctrl.auto_type(_expected_out, 0.45, 0.3)
+
+
+## Règle la machine et tape `text` toute seule (bouton de vérification d'un chapitre).
+func _verify(text: String, start: String, key: Dictionary) -> void:
+	_run += 1
+	_set_machine(key, start)
+	main.hud.clear_tape()
+	main.controller.auto_type(text, 0.45, 0.3)
+
+
+# --- Réflecteur D sorti de la machine --------------------------------------------------
+
+## Sort le réflecteur et retire ses cavaliers. Il peut être en train de rentrer : on attend.
+func _reflector_out() -> void:
+	var run := _run
+	var rw: Node = main.reflector_wiring
+	while rw._moving:
+		await get_tree().process_frame
+	if run != _run or not visible:
+		return
+	if not rw.is_out():
+		rw.take_out(false)
+	if rw.is_out():
+		rw.set_pairs(PackedStringArray())
+	_refresh()
+
+
+## Remet le réflecteur en place, sauf si l'étape affichée le veut dehors.
+func _reflector_in() -> void:
+	var rw: Node = main.reflector_wiring
+	while rw._moving:
+		await get_tree().process_frame
+	if rw.is_out() and (_steps.is_empty() or not _steps[step].get("reflector_out", false)):
+		await rw.put_back()
+
+
+func _missing_pairs(target: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p in target:
+		if not main.reflector_wiring._pairs.has(p):
+			out.append(p)
+	return out
+
+
+func _fill_reflector(target: PackedStringArray) -> void:
+	_remark = ""
+	main.reflector_wiring.set_pairs(target)
+	_refresh()
+
+
+## Une paire posée ou retirée à la souris : une mauvaise paire est retirée aussitôt.
+func _on_pairs_changed() -> void:
+	if not visible or _steps.is_empty() or not _steps[step].has("check_pairs"):
+		return
+	var rw: Node = main.reflector_wiring
+	_remark = ""
+	if rw.is_out():
+		var good := PackedStringArray()
+		for p in rw._pairs:
+			if p in _steps[step].check_pairs:
+				good.append(p)
+			else:
+				_remark = "La paire %s n'est pas dans la clé : son cavalier a été retiré." % p
+		if good.size() != rw._pairs.size():
+			rw.set_pairs(good)
+	_refresh()

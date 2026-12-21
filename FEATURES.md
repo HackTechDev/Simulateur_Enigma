@@ -14,7 +14,13 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 ## Comprendre et utiliser
 
-- **Didacticiel** (Ctrl+D) : règle la machine étape par étape (ordre des rotors, bagues, réflecteur, tableau de connexions) avec la clé d'un vrai message de 1941, la caméra montrant chaque pièce, puis suit la procédure d'indicateur de 1940–1945 : position de base WXC, clé de message BLA chiffrée en KCH (l'en-tête du vrai message), phrase tapée à partir de BLA (« GUTEN TAG » par défaut, modifiable). Chaque lettre est expliquée, une mauvaise frappe est annulée. Le message transmis est montré avec son en-tête et son Kenngruppe, puis déchiffré comme le ferait le destinataire.
+- **Didacticiel** (Ctrl+D) : un menu de six chapitres, faits d'étapes expliquées ; la caméra montre chaque pièce, une mauvaise frappe est annulée.
+  1. **Chiffrer une phrase** : réglage pas à pas avec la clé d'un vrai message de 1941, procédure d'indicateur de 1940–1945 (position de base WXC, clé de message BLA chiffrée en KCH, l'en-tête du vrai message), phrase au choix (« GUTEN TAG » par défaut), message transmis avec son Kenngruppe, puis vérification.
+  2. **Déchiffrer un message reçu** : trouver la clé dans la feuille du mois grâce au Kenngruppe, retrouver la clé de message, lire le texte.
+  3. **Le double pas** : quatre appuis, de ADU à BFY, qui montrent le rotor du milieu avancer deux fois de suite.
+  4. **Câbler le réflecteur D** : douze cavaliers à poser à la souris (une mauvaise paire est retirée), pour lire le début du message de 1945.
+  5. **L'Uhr** : tourner le bouton et voir les échanges de lettres cesser d'être réciproques, puis chiffrer et déchiffrer.
+  6. **Avant mai 1940** : la clé tapée deux fois (exemple du manuel de 1930, PKP JXI) et les cycles de Rejewski, calculés avec et sans câbles.
 - **Mode pédagogique** (F12) : le trajet du courant de la dernière lettre, étage par étage (tableau de connexions, chaque rotor avec sa lettre en fenêtre, 4e rotor, réflecteur, retour), avec la lettre d'entrée et de sortie de chacun. Un fil lumineux le suit aussi dans la machine, visible à travers les pièces : de la touche aux douilles du tableau, puis de contact en contact sur les faces des rotors jusqu'au réflecteur (en jaune), et retour jusqu'à la lampe (en rouge). Il se dessine depuis la touche à chaque lettre ; le 4e rotor de la M4 et l'Uhr, sans modèle 3D, n'y ont pas d'arrêt.
 - **Affichage des réglages** : en haut à droite, rotors, réflecteur, bagues, fiches, lettres des fenêtres et position de la manette, mis à jour à chaque changement, avec la dernière lettre allumée en grand.
 - **Ruban** : texte tapé et chiffré, en groupes de cinq lettres comme les messages de l'époque ; F4 remet les rotors sur AAA et l'efface.
@@ -51,5 +57,5 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
-- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 149 tests).
+- **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 82 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 167 tests).

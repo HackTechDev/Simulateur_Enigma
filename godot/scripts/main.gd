@@ -23,6 +23,7 @@
 #   --mute                        sans son
 #   --help-shown                  affiche l'aide des commandes (Ctrl+A)
 #   --tutorial                    ouvre le didacticiel (Ctrl+D)
+#   --chapter N                   ouvre le didacticiel au chapitre N (1 à 6)
 #   --trace                       affiche le trajet du courant (F12)
 #   --fresh                       ignore la session enregistrée (réglages et ruban)
 #   --full-detail                 sans allègement des petites pièces (voir detail_levels.gd)
@@ -404,6 +405,10 @@ func _apply_cmdline(args: PackedStringArray) -> void:
 		hud.toggle_help()
 	if "--tutorial" in args:
 		tutorial.start()
+	var chapter := _arg(args, "--chapter")
+	if chapter != "":
+		tutorial.start()
+		tutorial.open_chapter(clampi(int(chapter), 1, tutorial._chapters.size()) - 1)
 	if "--trace" in args:
 		hud.toggle_trace()
 	if "--mute" in args:
