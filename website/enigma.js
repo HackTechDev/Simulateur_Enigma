@@ -17,8 +17,16 @@ const A = 65;
 const idx = (c) => c.charCodeAt(0) - A;
 const chr = (i) => String.fromCharCode(A + ((i % 26) + 26) % 26);
 
+/** Trois rotors connus et différents ; renvoie un message d'erreur ou "". */
+function rotorsError(names) {
+  if (names.length !== 3 || names.some((n) => !Object.hasOwn(ROTORS, n))) return "Il faut trois rotors, de I à V.";
+  return new Set(names).size < 3 ? "Chaque rotor ne peut servir qu'une fois." : "";
+}
+
 class Enigma {
   constructor({ rotors = ["I", "II", "III"], reflector = "B", rings = "AAA", positions = "AAA", plugs = "" } = {}) {
+    const err = rotorsError(rotors);
+    if (err) throw new Error(err);
     this.rotors = rotors.map((n) => {
       const [wiring, notch] = ROTORS[n];
       const fwd = [...wiring].map(idx);
@@ -86,7 +94,7 @@ class Enigma {
   }
 }
 
-if (typeof module !== "undefined") module.exports = { Enigma };
+if (typeof module !== "undefined") module.exports = { Enigma, rotorsError };
 
 // --- Interface de la page ----------------------------------------------------------
 if (typeof document !== "undefined") {
@@ -100,7 +108,14 @@ if (typeof document !== "undefined") {
 
   const groups = (s) => s.replace(/(.{5})/g, "$1 ").trim();
 
+  // Rotors en double : l'erreur reste affichée et la machine précédente est gardée,
+  // quel que soit le réglage changé ensuite.
   function build() {
+    const double = rotorsError(state.rotors);
+    if (double) {
+      $("#demo-erreur").textContent = double;
+      return;
+    }
     machine = new Enigma(state);
     const err = machine.setPlugs(state.plugs);
     $("#demo-erreur").textContent = err;
@@ -169,10 +184,6 @@ if (typeof document !== "undefined") {
   for (const [id, key, i] of [["#rotor-g", "rotors", 0], ["#rotor-m", "rotors", 1], ["#rotor-d", "rotors", 2]]) {
     $(id).addEventListener("change", (e) => {
       state.rotors[i] = e.target.value;
-      if (new Set(state.rotors).size < 3) {
-        $("#demo-erreur").textContent = "Chaque rotor ne peut servir qu'une fois.";
-        return;
-      }
       state.positions = machine.positions();
       build();
     });

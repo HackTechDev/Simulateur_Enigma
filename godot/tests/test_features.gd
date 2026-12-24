@@ -1,15 +1,22 @@
 # Tests des fonctions de l'application (préférences, messages…), dans une scène à part : cette
 # suite est indépendante de test_interaction.gd, dont elle reprend les outils (souris, clavier).
 # Lancer : Godot --path godot --script res://tests/test_features.gd   (affichage requis)
+#          … -- --only _link,_slow   pour quelques parties seulement
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow", "_held_keys", "_one_typing", "_greek_letters"]
 
 
 func _run() -> void:
 	await _frames(10)
-	for t in TESTS:
-		await call(t)
+	var args := OS.get_cmdline_user_args()
+	var at := args.find("--only")
+	var wanted: Array = Array(args[at + 1].split(",")) if at >= 0 and at + 1 < args.size() else TESTS
+	for t in wanted:
+		if t in TESTS:
+			await call(t)
+		else:
+			check("partie connue : " + t, false, true)
 	print("\n%d réussis, %d échoués" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -468,3 +475,70 @@ func _follow() -> void:
 	if main.hud.trace_panel.visible:
 		main.hud.toggle_trace()
 	main.hud.clear_tape()
+
+
+## Une touche tenue remonte toujours, quoi qu'il arrive pendant l'appui.
+func _held_keys() -> void:
+	print("Touche tenue")
+	ctrl.release_key()
+	await _key("a", true)
+	check("A enfoncée", ctrl._held_letter, "A")
+	var up := InputEventKey.new()
+	up.keycode = KEY_A
+	up.physical_keycode = KEY_A
+	up.ctrl_pressed = true
+	root.push_input(up)
+	await _frames(4)
+	check("relâchée avec Ctrl enfoncé", ctrl._held_letter, "")
+	await _key("a", true)
+	await _key_code(KEY_F1)
+	check("F1 pendant l'appui : la touche remonte", [main.hud.settings.visible, ctrl._held_letter], [true, ""])
+	await _key("a", false)
+	await _key_code(KEY_F1)
+	ctrl.press_key("Q")
+	ctrl._held_by_mouse = true
+	main.hud.settings.toggle(true)
+	check("touche tenue à la souris : elle remonte aussi", ctrl._held_letter, "")
+	main.hud.settings.toggle(false)
+	main.hud.clear_tape()
+	await _key("b", true)
+	await _key("b", false)
+	check("la lettre suivante est tapée", [main.hud.get_tape()[0], ctrl._held_letter], ["B", ""])
+
+
+## Une nouvelle frappe automatique remplace la précédente, sans s'y mêler.
+func _one_typing() -> void:
+	print("Une seule frappe automatique")
+	ctrl.apply_settings(SettingsCode.complete({}))
+	var line := SettingsCode.encode(ctrl.enigma)
+	var plain := "WETTERBERICHT"
+	main.open_link(line + "&text=" + SettingsCode.machine(SettingsCode.parse(line)).encode(plain))
+	main.received.decipher(false)
+	await _seconds(0.9)
+	main.received.decipher(false)
+	await _seconds(0.1)
+	main.received.decipher(false)
+	check("frappe en cours", ctrl.auto_typing, true)
+	for i in 80:
+		if not ctrl.auto_typing:
+			break
+		await _seconds(0.1)
+	check("relancée deux fois : message exact", main.hud.get_tape()[1], plain)
+	check("frappe finie, touche relâchée", [ctrl.auto_typing, ctrl._held_letter], [false, ""])
+	main.received.decipher(false)
+	main.received.close()
+	check("arrêt immédiat, touche relâchée", [ctrl.auto_typing, ctrl._held_letter], [false, ""])
+	main.hud.clear_tape()
+
+
+func _greek_letters() -> void:
+	print("Bague et position du 4e rotor")
+	ctrl.apply_settings(SettingsCode.complete({}))
+	var before := SettingsCode.encode(ctrl.enigma)
+	for key in ["greek_ring", "greek_position"]:
+		for v in ["7", "", "AB", "%3F"]:
+			var err: String = main.open_link("greek=Beta;reflector=B mince;%s=%s" % [key, v])
+			check("%s=%s refusé, sans rien changer" % [key, v], [err != "", SettingsCode.encode(ctrl.enigma)], [true, before])
+	check("lettres valides acceptées", main.open_link("greek=Beta;reflector=B mince;greek_ring=c;greek_position=V"), "")
+	check("4e rotor réglé", [ctrl.enigma.get_greek_ring(), ctrl.enigma.get_greek_position()], ["C", "V"])
+	ctrl.apply_settings(SettingsCode.complete({}))

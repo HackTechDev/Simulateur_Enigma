@@ -38,7 +38,7 @@ prepare_project() {
     mv "$IMAGES" "$ASIDE"
     trap restore_images EXIT INT TERM
   elif ! ls "$IMAGES"/*.png >/dev/null 2>&1; then
-    echo "Attention : images des fiches absentes (tools/copy_info_images.sh) ; l'export se fera sans elles." >&2
+    echo "Attention : images des fiches absentes (tools/build_renders.sh) ; l'export se fera sans elles." >&2
   fi
   echo "Import du projet…"
   "$GODOT" --headless --path "$ROOT/godot" --import >/dev/null 2>&1

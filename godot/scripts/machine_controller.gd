@@ -30,7 +30,13 @@ signal power_changed(position: int)
 var rotor_handling: Node
 var reflector_wiring: Node
 ## Faux pendant la saisie dans le panneau de réglages : les lettres ne tapent pas.
-var typing_enabled := true
+var typing_enabled := true:
+	set(v):
+		typing_enabled = v
+		# Le relâchement ira peut-être au panneau ou à la boîte qui s'ouvre : la touche tenue
+		# à la main remonte tout de suite.
+		if not v and (_held_keycode != KEY_NONE or _held_by_mouse):
+			release_key()
 ## Vrai pendant la vue éclatée : ni frappe, ni clic sur les touches, douilles ou rotors.
 var locked := false
 var slow_motion: SlowMotion
@@ -408,6 +414,10 @@ func apply_settings(st: Dictionary) -> String:
 		var three: String = st.get(key, "AAA")
 		if three.length() != 3 or EnigmaMachine.letters_only(three) != three:
 			return "Bagues et positions : trois lettres de A à Z."
+	for key in ["greek_ring", "greek_position"]:
+		var one: String = st.get(key, "A")
+		if one.length() != 1 or EnigmaMachine.letters_only(one) != one:
+			return "4e rotor : bague et position d'une lettre de A à Z."
 	var greek: String = st.get("greek", enigma.greek_name)
 	var reflector: String = st.get("reflector", enigma.reflector_name)
 	var err := EnigmaMachine.validate_configuration(greek, reflector)
@@ -701,28 +711,37 @@ func _sound(name: String, volume_db := 0.0) -> void:
 ## Frappe automatique (démo, captures, messages historiques) : chaque lettre est tenue
 ## `hold` secondes. stop_auto_type() l'interrompt.
 var auto_typing := false
-var _stop_typing := false
+var _typing_run := 0   # change à chaque départ ou arrêt : une frappe dépassée s'interrompt
 
 
 func stop_auto_type() -> void:
-	_stop_typing = auto_typing
+	if not auto_typing:
+		return
+	_typing_run += 1
+	auto_typing = false
+	release_key()
 
 
 func auto_type(text: String, interval := 0.6, hold := 0.35) -> void:
+	stop_auto_type()   # une seule frappe à la fois
+	release_key()
+	_typing_run += 1
+	var run := _typing_run
 	auto_typing = true
-	_stop_typing = false
 	for ch in text.to_upper():
-		if _stop_typing:
-			break
+		if run != _typing_run:
+			return
 		if not _keys.has(ch):
 			await get_tree().create_timer(interval).timeout
 			continue
 		press_key(ch)
 		await get_tree().create_timer(hold).timeout
+		if run != _typing_run:
+			return
 		release_key()
 		await get_tree().create_timer(maxf(interval - hold, 0.05)).timeout
-	auto_typing = false
-	_stop_typing = false
+	if run == _typing_run:
+		auto_typing = false
 
 
 ## Chiffre un texte d'un coup, sans animer chaque touche : le ruban reçoit chaque lettre,
@@ -788,23 +807,25 @@ func run_cable_test() -> void:
 # --- Entrées -----------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Avant tout filtre : une touche tenue remonte toujours, même avec Ctrl enfoncé.
+	if event is InputEventKey and not event.pressed and _held_keycode != KEY_NONE \
+			and event.physical_keycode == _held_keycode:
+		release_key()
+		get_viewport().set_input_as_handled()
+		return
 	if locked or box_closed:
 		return
 	if event is InputEventKey and (event.ctrl_pressed or event.meta_pressed or event.alt_pressed):
 		return   # raccourcis (Ctrl+V, Ctrl+C : main.gd)
-	if event is InputEventKey and not event.echo and typing_enabled:
-		if event.pressed:
-			var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""
-			if ch.length() == 1 and _keys.has(ch) and _held_letter == "":
-				if can_type():
-					if not (slow_motion and slow_motion.take(ch)):
-						press_key(ch)
-						_held_keycode = event.physical_keycode
-				else:
-					show_hint("Remettez d'abord le rotor ou le réflecteur en place (double-clic ou Échap).", 2.5)
-				get_viewport().set_input_as_handled()
-		elif event.physical_keycode == _held_keycode and not _held_by_mouse:
-			release_key()
+	if event is InputEventKey and event.pressed and not event.echo and typing_enabled:
+		var ch := String.chr(event.unicode).to_upper() if event.unicode > 0 else ""
+		if ch.length() == 1 and _keys.has(ch) and _held_letter == "":
+			if can_type():
+				if not (slow_motion and slow_motion.take(ch)):
+					press_key(ch)
+					_held_keycode = event.physical_keycode
+			else:
+				show_hint("Remettez d'abord le rotor ou le réflecteur en place (double-clic ou Échap).", 2.5)
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion and _drag_owner:
 		_drag_owner.drag_motion(event.position)
