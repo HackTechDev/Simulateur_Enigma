@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prépare le site : images (captures du dépôt, rendus Blender des fiches) et,
-# si elle existe, la version navigateur du simulateur dans website/jouer/.
-#   website/build.sh            images + jouer/ (si build/web existe)
+# si elles existent, la version navigateur du simulateur dans website/jouer/ et
+# l'archive Linux dans website/telecharger/.
+#   website/build.sh            images + jouer/ et telecharger/ (si les exports existent)
 #   website/build.sh --serve    puis sert le site sur http://localhost:8070/
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -40,6 +41,16 @@ if [[ -f "$ROOT/build/web/index.html" ]]; then
   echo "version navigateur copiée dans website/jouer/"
 else
   echo "pas de build/web : lancer tools/export_web.sh pour le lien « Version 3D »" >&2
+fi
+
+# Version Linux (tools/export_linux.sh).
+ARCHIVE="$ROOT/build/SimulateurEnigma-linux.tar.gz"
+if [[ -f "$ARCHIVE" ]]; then
+  mkdir -p "$SITE/telecharger"
+  cp "$ARCHIVE" "$SITE/telecharger/"
+  echo "version Linux copiée dans website/telecharger/"
+else
+  echo "pas d'archive Linux : lancer tools/export_linux.sh pour le lien « Version Linux »" >&2
 fi
 
 [[ $manquants == 0 ]] && echo "site prêt dans website/"

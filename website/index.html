@@ -33,6 +33,7 @@
     <div class="actions">
       <a class="bouton" href="#essayer">Essayer ici</a>
       <a class="bouton secondaire" href="jouer/">Version 3D dans le navigateur</a>
+      <a class="bouton secondaire" href="telecharger/SimulateurEnigma-linux.tar.gz" download>Version Linux</a>
       <a class="bouton secondaire" href="https://github.com/HackTechDev/Simulateur_Enigma">Code source</a>
     </div>
   </div>
@@ -181,7 +182,10 @@
 <section id="demarrer">
   <div class="conteneur">
     <h2>Démarrer</h2>
-    <p class="intro">Il faut Linux, Python 3, Godot 4.7, et les fichiers CAO de la réplique téléchargés depuis GrabCAD (trop lourds pour le dépôt).</p>
+    <p class="intro">Le plus simple sous Linux : <a href="telecharger/SimulateurEnigma-linux.tar.gz" download>télécharger la version Linux</a> (x86_64, environ 100 Mo), un seul exécutable, sans installation.</p>
+<pre><code>tar xzf SimulateurEnigma-linux.tar.gz
+./linux/SimulateurEnigma.x86_64</code></pre>
+    <p class="intro">Pour le construire soi-même, il faut Linux, Python 3, Godot 4.7, et les fichiers CAO de la réplique téléchargés depuis GrabCAD (trop lourds pour le dépôt).</p>
 <pre><code>git clone https://github.com/HackTechDev/Simulateur_Enigma.git
 cd Simulateur_Enigma
 # copier « FreeCad Files/ » de GrabCAD à la racine, puis :

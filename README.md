@@ -134,7 +134,7 @@ website/build.sh            # copie les captures, les rendus et la version navig
 website/build.sh --serve    # … puis sert le site sur http://localhost:8070/
 ```
 
-Le lien « Version 3D dans le navigateur » pointe vers `website/jouer/`, copié depuis `build/web/` : lancer `tools/export_web.sh` avant pour l'avoir.
+Le lien « Version 3D dans le navigateur » pointe vers `website/jouer/`, copié depuis `build/web/` : lancer `tools/export_web.sh` avant pour l'avoir. De même, « Version Linux » télécharge `website/telecharger/SimulateurEnigma-linux.tar.gz`, copié depuis `build/` après `tools/export_linux.sh`.
 
 ## Organisation
 

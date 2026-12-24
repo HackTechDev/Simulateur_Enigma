@@ -24,7 +24,8 @@ godot/models/*.glb
 godot/info/images/
 /build/
 
-# Site : images et version navigateur copiées par website/build.sh
+# Site : images et versions navigateur et Linux copiées par website/build.sh
 /website/images/captures/
 /website/images/rendus/
 /website/jouer/
+/website/telecharger/
