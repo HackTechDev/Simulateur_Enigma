@@ -17,7 +17,7 @@ static func save_to(file: String, data: Dictionary) -> Error:
 	var cfg := ConfigFile.new()
 	for key in data:
 		var value = data[key]
-		if value is String and key.begins_with("tape_"):
+		if key in ["tape_in", "tape_out"]:
 			value = value.right(TAPE_MAX)
 		cfg.set_value("session", key, value)
 	return cfg.save(file)

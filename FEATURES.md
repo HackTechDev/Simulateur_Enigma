@@ -68,4 +68,4 @@ Ce que fait le simulateur aujourd'hui. Les commandes sont détaillées dans le [
 - **Conversion CAO** : `tools/build_models.sh` lit directement les fichiers FreeCAD (sans FreeCAD) et produit le modèle glTF, coordonnées de texture comprises.
 - **Rendus Blender** des fiches, avec les arêtes de la CAO (`tools/build_renders.sh`).
 - **Captures et vidéos** en ligne de commande : `--screenshot`, `--type`, `--view`, `--settings`, `--trace`, `--tutorial`, `--chapter`, `--help-shown`, `--fresh`, `--full-detail`, `--write-movie`… (liste en tête de `godot/scripts/main.gd`).
-- **Tests** : chiffrement (`tests/test_enigma.gd`, 88 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 122 tests), et démo du site (`tools/test_website.js`, 4 tests).
+- **Tests** : chiffrement (`tests/test_enigma.gd`, 88 tests) et interaction à la souris et au clavier (`tests/test_interaction.gd`, 227 tests ; `tests/test_features.gd`, 132 tests), et démo du site (`tools/test_website.js`, 4 tests).

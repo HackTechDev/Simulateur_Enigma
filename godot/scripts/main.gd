@@ -168,15 +168,26 @@ func open_link(line: String) -> String:
 	var st := SettingsCode.parse(line)
 	var cipher := EnigmaMachine.letters_only(st.get("text", "")).left(MESSAGE_MAX)
 	st.erase("text")
-	if cipher == "":
-		return controller.apply_settings(st)
 	if operator_day.visible:
 		operator_day.stop()
 	if tutorial.visible:
 		tutorial.stop()
+	if cipher == "":
+		return controller.apply_settings(SettingsCode.complete(st) if SettingsCode.is_full(st) else st)
 	var err: String = controller.apply_settings(SettingsCode.complete(st))
 	if err == "":
 		received.receive(cipher)
+	return err
+
+
+## Texte collé (Ctrl+V) : un lien de réglages ou de message s'ouvre, tout autre texte est
+## chiffré. Renvoie un message d'erreur, ou "".
+func paste(text: String) -> String:
+	if not SettingsCode.parse(text).has("rotors"):
+		return type_text(text)
+	var err := open_link(text)
+	if err == "" and not SettingsCode.parse(text).has("text"):
+		controller.show_hint("Réglages du lien appliqués.", 2.5)
 	return err
 
 
@@ -295,6 +306,8 @@ func _save_session() -> void:
 		tape = tutorial.user_state.tape
 		settings = tutorial.user_state.line
 		tape_start = tutorial.user_state.tape_start
+	# Le début d'un ruban trop long n'est pas gardé : son départ avance d'autant.
+	tape_start = SettingsCode.advanced(tape_start, tape[0].length() - SessionStore.TAPE_MAX)
 	SessionStore.save_to(SessionStore.path, {
 		"settings": settings,
 		"tape_in": tape[0],
@@ -423,10 +436,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not OS.has_feature("web") and not quit_dialog.visible:
 					quit_dialog.popup_centered()
 			KEY_V:
-				var pasted := DisplayServer.clipboard_get()
-				# Un lien de message collé s'ouvre, au lieu d'être chiffré lettre à lettre.
-				var is_link := SettingsCode.parse(pasted).has_all(["rotors", "text"])
-				var err := open_link(pasted) if is_link else type_text(pasted)
+				var err := paste(DisplayServer.clipboard_get())
 				if err != "":
 					controller.show_hint(err, 3.0)
 			KEY_C:

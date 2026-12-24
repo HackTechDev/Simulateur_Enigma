@@ -4,7 +4,7 @@
 #          … -- --only _link,_slow   pour quelques parties seulement
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow", "_held_keys", "_one_typing", "_greek_letters"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow", "_held_keys", "_one_typing", "_greek_letters", "_paste", "_long_tape"]
 
 
 func _run() -> void:
@@ -542,3 +542,47 @@ func _greek_letters() -> void:
 	check("lettres valides acceptées", main.open_link("greek=Beta;reflector=B mince;greek_ring=c;greek_position=V"), "")
 	check("4e rotor réglé", [ctrl.enigma.get_greek_ring(), ctrl.enigma.get_greek_position()], ["C", "V"])
 	ctrl.apply_settings(SettingsCode.complete({}))
+
+
+## Ctrl+V : un lien de réglages s'applique, au lieu d'être chiffré lettre à lettre.
+func _paste() -> void:
+	print("Lien de réglages collé")
+	ctrl.apply_settings(SettingsCode.complete({}))
+	var plain_line := SettingsCode.encode(ctrl.enigma)
+	ctrl.apply_settings({"rotors": PackedStringArray(["II", "IV", "V"]), "rings": "BUL", "positions": "BLA", "plugboard": "AV BS"})
+	var line := SettingsCode.encode(ctrl.enigma)
+	var link: String = main.settings_link()
+	main.hud.clear_tape()
+	check("lien sans câble collé", main.paste("https://exemple.org/#" + plain_line), "")
+	check("réglé, sans garder les anciens câbles", SettingsCode.encode(ctrl.enigma), plain_line)
+	check("option --settings collée", [main.paste(link), SettingsCode.encode(ctrl.enigma)], ["", line])
+	check("rien n'est tapé, pas de message", [main.hud.get_tape()[0], main.received.visible], ["", false])
+	check("ligne partielle : le reste est gardé", [main.open_link("rings=AAA"), ctrl.enigma.get_plugboard()], ["", "AV BS"])
+	check("lien abîmé refusé", [main.paste("#rotors=I-II-IX") != "", main.hud.get_tape()[0]], [true, ""])
+	check("autre texte : chiffré", [main.paste("Guten Tag"), main.hud.get_tape()[0]], ["", "GUTENTAG"])
+	ctrl.apply_settings(SettingsCode.complete({}))
+	main.hud.clear_tape()
+
+
+## Ruban plus long que ce que garde la session : ce qui reste doit se relire.
+func _long_tape() -> void:
+	print("Ruban trop long pour la session")
+	SessionStore.path = "user://test_long_tape.cfg"
+	ctrl.apply_settings(SettingsCode.complete({"rings": "BUL", "positions": "BLA", "plugboard": "AV BS"}))
+	main.hud.clear_tape()
+	var start: String = main.hud.tape_start
+	var m := SettingsCode.machine(SettingsCode.parse(start))
+	var text := "WETTERBERICHT".repeat(400)   # 5200 lettres
+	main.hud.set_tape(text, m.encode(text))
+	main._persist = true
+	main._save_session()
+	main._persist = false
+	check("ruban à l'écran intact", [main.hud.get_tape()[0].length(), main.hud.tape_start], [5200, start])
+	main._load_session()
+	var tape: Array = main.hud.get_tape()
+	check("5000 dernières lettres gardées", tape[0], text.right(5000))
+	check("elles se relisent depuis le départ enregistré", SettingsCode.machine(SettingsCode.parse(main.hud.tape_start)).encode(tape[1]) == tape[0], true)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SessionStore.path))
+	SessionStore.path = "user://session.cfg"
+	ctrl.apply_settings(SettingsCode.complete({}))
+	main.hud.clear_tape()

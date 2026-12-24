@@ -50,6 +50,22 @@ static func complete(st: Dictionary) -> Dictionary:
 	return full
 
 
+## Vrai pour une ligne telle qu'en écrit encode() : ce qui n'y est pas est alors à sa valeur
+## par défaut (aucun câble, pas de 4e rotor), et non « inchangé » comme dans une ligne partielle.
+static func is_full(st: Dictionary) -> bool:
+	return st.has_all(["rotors", "rings", "positions", "reflector"])
+
+
+## Même ligne, rotors avancés de `letters` frappes (début d'un ruban coupé).
+static func advanced(line: String, letters: int) -> String:
+	if line == "" or letters <= 0:
+		return line
+	var m := machine(parse(line))
+	for i in letters:
+		m.step_rotors()
+	return encode(m)
+
+
 ## Machine réglée selon une ligne valide.
 static func machine(st: Dictionary) -> EnigmaMachine:
 	st = complete(st)
