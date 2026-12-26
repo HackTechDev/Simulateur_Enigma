@@ -70,6 +70,7 @@ func _ready() -> void:
 	split.toggle_mode = true
 	button(controls, "Fiches", _detail.bind(0))
 	button(controls, "Visite guidée", _history)
+	button(controls, "Archives", _archives)
 	_refresh()
 
 
@@ -163,6 +164,7 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	model.animate(elapsed)
+	_print_strip()
 	hum.volume_db = -14 if running else -27
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
@@ -269,3 +271,78 @@ func _answer(i: int, choice: int, feedback: Label) -> void:
 		feedback.text = "Bonne réponse !   %d / 6" % passed.size()
 	else:
 		feedback.text = "Relisez le récit et réessayez."
+
+
+var record := -1
+var strip: Label
+var receipt: Label
+var printout := ""
+var last_char := -1
+
+
+func _archives() -> void:
+	_page("Salle des archives")
+	paragraph("Dossiers du simulateur   ·   Choisissez un document pour charger son texte et ses réglages publiés.")
+	for i in HistoricalMessages.MESSAGES.size():
+		var entry: Dictionary = HistoricalMessages.MESSAGES[i]
+		var item := button(page, "%02d   /   %s" % [i + 1, entry.title], _document.bind(i))
+		item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+
+
+func _document(i: int) -> void:
+	record = i
+	var entry: Dictionary = HistoricalMessages.MESSAGES[i]
+	_page(entry.title)
+	button(page, "Tous les dossiers", _archives)
+	paragraph(entry.description, 15)
+	var paper := PanelContainer.new()
+	paper.add_theme_stylebox_override("panel", plate(Color("e5d7b4"), 14))
+	page.add_child(paper)
+	var sheet := VBoxContainer.new()
+	paper.add_child(sheet)
+	var heading := label(sheet, "Nº 0%d   /   TRANSMISSION" % (i + 1), 17, Color("963625"))
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_paper(sheet, "COPIE PÉDAGOGIQUE   •   " + entry.machine)
+	_paper(sheet, "REÇU\n" + entry.cipher)
+	strip = _paper(sheet, "TÉLÉIMPRIMEUR\n")
+	_paper(sheet, "ORIGINAL TRANSCRIT\n" + entry.plain)
+	receipt = _paper(sheet, "")
+	var machine := SettingsCode.machine(entry.settings)
+	printout = machine.encode(entry.cipher)
+	last_char = -1
+	elapsed = 0
+	running = false
+	_refresh()
+	button(page, "Rejouer la transmission", _restart)
+	paragraph("Reconstitution à réglages connus. Les mouvements de la maquette accompagnent le récit.", 14)
+
+
+func _paper(sheet: VBoxContainer, value: String) -> Label:
+	var item := label(sheet, value, 14, Color("302e24"))
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var typeface := SystemFont.new()
+	typeface.font_names = PackedStringArray(["DejaVu Sans Mono", "Liberation Mono", "Courier New"])
+	item.add_theme_font_override("font", typeface)
+	return item
+
+
+func _print_strip() -> void:
+	if not is_instance_valid(strip) or not strip.is_inside_tree():
+		return
+	var count := int(printout.length() * clampf((elapsed - 2) / 20, 0, 1))
+	if count == last_char:
+		return
+	if audio_on and host and count > last_char and count > 0:
+		host.sfx.play("key_down", -14)
+	last_char = count
+	var line := ""
+	for i in count:
+		if i and i % 5 == 0:
+			line += " "
+		line += printout[i]
+	strip.text = "TÉLÉIMPRIMEUR\n" + line + ("▌" if count < printout.length() else "")
+	if count == printout.length():
+		var original := EnigmaMachine.letters_only(HistoricalMessages.MESSAGES[record].plain)
+		receipt.text = "CONFORME   /   %d LETTRES" % count if printout == original else "ÉCART AVEC LA TRANSCRIPTION"
+	else:
+		receipt.text = "En attente" if count == 0 else "Réception   %d / %d" % [count, printout.length()]

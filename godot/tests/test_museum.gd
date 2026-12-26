@@ -47,6 +47,14 @@ func _run() -> void:
 		g._answer(i, g.History.VISIT[i][4], feedback)
 		feedback.free()
 	assert(g.passed.size() == 6)
+	g._archives()
+	for i in HistoricalMessages.MESSAGES.size():
+		g._document(i)
+		g._restart()
+		g._process(12)
+		assert(g.last_char > 0 and g.last_char < g.printout.length())
+		g._process(12)
+		assert(g.receipt.text.begins_with("CONFORME"))
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame
