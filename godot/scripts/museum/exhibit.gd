@@ -1,0 +1,141 @@
+# Maquette d'exposition. Dimensions et câbles illustratifs.
+extends SubViewportContainer
+
+const ENAMEL := Color("244441")
+const EDGE := Color("121e20")
+const BRASS := Color("deb778")
+const NICKEL := Color("a6b0a7")
+const PAINT := [Color("ad4941"), Color("365e86"), Color("688757")]
+var viewport := SubViewport.new()
+var camera := Camera3D.new()
+var cabinet := Node3D.new()
+var spindle := Node3D.new()
+var loom := Node3D.new()
+var wheels: Array[Node3D] = []
+var finishes := {}
+var shapes := {}
+var yaw := -0.22
+var pitch := 0.13
+var distance := 5.2
+var target := Vector3.ZERO
+
+
+func _ready() -> void:
+	stretch = true
+	viewport.own_world_3d = true
+	add_child(viewport)
+	for part in [camera, cabinet, spindle, loom]:
+		viewport.add_child(part)
+	camera.fov = 36
+	camera.environment = Environment.new()
+	camera.environment.background_mode = Environment.BG_COLOR
+	camera.environment.background_color = Color("192728")
+	camera.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	camera.environment.ambient_light_color = Color("efefdf")
+	camera.environment.ambient_light_energy = 0.62
+	for angle in [Vector3(-42, -35, 0), Vector3(-30, 150, 0)]:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = angle
+		light.light_energy = 1.15
+		light.light_color = Color("ffe6be") if angle.y < 0 else Color("c2dfe5")
+		viewport.add_child(light)
+	_build()
+	resized.connect(frame)
+	frame()
+
+
+func shape(parent: Node, pos: Vector3, dims: Vector3, color: Color, round_part := false) -> MeshInstance3D:
+	var mesh := MeshInstance3D.new()
+	if not shapes.has(round_part):
+		if round_part:
+			var cylinder := CylinderMesh.new()
+			cylinder.radial_segments = 24
+			cylinder.height = 1
+			shapes[true] = cylinder
+		else:
+			shapes[false] = BoxMesh.new()
+	mesh.mesh = shapes[round_part]
+	if not finishes.has(color):
+		var finish := StandardMaterial3D.new()
+		finish.albedo_color = color
+		finish.metallic = 0.43 if color in [BRASS, NICKEL] else 0.14
+		finish.roughness = 0.39
+		finishes[color] = finish
+	mesh.material_override = finishes[color]
+	mesh.position = pos
+	mesh.scale = dims
+	parent.add_child(mesh)
+	return mesh
+
+
+func disc(parent: Node, z: float, diameter: float, depth: float, color: Color) -> void:
+	shape(parent, Vector3(0, 0, z), Vector3(diameter, depth, diameter), color, true).rotation.x = PI / 2
+
+
+func _build() -> void:
+	shape(cabinet, Vector3.ZERO, Vector3(3.84, 2.26, 0.64), ENAMEL)
+	for sign_x in [-1, 1]:
+		var x: float = sign_x * 1.86
+		shape(cabinet, Vector3(x, 0, 0), Vector3(0.09, 2.44, 0.74), EDGE)
+		shape(cabinet, Vector3(x, 0, 0.375), Vector3(0.012, 2.32, 0.012), BRASS)
+		for z in [-0.24, 0.24]:
+			shape(cabinet, Vector3(x, -1.26, z), Vector3(0.14, 0.12, 0.14), EDGE)
+	for y in [-1.15, 1.15, -0.37, 0.37]:
+		shape(cabinet, Vector3(0, y, 0), Vector3(3.88, 0.064, 0.72), EDGE)
+		shape(cabinet, Vector3(0, y, 0.36), Vector3(3.77, 0.009, 0.01), BRASS)
+	for bank in 3:
+		var h := (1 - bank) * 0.74
+		shape(cabinet, Vector3(-0.15, h, 0.325), Vector3(3.23, 0.647, 0.02), EDGE)
+		for col in 12:
+			var x := (col - 5.5) * 0.265 - 0.15
+			for row in 3:
+				var wheel := Node3D.new()
+				wheel.position = Vector3(x, h + (1 - row) * 0.211, 0.35)
+				spindle.add_child(wheel)
+				wheels.append(wheel)
+				disc(wheel, 0.015, 0.202, 0.035, NICKEL)
+				disc(wheel, 0.083, 0.188, 0.12, PAINT[row])
+				disc(wheel, 0.145, 0.137, 0.01, EDGE)
+				disc(wheel, 0.16, 0.055, 0.035, BRASS)
+				shape(wheel, Vector3(0, 0.063, 0.154), Vector3(0.013, 0.047, 0.009), Color.FLORAL_WHITE)
+		for i in 6:
+			shape(cabinet, Vector3(1.63, h + 0.18 - i * 0.055, 0.33), Vector3(0.18, 0.023, 0.02), EDGE)
+		var tag := Label3D.new()
+		tag.text = "BTM   0%d" % (bank + 1)
+		tag.font_size = 34
+		tag.pixel_size = 0.0014
+		tag.position = Vector3(1.63, h - 0.21, 0.345)
+		tag.modulate = BRASS
+		cabinet.add_child(tag)
+		shape(loom, Vector3(0, h, -0.34), Vector3(3.48, 0.62, 0.04), EDGE)
+		for i in 18:
+			var x := (i - 8.5) * 0.184
+			var prev := Vector3(x, h + 0.23, -0.38)
+			for j in range(1, 9):
+				var t := j / 8.0
+				var next := Vector3(x + sin(t * PI) * 0.11, h + 0.23 - t * 0.46, -0.38 - sin(t * PI) * (0.13 + i % 3 * 0.04))
+				var wire := shape(loom, (prev + next) / 2, Vector3(0.019, 0.019, prev.distance_to(next) + 0.005), [BRASS, PAINT[0], NICKEL][i % 3])
+				wire.look_at(next, Vector3.RIGHT)
+				prev = next
+
+
+func animate(time: float) -> void:
+	for i in wheels.size():
+		wheels[i].rotation.z = i * 0.71 - time * [2.4, 1.7, 0.8][i % 3]
+
+
+func frame() -> void:
+	var radius := distance * maxf(1, 1.46 * size.y / maxf(1, size.x))
+	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * radius
+	camera.look_at(target)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		yaw -= event.relative.x * 0.008
+		pitch = clampf(pitch + event.relative.y * 0.008, -1.3, 1.3)
+		frame()
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 2, 9)
+			frame()

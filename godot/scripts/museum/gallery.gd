@@ -3,6 +3,7 @@ extends Window
 const GOLD := Color("efc878")
 const IVORY := Color("f6efdb")
 const STEEL := Color("283938")
+var model := preload("res://scripts/museum/exhibit.gd").new()
 var host: Node
 var column := VBoxContainer.new()
 var body := HBoxContainer.new()
@@ -44,12 +45,14 @@ func _ready() -> void:
 	column.add_child(body)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation", 12)
-	var dashboard := label(body, "BOMBE   •   01\n\nDémonstration mécanique\nCycle illustratif de 24 secondes", 26)
-	dashboard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	dashboard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	model.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(model)
+	label(column, "Maquette illustrative   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
 	column.add_child(controls)
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
+	button(controls, "Façade", func(): _view(-0.12))
+	button(controls, "Câblage arrière", func(): _view(PI))
 	_refresh()
 
 
@@ -139,9 +142,17 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
+	model.animate(elapsed)
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
 	power.text = "Couper" if powered else "Allumer"
 	meter.text = " %02d  ·  %02d  s " % [int(elapsed), int(elapsed * 100) % 100]
 	lamps.text = "  ●  " + ("EN MARCHE" if running else ("ARRÊT" if not powered else "VEILLE"))
 	lamps.modulate = (Color("95e3af") if int(elapsed * 4) % 2 == 0 else Color("69b88d")) if running else (GOLD if powered else Color.GRAY)
+
+
+func _view(angle: float) -> void:
+	model.yaw = angle
+	model.pitch = 0.1
+	model.distance = 5.2
+	model.frame()

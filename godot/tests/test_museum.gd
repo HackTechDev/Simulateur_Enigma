@@ -13,6 +13,10 @@ func _run() -> void:
 	g.size = Vector2i(1260, 810)
 	g.show()
 	await process_frame
+	assert(g.model.wheels.size() == 108)
+	g._view(PI)
+	assert(g.model.camera.position.z < 0)
+	g._view(0)
 	g.play.pressed.emit()
 	g._process(2.0)
 	assert(g.running and g.elapsed == 2.0)
