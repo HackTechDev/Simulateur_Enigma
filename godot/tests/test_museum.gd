@@ -40,7 +40,15 @@ func _run() -> void:
 	g._restart()
 	g._process(25.0)
 	assert(not g.running and g.elapsed == g.duration)
+	g._history()
+	for i in 6:
+		g._chapter(i)
+		var feedback := Label.new()
+		g._answer(i, g.History.VISIT[i][4], feedback)
+		feedback.free()
+	assert(g.passed.size() == 6)
 	g.queue_free()
+	await create_timer(0.25).timeout
 	await process_frame
 	print("Musée : contrôles validés")
 	quit()

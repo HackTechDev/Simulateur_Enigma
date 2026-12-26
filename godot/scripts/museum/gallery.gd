@@ -66,9 +66,10 @@ func _ready() -> void:
 	button(controls, "Recommencer", _restart)
 	button(controls, "Façade", func(): _view(-0.12))
 	button(controls, "Câblage arrière", func(): _view(PI))
-	var split := button(controls, "Vue éclatée", func(): model.separate(not model.exploded))
+	split = button(controls, "Vue éclatée", func(): model.separate(not model.exploded))
 	split.toggle_mode = true
 	button(controls, "Fiches", _detail.bind(0))
+	button(controls, "Visite guidée", _history)
 	_refresh()
 
 
@@ -226,3 +227,45 @@ func _audio(active: bool) -> void:
 func _click() -> void:
 	if audio_on and host:
 		host.sfx.play("detent", -3)
+
+
+const History := preload("res://scripts/museum/history.gd")
+var passed := {}
+var split: Button
+
+
+func _history() -> void:
+	_page("Visite guidée   ·   %d / 6" % passed.size())
+	for i in History.VISIT.size():
+		var entry: Array = History.VISIT[i]
+		var item := button(page, "%s  %s" % ["✓" if passed.has(i) else str(i + 1), entry[0]], _chapter.bind(i))
+		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	paragraph("Chaque chapitre présente la maquette sous un angle différent. Répondez à la question pour valider l’étape.")
+
+
+func _chapter(i: int) -> void:
+	var entry: Array = History.VISIT[i]
+	_page("%d / 6   ·   %s" % [i + 1, entry[0]])
+	split.button_pressed = i == 3
+	model.separate(i == 3)
+	model.yaw = entry[5]
+	model.frame()
+	paragraph(entry[1])
+	paragraph(entry[2], 17, GOLD)
+	var feedback := Label.new()
+	for choice in 2:
+		button(page, entry[3][choice], _answer.bind(i, choice, feedback))
+	page.add_child(feedback)
+	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if i < 5:
+		button(page, "Chapitre suivant", _chapter.bind(i + 1))
+	button(page, "Sommaire", _history)
+	paragraph(entry[6], 13)
+
+
+func _answer(i: int, choice: int, feedback: Label) -> void:
+	if choice == History.VISIT[i][4]:
+		passed[i] = true
+		feedback.text = "Bonne réponse !   %d / 6" % passed.size()
+	else:
+		feedback.text = "Relisez le récit et réessayez."
