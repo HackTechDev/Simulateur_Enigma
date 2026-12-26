@@ -128,6 +128,16 @@ func _ready() -> void:
 	open.focus_mode = Control.FOCUS_NONE
 	open.pressed.connect(func(): settings.toggle(not settings.visible))
 	add_child(open)
+	var bombe := Button.new()
+	bombe.text = "Bombe"
+	bombe.focus_mode = Control.FOCUS_NONE
+	bombe.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	bombe.offset_left = -250
+	bombe.offset_right = -158
+	bombe.offset_top = 104
+	bombe.offset_bottom = 136
+	bombe.pressed.connect(_open_bombe)
+	add_child(bombe)
 	var decrypt := Button.new()
 	decrypt.text = "Déchiffrer"
 	decrypt.focus_mode = Control.FOCUS_NONE
@@ -391,6 +401,24 @@ func _place_plug_list() -> void:
 func _process(_delta: float) -> void:
 	if plug_list.visible:
 		_place_plug_list()
+
+
+func _open_bombe():
+	var window := Window.new()
+	window.title = "Bombe"
+	window.transient = true
+	window.exclusive = true
+	window.close_requested.connect(window.queue_free)
+	add_child(window)
+	var demo = preload("res://scenes/bombe.tscn").instantiate()
+	demo.transfer = func(line: String):
+		var error: String = controller.apply_settings(SettingsCode.complete(SettingsCode.parse(line)))
+		if error.is_empty():
+			window.queue_free()
+		else:
+			demo.caption.text = error
+	window.add_child(demo)
+	window.popup_centered_clamped(Vector2i(940, 650))
 
 
 func _open_decrypt() -> void:
