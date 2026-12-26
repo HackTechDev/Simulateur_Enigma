@@ -55,6 +55,9 @@ func _run() -> void:
 		assert(g.last_char > 0 and g.last_char < g.printout.length())
 		g._process(12)
 		assert(g.receipt.text.begins_with("CONFORME"))
+	g.model.visit(true)
+	assert(g.model.room.visible and g.model.room.hands.size() == 3)
+	g.model.visit(false)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

@@ -37,9 +37,15 @@ func _ready() -> void:
 		var light := DirectionalLight3D.new()
 		light.rotation_degrees = angle
 		light.light_energy = 1.15
+		light.light_specular = 0.1
+		light.shadow_enabled = angle.y < 0
+		light.directional_shadow_max_distance = 18
 		light.light_color = Color("ffe6be") if angle.y < 0 else Color("c2dfe5")
 		viewport.add_child(light)
 	_build()
+	viewport.add_child(room)
+	room.build(self)
+	room.hide()
 	resized.connect(frame)
 	frame()
 
@@ -128,6 +134,8 @@ func frame() -> void:
 	var radius := distance * maxf(1, 1.46 * size.y / maxf(1, size.x))
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * radius
 	camera.look_at(target)
+	if room.is_inside_tree():
+		room.visible = room_enabled and camera.position.z > 0.15 and camera.position.y > -1.2
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -143,7 +151,7 @@ func _gui_input(event: InputEvent) -> void:
 		frame()
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 2, 9)
+			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 2, 13)
 			frame()
 
 
@@ -185,3 +193,16 @@ func pick(point: Vector2) -> int:
 				best = dist
 				id = [cabinet, spindle, loom].find(part)
 	return id
+
+
+var room_enabled := false
+var room := preload("res://scripts/museum/room.gd").new()
+
+
+func visit(active: bool) -> void:
+	room_enabled = active
+	distance = 8.6 if active else 5.2
+	target = Vector3(0, 0.44, 0) if active else Vector3.ZERO
+	yaw = -0.12
+	pitch = 0.14
+	frame()

@@ -65,6 +65,8 @@ func _ready() -> void:
 	column.add_child(controls)
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
+	var visit := button(controls, "Salle 1940", func(): model.visit(not model.room_enabled))
+	visit.toggle_mode = true
 	button(controls, "Façade", func(): _view(-0.12))
 	button(controls, "Câblage arrière", func(): _view(PI))
 	split = button(controls, "Vue éclatée", func(): model.separate(not model.exploded))
@@ -165,6 +167,7 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	model.animate(elapsed)
+	model.room.paper.position.y = 0.46 + 0.15 * elapsed / duration
 	_print_strip()
 	hum.volume_db = -14 if running else -27
 	play.disabled = not powered

@@ -1,0 +1,107 @@
+# Décor d'évocation, construit dans le même espace que la maquette.
+extends Node3D
+
+const WOOD := Color("75452c")
+const DARK := Color("422b22")
+const PAPER := Color("e4cd9d")
+const COPPER := Color("bc8d4e")
+const INK := Color("202928")
+var exhibit
+var hands: Array[Node3D] = []
+var last := -1
+var paper: MeshInstance3D
+
+
+func block(pos: Vector3, dims: Vector3, color: Color, cylinder := false) -> MeshInstance3D:
+	return exhibit.shape(self, pos, dims, color, cylinder)
+
+
+func build(model: Node) -> void:
+	exhibit = model
+	for i in 42:
+		block(Vector3(i * 0.32 - 6.56, -1.38, 1.8), Vector3(0.315, 0.12, 12), WOOD.darkened((i * 13 % 7) * 0.045))
+	block(Vector3(0, 1.3, -2.05), Vector3(13.5, 5.3, 0.1), Color("a99f80"))
+	for i in 48:
+		block(Vector3(i * 0.28 - 6.58, -0.5, -1.98), Vector3(0.275, 1.65, 0.08), Color("3c5143"))
+	block(Vector3(0, 0.33, -1.93), Vector3(13.5, 0.072, 0.13), DARK)
+	for x in [-6.5, -2.17, 2.17, 6.5]:
+		block(Vector3(x, 1.25, -1.90), Vector3(0.13, 5.2, 0.18), DARK)
+	for x in [-4.3, 4.3]:
+		block(Vector3(x, 1.6, -1.92), Vector3(2.94, 1.93, 0.1), DARK)
+		for j in 4:
+			for k in 2:
+				block(Vector3(x + (j - 1.5) * 0.7, 1.6 + (k - 0.5) * 0.9, -1.85), Vector3(0.65, 0.84, 0.04), Color("567983"))
+	# Meuble à fiches et poignées de laiton.
+	block(Vector3(-3.45, -0.23, -0.82), Vector3(2.2, 2.18, 0.95), DARK)
+	for i in 4:
+		for j in 6:
+			var p := Vector3(-4.23 + i * 0.52, -1.11 + j * 0.35, -0.32)
+			block(p, Vector3(0.505, 0.323, 0.08), WOOD)
+			block(p + Vector3(0, 0.04, 0.05), Vector3(0.23, 0.09, 0.02), PAPER)
+			block(p + Vector3(0, -0.07, 0.09), Vector3(0.18, 0.035, 0.09), COPPER)
+	_desk()
+	_clock()
+	for x in [-2.4, 2.4]:
+		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
+		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
+		block(Vector3(x, 2.18, 0), Vector3(0.68, 0.05, 0.68), Color("fff3cf"), true)
+		_light(Vector3(x, 2.04, 0.6), 5, 1.8)
+
+
+func _light(pos: Vector3, reach: float, intensity: float) -> void:
+	var glow := OmniLight3D.new()
+	glow.position = pos
+	glow.light_color = Color("ffc586")
+	glow.omni_range = reach
+	glow.light_energy = intensity
+	glow.light_specular = 0.05
+	add_child(glow)
+
+
+func _desk() -> void:
+	block(Vector3(3.57, -0.21, 0.72), Vector3(2.85, 0.13, 1.62), WOOD)
+	for x in [2.28, 4.86]:
+		for z in [0.07, 1.37]:
+			block(Vector3(x, -0.81, z), Vector3(0.13, 1.05, 0.13), DARK)
+	block(Vector3(4.44, -0.10, 0.35), Vector3(0.49, 0.09, 0.49), COPPER, true)
+	block(Vector3(4.44, 0.28, 0.35), Vector3(0.057, 0.78, 0.057), COPPER, true)
+	block(Vector3(4.44, 0.67, 0.35), Vector3(0.68, 0.24, 0.32), Color("1a573f"))
+	_light(Vector3(4.42, 0.48, 0.42), 1.55, 0.55)
+	for i in 5:
+		block(Vector3(4.17, -0.13 + i * 0.018, 1.05), Vector3(0.71, 0.017, 0.48), PAPER.darkened(i * 0.025)).rotation.y = i * 0.08
+	block(Vector3(3, -0.035, 0.8), Vector3(1.02, 0.2, 0.84), INK)
+	block(Vector3(3, 0.14, 0.54), Vector3(0.95, 0.27, 0.32), INK)
+	block(Vector3(3, 0.27, 0.5), Vector3(0.12, 1.1, 0.12), DARK, true).rotation.z = PI / 2
+	paper = block(Vector3(3, 0.46, 0.5), Vector3(0.72, 0.40, 0.012), PAPER)
+	for i in 10:
+		for j in 3:
+			block(Vector3(2.61 + i * 0.084, 0.085 + j * 0.016, 1.08 - j * 0.105), Vector3(0.068, 0.054, 0.068), PAPER, true)
+
+
+func _clock() -> void:
+	var clock := Node3D.new()
+	add_child(clock)
+	clock.position = Vector3(0, 2.02, -1.79)
+	exhibit.disc(clock, 0, 1.04, 0.15, INK)
+	exhibit.disc(clock, 0.09, 0.93, 0.04, PAPER)
+	for i in 12:
+		var angle := TAU * i / 12
+		exhibit.shape(clock, Vector3(sin(angle) * 0.40, cos(angle) * 0.40, 0.12), Vector3(0.021, 0.08, 0.01), INK).rotation.z = -angle
+	for i in 3:
+		var hand := Node3D.new()
+		hands.append(hand)
+		clock.add_child(hand)
+		var length := 0.23 + 0.075 * i
+		exhibit.shape(hand, Vector3(0, length / 2, 0.14 + i * 0.014), Vector3(0.038 - i * 0.012, length, 0.01), INK if i < 2 else Color.FIREBRICK)
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	var now := Time.get_time_dict_from_system()
+	if now.second == last:
+		return
+	last = now.second
+	hands[0].rotation.z = -TAU * (now.hour + now.minute / 60.0) / 12.0
+	hands[1].rotation.z = -TAU * now.minute / 60.0
+	hands[2].rotation.z = -TAU * now.second / 60.0
