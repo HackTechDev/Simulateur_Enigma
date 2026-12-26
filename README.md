@@ -100,12 +100,18 @@ godot --path godot -- --settings "rotors=II IV V;rings=BUL;positions=BLA;plugboa
 godot --path godot --write-movie demo.avi --fixed-fps 25 -- --hide-box --type BONJOUR --quit-when-done
 ```
 
+## Déchiffrer avec des réglages connus
+
+Cliquez sur **Déchiffrer** en haut à droite. Les réglages actuels sont préremplis. Pour relire un message déjà tapé, choisissez **Charger le ruban et ses réglages de départ**. Pour un autre message, collez sa ligne de réglages ou son lien, puis saisissez le texte chiffré dans le champ dédié.
+
+Par exemple, avec `rotors=I-II-III&rings=AAA&positions=AAA&reflector=B`, le message `BDZGO` donne `AAAAA`. Cliquez sur **Déchiffrer**, puis sur **Copier le résultat**. La machine 3D et son ruban restent inchangés.
+
 ## Tests
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (88 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (227 tests, affichage requis)
-godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur (132 tests, affichage requis)
+godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur, déchiffrement (143 tests, affichage requis)
 node tools/test_website.js                                              # démo du site (4 tests)
 ```
 

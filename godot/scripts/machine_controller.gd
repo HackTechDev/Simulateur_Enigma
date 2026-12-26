@@ -404,6 +404,14 @@ func reset(positions := "AAA") -> void:
 ## ukw_d ("AC BZ …"), plugboard ("AV BS …"), greek, greek_ring, greek_position, uhr,
 ## uhr_position. Renvoie un message d'erreur ou "".
 func apply_settings(st: Dictionary) -> String:
+	return _configure(st, true)
+
+
+func validate_settings(st: Dictionary) -> String:
+	return _configure(st, false)
+
+
+func _configure(st: Dictionary, apply: bool) -> String:
 	var rotors: PackedStringArray = st.get("rotors", enigma.rotor_names)
 	if rotors.size() != 3 or rotors[0] == rotors[1] or rotors[0] == rotors[2] or rotors[1] == rotors[2]:
 		return "Chaque rotor ne peut être utilisé qu'une fois."
@@ -438,6 +446,8 @@ func apply_settings(st: Dictionary) -> String:
 		return "L'Uhr demande exactement 10 paires de fiches."
 	if uhr_pos < 0 or uhr_pos > 39:
 		return "Position de l'Uhr : de 00 à 39."
+	if not apply:
+		return ""
 	release_key()
 	enigma.set_rotors(rotors)
 	enigma.set_rings(st.get("rings", enigma.get_rings()))

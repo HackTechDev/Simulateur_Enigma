@@ -128,6 +128,16 @@ func _ready() -> void:
 	open.focus_mode = Control.FOCUS_NONE
 	open.pressed.connect(func(): settings.toggle(not settings.visible))
 	add_child(open)
+	var decrypt := Button.new()
+	decrypt.text = "Déchiffrer"
+	decrypt.focus_mode = Control.FOCUS_NONE
+	decrypt.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	decrypt.offset_left = -378
+	decrypt.offset_right = -258
+	decrypt.offset_top = 104
+	decrypt.offset_bottom = 136
+	decrypt.pressed.connect(_open_decrypt)
+	add_child(decrypt)
 	settings = SettingsPanel.new()
 	settings.controller = controller
 	settings.hud = self
@@ -381,3 +391,13 @@ func _place_plug_list() -> void:
 func _process(_delta: float) -> void:
 	if plug_list.visible:
 		_place_plug_list()
+
+
+func _open_decrypt() -> void:
+	var dialog := preload("res://scripts/decrypt_dialog.gd").new()
+	dialog.controller = controller
+	dialog.start_line = tape_start
+	dialog.tape = _output_text
+	dialog.original = _input_text
+	add_child(dialog)
+	dialog.popup_centered_clamped(Vector2i(720, 500))

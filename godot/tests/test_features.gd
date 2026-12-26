@@ -4,7 +4,7 @@
 #          … -- --only _link,_slow   pour quelques parties seulement
 extends "res://tests/test_interaction.gd"
 
-const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow", "_held_keys", "_one_typing", "_greek_letters", "_paste", "_long_tape"]
+const TESTS := ["_preferences", "_operator", "_morse", "_form", "_link", "_shared", "_slow", "_follow", "_held_keys", "_one_typing", "_greek_letters", "_paste", "_long_tape", "_decrypt_dialog"]
 
 
 func _run() -> void:
@@ -586,3 +586,49 @@ func _long_tape() -> void:
 	SessionStore.path = "user://session.cfg"
 	ctrl.apply_settings(SettingsCode.complete({}))
 	main.hud.clear_tape()
+
+
+func _decrypt_dialog() -> void:
+	var hud = main.get_node("Hud")
+	var original := SettingsCode.encode(ctrl.enigma)
+	var previous: Array = hud.get_tape()
+	var start: String = hud.tape_start
+	var reference := "rotors=I-II-III&rings=AAA&positions=AAA&reflector=B"
+	ctrl.apply_settings(SettingsCode.complete(SettingsCode.parse(reference)))
+	hud.clear_tape()
+	ctrl.type_text("AAAAA")
+	var before := SettingsCode.encode(ctrl.enigma)
+	for button in hud.get_children():
+		if button is Button and button.text == "Déchiffrer":
+			button.pressed.emit()
+	await _frames(3)
+	var dialog = hud.get_child(-1)
+	check("fenêtre de déchiffrement", dialog is Window, true)
+	if dialog is Window:
+		dialog._load_tape()
+		dialog._decrypt()
+		check("départ du ruban", dialog.result.text, "AAAAA")
+		check("copie disponible", dialog.copy.disabled, false)
+		dialog.original = "ZZZZZ"
+		dialog._decrypt()
+		check("ruban incohérent signalé", dialog.result.text, "")
+		dialog.line.text = "#" + reference
+		dialog.cipher.text = "bdz go"
+		dialog._decrypt()
+		check("lien et groupes de lettres", dialog.result.text, "AAAAA")
+		dialog.line.text = reference.replace("I-II-III", "I-I-III")
+		dialog._decrypt()
+		check("rotors en double refusés", dialog.result.text, "")
+		check("copie désactivée", dialog.copy.disabled, true)
+		dialog.line.text = reference
+		dialog.cipher.text = "123"
+		dialog._decrypt()
+		check("message vide signalé", dialog.status.text.is_empty(), false)
+		dialog.close_requested.emit()
+		await _frames(3)
+		check("fenêtre libérée", is_instance_valid(dialog), false)
+	check("positions intactes", SettingsCode.encode(ctrl.enigma), before)
+	check("ruban intact", hud.get_tape(), ["AAAAA", "BDZGO"])
+	ctrl.apply_settings(SettingsCode.complete(SettingsCode.parse(original)))
+	hud.set_tape(previous[0], previous[1])
+	hud.tape_start = start
