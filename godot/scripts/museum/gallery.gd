@@ -47,12 +47,23 @@ func _ready() -> void:
 	body.add_theme_constant_override("separation", 12)
 	model.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(model)
-	label(column, "Maquette illustrative   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
+	model.selected.connect(_detail)
+	body.add_child(side)
+	side.custom_minimum_size.x = 354
+	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(page)
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_theme_constant_override("separation", 12)
+	side.hide()
+	label(column, "Maquette illustrative   ·   Clic pour la fiche   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
 	column.add_child(controls)
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
 	button(controls, "Façade", func(): _view(-0.12))
 	button(controls, "Câblage arrière", func(): _view(PI))
+	var split := button(controls, "Vue éclatée", func(): model.separate(not model.exploded))
+	split.toggle_mode = true
+	button(controls, "Fiches", _detail.bind(0))
 	_refresh()
 
 
@@ -156,3 +167,35 @@ func _view(angle: float) -> void:
 	model.pitch = 0.1
 	model.distance = 5.2
 	model.frame()
+
+
+const DETAILS := [
+	["01   /   Bâti", "Le coffret métallique porte les trois bancs de tambours. Les montants latéraux et les traverses maintiennent les ensembles en place. La vue éclatée sépare les pièces pour la visite."],
+	["02   /   Tambours", "La façade présente trois bancs de douze colonnes. Chaque colonne porte trois tambours amovibles, soit 108 au total. Les repères blancs rendent visible leur rotation. Les vitesses sont illustratives."],
+	["03   /   Tableau arrière", "Les opératrices manipulaient des cordons et des prises au dos du meuble. Sur la maquette, les boucles colorées évoquent les faisceaux de câbles. Leur disposition est décorative."],
+]
+var side := ScrollContainer.new()
+var page := VBoxContainer.new()
+
+
+func _page(heading: String) -> void:
+	for child in page.get_children():
+		page.remove_child(child)
+		child.queue_free()
+	side.show()
+	side.scroll_vertical = 0
+	button(page, "Fermer le volet", side.hide)
+	paragraph(heading, 21, GOLD)
+
+
+func paragraph(value: String, points := 16, ink := IVORY) -> Label:
+	var item := label(page, value, points, ink)
+	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return item
+
+
+func _detail(index: int) -> void:
+	_page(DETAILS[index][0])
+	paragraph(DETAILS[index][1])
+	for i in DETAILS.size():
+		button(page, DETAILS[i][0], _detail.bind(i))

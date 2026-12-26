@@ -131,6 +131,12 @@ func frame() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			pressed_at = event.position
+		elif pressed_at.distance_to(event.position) < 5:
+			var id := pick(event.position)
+			if id >= 0: selected.emit(id)
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		yaw -= event.relative.x * 0.008
 		pitch = clampf(pitch + event.relative.y * 0.008, -1.3, 1.3)
@@ -139,3 +145,43 @@ func _gui_input(event: InputEvent) -> void:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 2, 9)
 			frame()
+
+
+signal selected(index: int)
+
+var exploded := false
+var movement: Tween
+var pressed_at := Vector2.ZERO
+
+
+func separate(value: bool) -> void:
+	exploded = value
+	if movement:
+		movement.kill()
+	movement = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	movement.tween_property(spindle, "position:z", 1.15 if value else 0.0, 0.6)
+	movement.tween_property(loom, "position:z", -1.15 if value else 0.0, 0.6)
+	yaw = -0.97 if value else -0.15
+	pitch = 0.27 if value else 0.13
+	distance = 6.8 if value else 5.2
+	frame()
+
+
+func pick(point: Vector2) -> int:
+	var origin := camera.project_ray_origin(point)
+	var ray := camera.project_ray_normal(point)
+	var best := INF
+	var id := -1
+	for part in [cabinet, spindle, loom]:
+		var bounds := AABB(Vector3(-1.92, -1.21, -0.33), Vector3(3.84, 2.42, 0.66))
+		if part == spindle:
+			bounds = AABB(Vector3(-1.76, -1.06, 0.34), Vector3(3.22, 2.12, 0.19))
+		if part == loom:
+			bounds = AABB(Vector3(-1.74, -1.06, -0.60), Vector3(3.48, 2.12, 0.26))
+		var hit = bounds.intersects_ray(origin - part.position, ray)
+		if hit != null:
+			var dist := origin.distance_to(hit + part.position)
+			if dist < best:
+				best = dist
+				id = [cabinet, spindle, loom].find(part)
+	return id
