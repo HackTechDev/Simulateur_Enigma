@@ -53,6 +53,7 @@ func _ready() -> void:
 	model.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(model)
 	model.selected.connect(_detail)
+	_setup_twin()
 	body.add_child(side)
 	side.custom_minimum_size.x = 354
 	side.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -295,6 +296,9 @@ func _document(i: int) -> void:
 	_page(entry.title)
 	button(page, "Tous les dossiers", _archives)
 	paragraph(entry.description, 15)
+	if host:
+		button(page, "Appliquer ces réglages à Enigma", _transfer)
+		transfer_status = paragraph("Le transfert remplace les réglages actuels.", 14, GOLD)
 	var paper := PanelContainer.new()
 	paper.add_theme_stylebox_override("panel", plate(Color("e5d7b4"), 14))
 	page.add_child(paper)
@@ -346,3 +350,41 @@ func _print_strip() -> void:
 		receipt.text = "CONFORME   /   %d LETTRES" % count if printout == original else "ÉCART AVEC LA TRANSCRIPTION"
 	else:
 		receipt.text = "En attente" if count == 0 else "Réception   %d / %d" % [count, printout.length()]
+
+
+var twin := SubViewportContainer.new()
+var transfer_status: Label
+
+
+func _setup_twin() -> void:
+	body.add_child(twin)
+	twin.stretch = true
+	twin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	twin.hide()
+	if not host:
+		return
+	var screen := SubViewport.new()
+	screen.world_3d = host.get_world_3d()
+	screen.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	twin.add_child(screen)
+	var lens := Camera3D.new()
+	screen.add_child(lens)
+	lens.near = 0.02
+	lens.fov = 43
+	lens.position = Vector3(0.27, 0.75, 0.67)
+	lens.look_at(Vector3(0, 0.13, 0))
+	lens.environment = host.camera.environment
+	var toggle := button(controls, "Côte à côte", func(): twin.visible = not twin.visible)
+	toggle.toggle_mode = true
+
+
+func _transfer() -> void:
+	if not host or record < 0:
+		return
+	if host.controller.auto_typing or not host.tutorial.user_state.is_empty():
+		transfer_status.text = "Terminez la frappe ou le didacticiel avant le transfert."
+		return
+	var st := SettingsCode.complete(HistoricalMessages.MESSAGES[record].settings)
+	st.rotors = PackedStringArray(st.rotors)
+	var error: String = host.controller.apply_settings(st)
+	transfer_status.text = error if error else "Réglages appliqués à Enigma. Ruban conservé."
