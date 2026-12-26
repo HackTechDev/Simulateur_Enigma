@@ -39,6 +39,11 @@ func _ready() -> void:
 	meter.add_theme_stylebox_override("normal", plate(Color("080e0f"), 6))
 	meter.add_theme_font_size_override("font_size", 20)
 	meter.add_theme_color_override("font_color", IVORY)
+	add_child(hum)
+	var sound := button(header, "Son", func(): _audio(not audio_on))
+	sound.toggle_mode = true
+	sound.button_pressed = host != null and host.sfx.enabled
+	_audio(sound.button_pressed)
 	power = button(header, "Alimentation", _power)
 	full = button(header, "Plein écran", _fullscreen)
 	button(header, "Fermer", queue_free)
@@ -126,18 +131,21 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 
 func _power() -> void:
+	_click()
 	powered = not powered
 	running = false
 	_refresh()
 
 
 func _restart() -> void:
+	_click()
 	elapsed = 0
 	running = powered
 	_refresh()
 
 
 func _toggle() -> void:
+	_click()
 	if elapsed >= duration:
 		elapsed = 0
 	running = powered and not running
@@ -154,6 +162,7 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	model.animate(elapsed)
+	hum.volume_db = -14 if running else -27
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
 	power.text = "Couper" if powered else "Allumer"
@@ -199,3 +208,21 @@ func _detail(index: int) -> void:
 	paragraph(DETAILS[index][1])
 	for i in DETAILS.size():
 		button(page, DETAILS[i][0], _detail.bind(i))
+
+
+var hum := preload("res://scripts/museum/ambience.gd").new()
+var audio_on := false
+
+
+func _audio(active: bool) -> void:
+	audio_on = active
+	if not active:
+		hum.stop()
+	elif not hum.playing:
+		hum.play()
+	hum.volume_db = -14 if running else -27
+
+
+func _click() -> void:
+	if audio_on and host:
+		host.sfx.play("detent", -3)
