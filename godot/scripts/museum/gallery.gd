@@ -1,0 +1,147 @@
+extends Window
+
+const GOLD := Color("efc878")
+const IVORY := Color("f6efdb")
+const STEEL := Color("283938")
+var host: Node
+var column := VBoxContainer.new()
+var body := HBoxContainer.new()
+var controls := HFlowContainer.new()
+var meter := Label.new()
+var lamps := Label.new()
+var elapsed := 0.0
+var running := false
+var powered := true
+var duration := 24.0
+var play: Button
+var power: Button
+var full: Button
+var previous := Rect2i()
+
+
+func _ready() -> void:
+	title = "Bletchley Park  ·  Musée de la Bombe"
+	transient = true
+	exclusive = true
+	close_requested.connect(queue_free)
+	var shell := PanelContainer.new()
+	add_child(shell)
+	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shell.add_theme_stylebox_override("panel", plate(Color("101d1e"), 14))
+	shell.add_child(column)
+	column.add_theme_constant_override("separation", 10)
+	var header := HFlowContainer.new()
+	column.add_child(header)
+	label(header, "BLETCHLEY PARK    /    BOMBE", 21, GOLD)
+	header.add_child(lamps)
+	header.add_child(meter)
+	meter.add_theme_stylebox_override("normal", plate(Color("080e0f"), 6))
+	meter.add_theme_font_size_override("font_size", 20)
+	meter.add_theme_color_override("font_color", IVORY)
+	power = button(header, "Alimentation", _power)
+	full = button(header, "Plein écran", _fullscreen)
+	button(header, "Fermer", queue_free)
+	column.add_child(body)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 12)
+	var dashboard := label(body, "BOMBE   •   01\n\nDémonstration mécanique\nCycle illustratif de 24 secondes", 26)
+	dashboard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dashboard.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(controls)
+	play = button(controls, "Démonstration", _toggle)
+	button(controls, "Recommencer", _restart)
+	_refresh()
+
+
+static func plate(color: Color, padding: int) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_content_margin_all(padding)
+	style.set_corner_radius_all(4)
+	style.set_border_width_all(1)
+	style.border_color = color.lightened(0.21)
+	style.border_width_bottom = 3
+	return style
+
+
+static func label(parent: Control, value: String, points := 16, ink := IVORY) -> Label:
+	var item := Label.new()
+	item.text = value
+	item.add_theme_color_override("font_color", ink)
+	item.add_theme_font_size_override("font_size", points)
+	parent.add_child(item)
+	return item
+
+
+static func button(parent: Control, caption: String, action: Callable) -> Button:
+	var item := Button.new()
+	item.text = caption
+	item.add_theme_stylebox_override("normal", plate(STEEL, 9))
+	item.add_theme_stylebox_override("hover", plate(Color("42605b"), 9))
+	item.add_theme_stylebox_override("pressed", plate(Color("76532d"), 9))
+	item.add_theme_color_override("font_color", IVORY)
+	item.pressed.connect(action)
+	parent.add_child(item)
+	return item
+
+
+func _fullscreen() -> void:
+	if previous.has_area():
+		if not is_embedded(): mode = Window.MODE_WINDOWED
+		size = previous.size
+		position = previous.position
+		previous = Rect2i()
+		full.text = "Plein écran"
+	else:
+		previous = Rect2i(position, size)
+		if is_embedded():
+			size = get_parent().get_viewport().get_visible_rect().size
+			position = Vector2i.ZERO
+		else:
+			mode = Window.MODE_FULLSCREEN
+		full.text = "Restaurer"
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if previous.has_area():
+			_fullscreen()
+		else:
+			queue_free()
+		set_input_as_handled()
+
+
+func _power() -> void:
+	powered = not powered
+	running = false
+	_refresh()
+
+
+func _restart() -> void:
+	elapsed = 0
+	running = powered
+	_refresh()
+
+
+func _toggle() -> void:
+	if elapsed >= duration:
+		elapsed = 0
+	running = powered and not running
+	_refresh()
+
+
+func _process(delta: float) -> void:
+	if running:
+		elapsed = minf(duration, elapsed + delta)
+		if elapsed >= duration:
+			running = false
+		_refresh()
+
+
+func _refresh() -> void:
+	play.disabled = not powered
+	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
+	power.text = "Couper" if powered else "Allumer"
+	meter.text = " %02d  ·  %02d  s " % [int(elapsed), int(elapsed * 100) % 100]
+	lamps.text = "  ●  " + ("EN MARCHE" if running else ("ARRÊT" if not powered else "VEILLE"))
+	lamps.modulate = (Color("95e3af") if int(elapsed * 4) % 2 == 0 else Color("69b88d")) if running else (GOLD if powered else Color.GRAY)

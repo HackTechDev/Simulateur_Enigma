@@ -138,6 +138,20 @@ func _ready() -> void:
 	bombe.offset_bottom = 136
 	bombe.pressed.connect(_open_bombe)
 	add_child(bombe)
+	var museum := Button.new()
+	museum.text = "Musée Bombe"
+	museum.focus_mode = Control.FOCUS_NONE
+	museum.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	museum.offset_left = -540
+	museum.offset_right = -386
+	museum.offset_top = 104
+	museum.offset_bottom = 136
+	museum.pressed.connect(func():
+		var gallery := preload("res://scripts/museum/gallery.gd").new()
+		gallery.host = get_parent()
+		add_child(gallery)
+		gallery.popup_centered_clamped(Vector2i(1260, 810), 0.96))
+	add_child(museum)
 	var decrypt := Button.new()
 	decrypt.text = "Déchiffrer"
 	decrypt.focus_mode = Control.FOCUS_NONE
