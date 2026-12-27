@@ -16,6 +16,9 @@ func _run() -> void:
 	g.show()
 	await process_frame
 	assert(g.model.wheels.size() == 108)
+	for wheel in g.model.wheels:
+		assert(wheel.parts.size() == 7)
+		assert(wheel.get_child_count() == 1)
 	assert(g.model.wheels[0].get_child(0).mesh.get_surface_count() == 1)
 	g._view(PI)
 	assert(g.model.camera.position.z < 0)
@@ -89,6 +92,7 @@ func _run() -> void:
 	assert(g.model.wheels[35].position == g.model.homes[35])
 	g.model.lift(107)
 	assert(g.inspection.visible and g.inspection.piece != null)
+	assert(g.inspection.piece.get_child(0).get_child_count() == 8)
 	g.model.replace_wheel()
 	assert(not g.inspection.visible)
 	for step in range(1, 5):

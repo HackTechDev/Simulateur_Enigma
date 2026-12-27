@@ -11,6 +11,8 @@ var camera := Camera3D.new()
 var cabinet := Node3D.new()
 var spindle := Node3D.new()
 var loom := Node3D.new()
+const Drum := preload("res://scripts/museum/drum.gd")
+var batch_drums := true
 var wheels: Array[Node3D] = []
 var reduced := false
 var fine_details: Array[Node3D] = []
@@ -57,6 +59,9 @@ func _ready() -> void:
 	_patina()
 	viewport.add_child(room)
 	room.build(self)
+	# Les répliques latérales ont déjà copié les pièces de la maquette.
+	if batch_drums:
+		Drum.batch(spindle, wheels)
 	room.hide()
 	resized.connect(frame)
 	frame()
@@ -108,7 +113,7 @@ func _build() -> void:
 		for col in 12:
 			var x := (col - 5.5) * 0.265 - 0.15
 			for row in 3:
-				var wheel := Node3D.new()
+				var wheel := Drum.new()
 				wheel.position = Vector3(x, h + (1 - row) * 0.211, 0.35)
 				spindle.add_child(wheel)
 				wheels.append(wheel)

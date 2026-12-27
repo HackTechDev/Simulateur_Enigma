@@ -32,7 +32,7 @@ func examine(wheel: Node3D) -> void:
 		piece.free()
 	piece = Node3D.new()
 	screen.add_child(piece)
-	var replica := wheel.duplicate(0) as Node3D
+	var replica: Node3D = wheel.inspection_copy()
 	piece.add_child(replica)
 	replica.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.053))
 	replica.get_child(0).show()

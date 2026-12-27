@@ -37,3 +37,26 @@ Les [tests du musée](godot/tests/test_museum.gd) vérifient que les 108 tambour
 ## 2.6 — Mode cinématique
 
 26. **Rendu argentique.** Dans **Musée Bombe → Préférences → Pellicule**, activez séparément le noir et blanc, le grain, les poussières et la profondeur de champ. La mise au point suit le centre de la vue. Les effets sont désactivés par défaut et mémorisés dans le profil. Le mode de réduction des mouvements fige le grain et les poussières. Les commandes et les volets restent nets.
+
+![Salle du musée avec les quatre effets de pellicule activés](docs/captures/musee-argentique.jpg)
+
+## 2.7 — Performances
+
+31. **Rendu des tambours.** Sept lots `MultiMeshInstance3D` dessinent les 756 pièces répétées des 108 tambours. Les gravures conservent leur seuil de visibilité individuel. Le glisser-déposer, la vue éclatée et l’examen isolé restent disponibles.
+
+### Mesure des appels de dessin
+
+Le [banc de mesure](godot/tests/benchmark_museum.gd) relève les appels de dessin visibles du viewport 3D de 1 100 × 700 pixels, hors interface, sans effets de pellicule. Les chiffres ci-dessous sont les médianes de 15 images après 5 images de chauffe, sous Godot 4.7.2, Vulkan Mobile, Intel HD Graphics 630. Le gain en images par seconde dépend du matériel et de la scène.
+
+| Vue | Pièces individuelles | MultiMesh | Réduction |
+|---|---:|---:|---:|
+| Face | 1 690 | 941 | 44,3 % |
+| Gros plan | 1 089 | 595 | 45,4 % |
+| Salle | 2 014 | 1 265 | 37,2 % |
+
+Pour reproduire la comparaison depuis la racine du projet, avec un affichage graphique actif, exécutez les deux commandes suivantes.
+
+```bash
+godot --path godot --script res://tests/benchmark_museum.gd -- --individual
+godot --path godot --script res://tests/benchmark_museum.gd
+```

@@ -45,6 +45,8 @@ func _run() -> void:
 	var tray: Vector2 = model.global_position + model.camera.unproject_position(model.TRAY + Vector3.BACK * 0.14)
 	await drag(g, pos, tray)
 	assert(model.detached == 53 and g.inspection.visible)
+	check_instances(model.wheels[53])
+	check_instances(model.wheels[54])
 	await drag(g, tray, pos)
 	assert(model.detached == -1 and not g.inspection.visible)
 	g._step(4)
@@ -58,6 +60,7 @@ func _run() -> void:
 	await create_timer(0.75).timeout
 	for i in 108:
 		assert(model.wheels[i].position == model.homes[i])
+		check_instances(model.wheels[i])
 	g.side.hide()
 	g._walk()
 	var start: Vector2 = model.walk.position
@@ -125,3 +128,9 @@ func drag(window: Window, start: Vector2, end: Vector2) -> void:
 	release.position = end
 	window.push_input(release)
 	await process_frame
+
+
+func check_instances(wheel: Node3D) -> void:
+	for part in wheel.parts:
+		var pose: Transform3D = part.group.multimesh.get_instance_transform(part.index)
+		assert(pose.is_equal_approx(wheel.transform * part.offset))

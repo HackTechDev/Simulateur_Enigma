@@ -1,6 +1,6 @@
 # Améliorations possibles du Musée Bombe
 
-Les pistes 1 à 18 et 26 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
+Les pistes 1 à 18, 26 et 31 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
 
 Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro pour faciliter le suivi dans les commits. Les versions, les priorités et les estimations d’effort sont indicatives.
 
@@ -10,7 +10,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 |---|---|---|---|
 | 2.5 | Carrière, chronologie et comparaison des machines | 19 à 24 | Haute |
 | 2.6 | Mode cinématique et export | 25, 27 et 28 | Haute |
-| 2.7 | Traductions, accessibilité et performances Web | 29 à 34 | Moyenne |
+| 2.7 | Traductions, accessibilité et performances Web | 29, 30 et 32 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
 
 ## 2.5 — Carrière et médiation historique
@@ -61,7 +61,9 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 
 29. **Traductions** (gros). Extraire les textes de l’interface, des fiches, des quiz et des missions pour proposer français, anglais et allemand. Conserver les transcriptions historiques dans leur langue d’origine.
 30. **Commandes tactiles** (moyen). Gérer rotation au doigt, zoom par pincement et manipulation des pièces. Prévoir des boutons pour les actions qui nécessitent un clavier.
-31. **Rendu des tambours** (moyen). Mesurer les appels de dessin avant et après un essai avec `MultiMeshInstance3D`. Vérifier que la sélection individuelle et le retrait des tambours restent possibles.
+
+<!-- Piste 31 transférée dans FEATURES_BOMB.md -->
+
 32. **Niveaux de détail adaptatifs** (moyen). Simplifier les pièces éloignées et réserver les gravures, vis et petits mécanismes aux plans rapprochés.
 33. **Version Web** (gros). Mesurer le temps de chargement, la mémoire et la fluidité en vue simple, en vue double et dans la salle complète. Comparer les résultats sur ordinateur et tablette.
 34. **Tests automatisés** (moyen). Étendre [les tests du musée](godot/tests/test_museum.gd) et [les tests graphiques](godot/tests/test_museum_ui.gd) aux missions, aux langues et aux prochains modes de caméra.
