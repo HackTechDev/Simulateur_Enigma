@@ -60,7 +60,11 @@ func _ready() -> void:
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 12)
 	side.hide()
-	label(column, "Maquette illustrative   ·   Clic pour la fiche   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
+	var hint := label(column, "Maquette illustrative   ·   Clic pour la fiche   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	size_changed.connect(func():
+		side.custom_minimum_size.x = clampf(size.x * 0.43, 268, 354)
+		hint.visible = size.y >= 540)
 	column.add_child(controls)
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
@@ -194,6 +198,9 @@ func _view(angle: float) -> void:
 	_manual()
 	model.yaw = angle
 	model.pitch = 0.1
+	model.target = Vector3.ZERO
+	model.room_enabled = false
+	visit.set_pressed_no_signal(false)
 	model.distance = 5.2
 	model.frame()
 
@@ -267,6 +274,8 @@ func _chapter(i: int) -> void:
 	var entry: Array = History.VISIT[i]
 	_page("%d / 6   ·   %s" % [i + 1, entry[0]])
 	split.button_pressed = i == 3
+	model.visit(false)
+	visit.set_pressed_no_signal(false)
 	model.separate(i == 3)
 	model.yaw = entry[5]
 	model.frame()
@@ -313,6 +322,7 @@ func _document(i: int) -> void:
 	_page(entry.title)
 	button(page, "Tous les dossiers", _archives)
 	paragraph(entry.description, 15)
+	button(page, "Rejouer la transmission", _restart)
 	if host:
 		button(page, "Appliquer ces réglages à Enigma", _transfer)
 		transfer_status = paragraph("Le transfert remplace les réglages actuels.", 14, GOLD)
@@ -334,7 +344,6 @@ func _document(i: int) -> void:
 	elapsed = 0
 	running = false
 	_refresh()
-	button(page, "Rejouer la transmission", _restart)
 	paragraph("Reconstitution à réglages connus. Les mouvements de la maquette accompagnent le récit.", 14)
 
 
@@ -388,8 +397,13 @@ func _setup_twin() -> void:
 	screen.add_child(lens)
 	lens.near = 0.02
 	lens.fov = 43
-	lens.position = Vector3(0.27, 0.75, 0.67)
-	lens.look_at(Vector3(0, 0.13, 0))
+	var fit := func():
+		var target := Vector3(0, 0.13, 0)
+		var ratio := twin.size.y / maxf(twin.size.x, 1)
+		lens.position = target + Vector3(0.27, 0.62, 0.67) * maxf(1, ratio * 0.84)
+		lens.look_at(target)
+	twin.resized.connect(fit)
+	fit.call()
 	lens.environment = host.camera.environment
 	var toggle := button(controls, "Côte à côte", func(): twin.visible = not twin.visible)
 	toggle.toggle_mode = true

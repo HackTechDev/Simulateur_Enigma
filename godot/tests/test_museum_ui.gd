@@ -38,6 +38,9 @@ func _run() -> void:
 	assert(g.side.visible)
 	g.model.visit(false)
 	g.twin.show()
+	g.size = Vector2i(780, 560)
+	await process_frame
+	assert(g.column.size.x <= g.size.x)
 	for i in HistoricalMessages.MESSAGES.size():
 		g._document(i)
 		g._transfer()
