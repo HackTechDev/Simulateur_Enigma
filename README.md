@@ -120,6 +120,19 @@ Depuis la scène principale, cliquez sur **Musée Bombe**, puis sur **Salle 1940
 
 Les chapitres s’appuient sur les notices du National Museum of Computing consacrées à [la Bombe](https://www.tnmoc.org/bombe), aux [travaux polonais](https://www.tnmoc.org/news-releases/2018/9/24/job-up-bombe-finds-enigma-key-again) et aux [témoignages des opératrices](https://www.tnmoc.org/news-releases/2018/6/25/crowdfunded-bombe-gallery-opened). La disposition des tambours suit la [description du Rutherford Journal](https://museum.cs.auckland.ac.nz/rutherfordjournal/article030108.html). Pour le contexte naval, voir [Ultra and the Campaign Against U-boats](https://www.history.navy.mil/content/history/nhhc/research/library/online-reading-room/title-list-alphabetically/u/current-doctrine-submarines-usf-25-a.html).
 
+### Visite libre et préférences
+
+Cliquez sur **Marcher** pour entrer dans la salle. Utilisez **ZQSD** ou les **flèches** pour vous déplacer, puis maintenez le bouton gauche de la souris en glissant pour regarder autour de vous. **Échap** rend la main à la caméra orbitale. La maquette centrale reste interactive. Les deux répliques latérales sont fixes.
+
+![La salle du musée de nuit, sous la pluie](docs/captures/musee-nuit.jpg)
+
+- **Mobilier.** Chaque colonne de tiroirs ouvre un dossier différent. Cliquez à nouveau sur le tiroir pour le refermer. Au fond de la salle, derrière le point de départ, cliquez sur les portes de l’armoire.
+- **Objets.** Cliquez sur le téléphone, la radio, le calendrier ou la carte, ou utilisez le bouton **Objets**. Choisissez une année entre 1940 et 1945 pour consulter le calendrier ou écouter le bulletin correspondant. Chaque bulletin est accompagné de sa transcription.
+- **Préférences.** Réglez l’éclairage de nuit, la pluie, les ombres, les gravures et les mouvements. La réduction des mouvements désactive la visite filmée et les vibrations, rend les transitions de l’atelier instantanées et fige la pluie. Les curseurs de volume règlent séparément le moteur, les commandes, le téléimprimeur, la salle et la radio. Le son général du simulateur doit être actif à l’ouverture.
+- **Reprise.** Le musée conserve ses réglages et sa progression dans `user://museum.cfg`. Dans **Préférences**, reprenez le dernier chapitre ou dossier, ou choisissez **Recommencer la visite** pour réinitialiser la progression sans effacer la session Enigma. La marche reprend au dernier emplacement en cliquant sur **Marcher**. L’option `--fresh` désactive le chargement et l’enregistrement du profil du musée.
+
+Les six bulletins sont des reconstitutions originales lues par eSpeak NG en français. Leur chronologie s’appuie sur les [repères historiques de l’USHMM](https://encyclopedia.ushmm.org/content/en/article/world-war-ii-key-dates). Le littoral de la carte provient de [Natural Earth, données du domaine public](https://www.naturalearthdata.com/about/terms-of-use/). La carte ne représente pas les frontières de guerre.
+
 ### Atelier mécanique
 
 Ouvrez **Musée Bombe → Mécanicien**. Les trois boutons **Volet** ouvrent les compartiments de droite. Lancez **Démonstration** pour observer les engrenages décoratifs, le démarrage et le freinage des tambours.

@@ -155,20 +155,24 @@ func _run() -> void:
 	assert(g.model.sun.light_energy < 0.3 and room.window_material.get_shader_parameter("rain"))
 	g.model.visit(false)
 	assert(g.model.sun.light_energy > 1)
-	g._save()
-	g.hide()
+	var saved_path := g.profile_path
+	var saved_position: Vector2 = walk.position
+	g.close_requested.emit()
+	await process_frame
+	await process_frame
+	assert(not is_instance_valid(g))
 	var restored := Gallery.new()
-	restored.profile_path = g.profile_path
+	restored.profile_path = saved_path
 	root.add_child(restored)
 	assert(restored.passed.size() == 6 and restored.chapter == 5 and restored.record == 0)
 	assert(restored.guided.disabled and not restored.model.fine_details[0].visible)
-	assert(restored.year == 5 and restored.model.walk.position.is_equal_approx(walk.position))
+	assert(restored.year == 5 and restored.model.walk.position.is_equal_approx(saved_position))
 	assert(restored.model.doors[1].get_meta("open"))
 	restored._reset_visit()
 	assert(restored.passed.is_empty() and restored.chapter == -1)
 	restored.queue_free()
-	g.profile_path = ""
-	g.queue_free()
+	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(saved_path))
 	await create_timer(0.25).timeout
 	await process_frame
 	print("Musée : contrôles validés")

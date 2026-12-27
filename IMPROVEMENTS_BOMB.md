@@ -17,7 +17,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 | 2.7 | Traductions, accessibilité et performances Web | 29 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
 
-**Avancement.** Les pistes 1 à 10 sont intégrées dans l’[atelier mécanique](README.md#atelier-mécanique). Les pistes 11 à 38 restent proposées. Les numéros de version désignent les étapes de cette feuille de route.
+**Avancement.** Les pistes 1 à 10 sont intégrées dans l’[atelier mécanique](README.md#atelier-mécanique) et les pistes 11 à 18 dans la [visite libre et les préférences](README.md#visite-libre-et-préférences). Le profil prévoit la sauvegarde des missions et distinctions du futur mode carrière. Les pistes 19 à 38 restent proposées. Les numéros de version désignent les étapes de cette feuille de route.
 
 ## 2.1 — Finitions et réalisme mécanique
 
