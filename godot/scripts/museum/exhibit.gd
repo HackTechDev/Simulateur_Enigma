@@ -522,3 +522,16 @@ func _process(delta: float) -> void:
 	if walk.active and not walk.keys.is_empty():
 		walk.advance(delta)
 		walk.orient(camera)
+
+
+signal leave_requested
+
+
+func _input(event: InputEvent) -> void:
+	if not walk.active or not event is InputEventKey:
+		return
+	if event.keycode == KEY_ESCAPE and event.pressed:
+		leave_requested.emit()
+		get_viewport().set_input_as_handled()
+	elif walk.key(event):
+		get_viewport().set_input_as_handled()

@@ -59,6 +59,23 @@ func _run() -> void:
 	for i in 108:
 		assert(model.wheels[i].position == model.homes[i])
 	g.side.hide()
+	g._walk()
+	var start: Vector2 = model.walk.position
+	var key := InputEventKey.new()
+	key.keycode = KEY_Z
+	key.pressed = true
+	g.push_input(key)
+	for i in 4:
+		await process_frame
+	key.pressed = false
+	g.push_input(key)
+	assert(model.walk.position.y < start.y and model.walk.keys.is_empty())
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	g.push_input(escape)
+	await process_frame
+	assert(not model.walk.active and is_instance_valid(g))
 	g.twin.show()
 	g.size = Vector2i(780, 560)
 	await process_frame

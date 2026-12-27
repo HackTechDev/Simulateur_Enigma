@@ -73,10 +73,10 @@ func _ready() -> void:
 	column.add_child(controls)
 	orbit_help = hint.text
 	walk_button = button(controls, "Marcher", _walk)
+	model.leave_requested.connect(_walk)
 	model.returned.connect(func():
 		walk_button.text = "Marcher"
 		hint.text = orbit_help)
-	window_input.connect(_walk_input)
 	focus_exited.connect(func(): model.walk.keys.clear())
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
@@ -277,6 +277,8 @@ func _toggle_audio() -> void:
 func _audio(active: bool) -> void:
 	audio_on = active and (not host or host.sfx.enabled)
 	sound.set_pressed_no_signal(audio_on)
+	if is_instance_valid(listen):
+		listen.disabled = not audio_on
 	_mix()
 
 
@@ -695,6 +697,15 @@ func _restore() -> void:
 		model.pitch = clampf(pose.y, -1.3, 1.3)
 		model.distance = clampf(pose.z, 2, 13)
 		model.frame()
+	year = clampi(_read("year", 0), 0, 5)
+	model.room.year_label.text = str(1940 + year)
+	var where: Vector2 = _read("walk_position", model.walk.position)
+	if where.is_finite() and model.walk.free_at(where):
+		model.walk.position = where
+	var look: Vector2 = _read("look", Vector2(0, -0.15))
+	if look.is_finite():
+		model.walk.heading = look.x
+		model.walk.elevation = clampf(look.y, -1.35, 1.35)
 	var doors: int = _read("doors", 0)
 	for i in 3:
 		model.open_panel(i, bool(doors & (1 << i)))
@@ -709,6 +720,8 @@ func _save() -> void:
 			doors |= 1 << i
 	var values := {"chapter": chapter, "quiz": passed, "record": record, "missions": missions,
 		"awards": awards, "doors": doors, "room": model.room_enabled,
+		"year": year, "walk_position": model.walk.position,
+		"look": Vector2(model.walk.heading, model.walk.elevation),
 		"camera": Vector3(model.yaw, model.pitch, model.distance)}
 	for key in values:
 		profile.set_value("museum", key, values[key])
@@ -799,19 +812,12 @@ func _walk() -> void:
 	hint.text = "ZQSD ou flèches pour marcher   ·   Glisser pour regarder   ·   Clic pour examiner   ·   Échap pour revenir"
 
 
-func _walk_input(event: InputEvent) -> void:
-	if model.walk.active and event is InputEventKey:
-		if event.keycode == KEY_ESCAPE and event.pressed:
-			_walk()
-			set_input_as_handled()
-		elif model.walk.key(event):
-			set_input_as_handled()
-
 
 const Broadcasts := preload("res://scripts/museum/broadcasts.gd")
 const OBJECTS := ["Téléphone rouge", "Radio", "Calendrier", "Carte de l’Europe"]
 var radio := AudioStreamPlayer.new()
 var year := 0
+var listen: Button
 
 
 func _objects() -> void:
@@ -844,9 +850,9 @@ func _object(index: int) -> void:
 			if index == 1:
 				paragraph("Bulletin reconstitué   ·   Voix de synthèse", 14)
 				paragraph(Broadcasts.NEWS[year][0])
-				var listen := button(page, "Écouter le bulletin", _listen)
+				listen = button(page, "Écouter le bulletin", _listen)
 				listen.disabled = not audio_on
-				if not audio_on: paragraph("Activez le son pour écouter.", 14)
+				paragraph("La lecture nécessite le son du musée.", 14)
 				button(page, "Arrêter", radio.stop)
 			else:
 				button(page, "Bulletin de l’année", _object.bind(1))
