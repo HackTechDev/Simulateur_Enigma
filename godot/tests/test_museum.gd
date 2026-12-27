@@ -131,6 +131,9 @@ func _run() -> void:
 	assert(walk.position.y > 0.89 and walk.position.y < 1.0)
 	g._walk()
 	assert(not walk.active and walk.keys.is_empty())
+	assert(not walk.free_at(Vector2(5.45, 4.65)))
+	assert(not walk.free_at(Vector2(-3.75, 4.65)))
+	assert(walk.free_at(Vector2(2.5, 4.65)))
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path

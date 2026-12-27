@@ -42,6 +42,7 @@ func build(model: Node) -> void:
 	_desk()
 	_clock()
 	_enclose()
+	_aisles()
 	for x in [-2.4, 2.4]:
 		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
 		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
@@ -118,3 +119,38 @@ func _enclose() -> void:
 		exhibit.shape(enclosure, Vector3(x, 1.3, 2.85), Vector3(0.13, 5.3, 9.8), Color("847b62"))
 	exhibit.shape(enclosure, Vector3(0, 1.3, 7.7), Vector3(13, 5.3, 0.15), Color("907d64"))
 	exhibit.shape(enclosure, Vector3(0, 3.83, 2.85), Vector3(13, 0.12, 9.8), Color("786c56"))
+
+
+# Les deux répliques fixes partagent les maillages de la maquette centrale.
+func _aisles() -> void:
+	var batches := {}
+	for assembly in [exhibit.cabinet, exhibit.spindle, exhibit.loom]:
+		for part in assembly.find_children("*", "MeshInstance3D", true, false):
+			if not part.visible or not part.material_override or part.get_parent() == exhibit.marker:
+				continue
+			var key := Vector2i(part.mesh.get_instance_id() & 0x7fffffff, part.material_override.get_instance_id() & 0x7fffffff)
+			if not batches.has(key):
+				batches[key] = [part.mesh, part.material_override, []]
+			batches[key][2].append(part.global_transform)
+	for sign_x in [-1, 1]:
+		var station := Node3D.new()
+		enclosure.add_child(station)
+		station.position = Vector3(sign_x * 5.45, 0, 4.65)
+		station.rotation.y = -sign_x * PI / 2
+		for batch in batches.values():
+			var group := MultiMeshInstance3D.new()
+			var instances := MultiMesh.new()
+			instances.transform_format = MultiMesh.TRANSFORM_3D
+			instances.mesh = batch[0]
+			instances.instance_count = batch[2].size()
+			for i in instances.instance_count:
+				instances.set_instance_transform(i, batch[2][i])
+			group.multimesh = instances
+			group.material_override = batch[1]
+			station.add_child(group)
+		exhibit.walk.obstacles.append(Rect2(sign_x * 5.45 - 0.85, 2.48, 1.7, 4.34))
+		exhibit.shape(station, Vector3(0, -0.29, 1.7), Vector3(1.7, 0.10, 0.74), WOOD)
+		for x in [-0.73, 0.73]:
+			exhibit.shape(station, Vector3(x, -0.84, 1.7), Vector3(0.10, 1, 0.60), DARK)
+		exhibit.shape(station, Vector3(0, -0.22, 1.7), Vector3(0.56, 0.04, 0.39), PAPER)
+		exhibit.walk.obstacles.append(Rect2(sign_x * 3.75 - 0.58, 3.58, 1.16, 2.14))
