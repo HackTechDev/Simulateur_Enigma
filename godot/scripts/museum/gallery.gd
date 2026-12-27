@@ -178,12 +178,13 @@ func _process(delta: float) -> void:
 
 
 func _refresh() -> void:
-	model.animate(elapsed)
+	model.animate(elapsed, running, duration)
 	if guided.button_pressed:
 		model.tour(elapsed)
 	model.room.paper.position.y = 0.46 + 0.15 * elapsed / duration
 	_print_strip()
-	hum.volume_db = -14 if running else -27
+	hum.volume_db = -27 + 13 * model.speed
+	hum.pitch_scale = 0.75 + 0.35 * model.speed
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
 	power.set_pressed_no_signal(powered)
@@ -247,7 +248,8 @@ func _audio(active: bool) -> void:
 		hum.stop()
 	elif not hum.playing:
 		hum.play()
-	hum.volume_db = -14 if running else -27
+	hum.volume_db = -27 + 13 * model.speed
+	hum.pitch_scale = 0.75 + 0.35 * model.speed
 
 
 func _click() -> void:

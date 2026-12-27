@@ -67,6 +67,13 @@ func _run() -> void:
 	g.model.manual.emit()
 	assert(not g.guided.button_pressed)
 	assert(g.model.finishes[g.model.BRASS].roughness_texture != null)
+	g._restart()
+	g._process(1)
+	assert(is_equal_approx(g.model.speed, 0.5))
+	g._process(21)
+	assert(g.model.speed == 1)
+	g._process(2)
+	assert(g.model.speed == 0 and g.model.cabinet.position.x == 0)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

@@ -142,9 +142,21 @@ func _build() -> void:
 				prev = next
 
 
-func animate(time: float) -> void:
+var speed := 0.0
+
+
+func animate(time: float, active: bool, duration: float) -> void:
+	# Intégrale d'une rampe de deux secondes à chaque extrémité.
+	var left := duration - time
+	speed = clampf(minf(time, left) / 2, 0, 1) if active else 0.0
+	var phase := time - 1
+	if time < 2:
+		phase = time * time / 4
+	elif left < 2:
+		phase = duration - 2 - left * left / 4
+	cabinet.position.x = sin(time * 48) * 0.0016 * speed
 	for i in wheels.size():
-		wheels[i].rotation.z = i * 0.71 - time * [2.4, 1.7, 0.8][i % 3]
+		wheels[i].rotation.z = i * 0.71 - phase * [2.4, 1.7, 0.8][i % 3]
 
 
 func frame() -> void:
