@@ -64,12 +64,19 @@ func _ready() -> void:
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	page.add_theme_constant_override("separation", 12)
 	side.hide()
-	var hint := label(column, "Maquette illustrative   ·   Clic pour la fiche   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
+	hint = label(column, "Maquette illustrative   ·   Clic pour la fiche   /   Glisser pour tourner   ·   Molette pour zoomer   ·   Cycle de 24 s", 14, GOLD)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	size_changed.connect(func():
 		side.custom_minimum_size.x = clampf(size.x * 0.43, 268, 354)
 		hint.visible = size.y >= 540)
 	column.add_child(controls)
+	orbit_help = hint.text
+	walk_button = button(controls, "Marcher", _walk)
+	model.returned.connect(func():
+		walk_button.text = "Marcher"
+		hint.text = orbit_help)
+	window_input.connect(_walk_input)
+	focus_exited.connect(func(): model.walk.keys.clear())
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
 	guided = button(controls, "Visite filmée", _guide)
@@ -203,6 +210,7 @@ func _refresh() -> void:
 
 
 func _view(angle: float) -> void:
+	if model.walk.active: model.walking(false)
 	_manual()
 	model.yaw = angle
 	model.pitch = 0.1
@@ -755,3 +763,32 @@ func _apply_graphics() -> void:
 	guided.disabled = model.reduced
 	if model.reduced:
 		_manual()
+
+
+var walk_button: Button
+var hint: Label
+var orbit_help: String
+
+
+func _walk() -> void:
+	if model.walk.active:
+		model.walking(false)
+		return
+	_manual()
+	side.hide()
+	model.separate(false)
+	split.set_pressed_no_signal(false)
+	model.visit(true)
+	visit.set_pressed_no_signal(true)
+	model.walking(true)
+	walk_button.text = "Quitter la marche"
+	hint.text = "ZQSD ou flèches pour marcher   ·   Glisser pour regarder   ·   Clic pour examiner   ·   Échap pour revenir"
+
+
+func _walk_input(event: InputEvent) -> void:
+	if model.walk.active and event is InputEventKey:
+		if event.keycode == KEY_ESCAPE and event.pressed:
+			_walk()
+			set_input_as_handled()
+		elif model.walk.key(event):
+			set_input_as_handled()

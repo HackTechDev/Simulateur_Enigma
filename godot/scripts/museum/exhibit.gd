@@ -184,6 +184,9 @@ func animate(time: float, active: bool, duration: float) -> void:
 
 
 func frame() -> void:
+	if walk.active:
+		walk.orient(camera)
+		return
 	var radius := distance * maxf(1, 1.46 * size.y / maxf(1, size.x))
 	camera.position = target + Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch)) * radius
 	camera.look_at(target)
@@ -192,6 +195,13 @@ func frame() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if walk.active:
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			walk.heading -= event.relative.x * 0.005
+			walk.elevation = clampf(walk.elevation - event.relative.y * 0.005, -1.35, 1.35)
+			walk.orient(camera)
+			return
+		if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT: return
 	if workshop and _drag_event(event):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
@@ -223,6 +233,7 @@ var pressed_at := Vector2.ZERO
 
 
 func separate(value: bool, rear_only := false) -> void:
+	if walk.active: walking(false)
 	exploded = value
 	if movement:
 		movement.kill()
@@ -266,6 +277,7 @@ var room := preload("res://scripts/museum/room.gd").new()
 
 
 func visit(active: bool) -> void:
+	if walk.active: walking(false)
 	room_enabled = active
 	distance = 8.6 if active else 5.2
 	target = Vector3(0, 0.44, 0) if active else Vector3.ZERO
@@ -484,3 +496,26 @@ func graphics(shadows: bool, details: bool, reduce_motion: bool) -> void:
 		cabinet.position.x = 0
 	for part in fine_details:
 		part.visible = details
+
+
+var walk := preload("res://scripts/museum/walk.gd").new()
+signal returned
+
+
+func walking(active: bool) -> void:
+	walk.active = active
+	walk.keys.clear()
+	room.enclosure.visible = active
+	camera.fov = 70 if active else 36
+	if active:
+		room.show()
+		walk.orient(camera)
+	else:
+		frame()
+		returned.emit()
+
+
+func _process(delta: float) -> void:
+	if walk.active and not walk.keys.is_empty():
+		walk.advance(delta)
+		walk.orient(camera)

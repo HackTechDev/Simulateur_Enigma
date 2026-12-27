@@ -41,6 +41,7 @@ func build(model: Node) -> void:
 			block(p + Vector3(0, -0.07, 0.09), Vector3(0.18, 0.035, 0.09), COPPER)
 	_desk()
 	_clock()
+	_enclose()
 	for x in [-2.4, 2.4]:
 		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
 		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
@@ -105,3 +106,15 @@ func _process(_delta: float) -> void:
 	hands[0].rotation.z = -TAU * (now.hour + now.minute / 60.0) / 12.0
 	hands[1].rotation.z = -TAU * now.minute / 60.0
 	hands[2].rotation.z = -TAU * now.second / 60.0
+
+
+var enclosure := Node3D.new()
+
+
+func _enclose() -> void:
+	add_child(enclosure)
+	enclosure.hide()
+	for x in [-6.5, 6.5]:
+		exhibit.shape(enclosure, Vector3(x, 1.3, 2.85), Vector3(0.13, 5.3, 9.8), Color("847b62"))
+	exhibit.shape(enclosure, Vector3(0, 1.3, 7.7), Vector3(13, 5.3, 0.15), Color("907d64"))
+	exhibit.shape(enclosure, Vector3(0, 3.83, 2.85), Vector3(13, 0.12, 9.8), Color("786c56"))

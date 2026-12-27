@@ -122,6 +122,15 @@ func _run() -> void:
 	g._mix()
 	assert(not g.hum.playing and g.room_audio.playing)
 	g._audio(false)
+	g._walk()
+	var walk = g.model.walk
+	assert(walk.active and g.model.room.enclosure.visible)
+	walk.keys[KEY_Z] = true
+	for i in 50:
+		walk.advance(0.1)
+	assert(walk.position.y > 0.89 and walk.position.y < 1.0)
+	g._walk()
+	assert(not walk.active and walk.keys.is_empty())
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path
