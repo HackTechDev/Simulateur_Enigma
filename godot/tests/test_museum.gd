@@ -89,6 +89,15 @@ func _run() -> void:
 	assert(g.inspection.visible and g.inspection.piece != null)
 	g.model.replace_wheel()
 	assert(not g.inspection.visible)
+	for step in range(1, 5):
+		g._step(step)
+		g.model.movement.custom_step(1)
+		assert((g.model.detached == 53) == (step >= 2))
+		g._step(0)
+		g.model.movement.custom_step(1)
+		for i in 108:
+			assert(g.model.wheels[i].position == g.model.homes[i])
+		assert(g.model.spindle.position == Vector3.ZERO and g.model.loom.position == Vector3.ZERO)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

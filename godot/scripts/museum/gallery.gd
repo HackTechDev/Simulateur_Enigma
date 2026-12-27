@@ -459,6 +459,7 @@ func _workshop() -> void:
 	model.pitch = 0
 	model.yaw = 0
 	model.frame()
+	_guide_controls()
 	slot_info = paragraph("", 16, GOLD)
 	inspection = preload("res://scripts/museum/inspection.gd").new()
 	page.add_child(inspection)
@@ -470,6 +471,7 @@ func _workshop() -> void:
 	page.add_child(row)
 	for i in 3:
 		var control := button(row, "Volet %d" % (i + 1), _panel.bind(i))
+		panels.append(control)
 		control.toggle_mode = true
 		control.button_pressed = model.doors[i].get_meta("open", false)
 
@@ -497,3 +499,56 @@ func _leave_workshop() -> void:
 	if model.workshop:
 		model.workshop = false
 		model.replace_wheel()
+		panels.clear()
+		for i in 3:
+			model.open_panel(i, false)
+		if stage >= 3:
+			model.separate(false)
+			split.set_pressed_no_signal(false)
+
+
+const STEPS := [
+	"Maquette assemblée. Avancez pour ouvrir les volets.",
+	"Les volets pivotent sur leurs charnières. Observez les trois compartiments.",
+	"Le tambour 054 est retiré. Examinez son axe dans le volet.",
+	"Le tableau de câblage recule pour dégager le dos du bâti.",
+	"La façade se détache du bâti. Faites pivoter la vue pour observer les trois ensembles.",
+]
+var stage := 0
+var instructions: Label
+var previous_step: Button
+var next_step: Button
+var panels: Array[Button] = []
+
+
+func _step(index: int) -> void:
+	stage = clampi(index, 0, STEPS.size() - 1)
+	_manual()
+	running = false
+	model.replace_wheel()
+	_refresh()
+	for i in 3:
+		model.open_panel(i, stage > 0)
+		panels[i].set_pressed_no_signal(stage > 0)
+	model.separate(stage == 4, stage == 3)
+	split.set_pressed_no_signal(stage == 4)
+	model.yaw = -1.07 if stage >= 3 else 0.0
+	model.pitch = 0.15 if stage >= 3 else 0.0
+	model.distance = 6.8 if stage >= 3 else 6.3
+	model.frame()
+	if stage >= 2:
+		model.lift(53)
+	instructions.text = "%d / 4   ·   %s" % [stage, STEPS[stage]]
+	previous_step.disabled = stage == 0
+	next_step.disabled = stage == 4
+
+
+func _guide_controls() -> void:
+	stage = 0
+	instructions = paragraph(STEPS[0], 15)
+	var bar := HBoxContainer.new()
+	page.add_child(bar)
+	previous_step = button(bar, "Retour", func(): _step(stage - 1))
+	previous_step.disabled = true
+	next_step = button(bar, "Suivant", func(): _step(stage + 1))
+	button(bar, "Remonter", _step.bind(0))

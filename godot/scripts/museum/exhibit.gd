@@ -215,13 +215,13 @@ var movement: Tween
 var pressed_at := Vector2.ZERO
 
 
-func separate(value: bool) -> void:
+func separate(value: bool, rear_only := false) -> void:
 	exploded = value
 	if movement:
 		movement.kill()
 	movement = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	movement.tween_property(spindle, "position:z", 1.15 if value else 0.0, 0.6)
-	movement.tween_property(loom, "position:z", -1.15 if value else 0.0, 0.6)
+	movement.tween_property(loom, "position:z", -1.15 if value or rear_only else 0.0, 0.6)
 	yaw = -0.97 if value else -0.15
 	pitch = 0.27 if value else 0.13
 	distance = 6.8 if value else 5.2
