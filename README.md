@@ -120,6 +120,19 @@ Depuis la scène principale, cliquez sur **Musée Bombe**, puis sur **Salle 1940
 
 Les chapitres s’appuient sur les notices du National Museum of Computing consacrées à [la Bombe](https://www.tnmoc.org/bombe), aux [travaux polonais](https://www.tnmoc.org/news-releases/2018/9/24/job-up-bombe-finds-enigma-key-again) et aux [témoignages des opératrices](https://www.tnmoc.org/news-releases/2018/6/25/crowdfunded-bombe-gallery-opened). La disposition des tambours suit la [description du Rutherford Journal](https://museum.cs.auckland.ac.nz/rutherfordjournal/article030108.html). Pour le contexte naval, voir [Ultra and the Campaign Against U-boats](https://www.history.navy.mil/content/history/nhhc/research/library/online-reading-room/title-list-alphabetically/u/current-doctrine-submarines-usf-25-a.html).
 
+### Atelier mécanique
+
+Ouvrez **Musée Bombe → Mécanicien**. Les trois boutons **Volet** ouvrent les compartiments de droite. Lancez **Démonstration** pour observer les engrenages décoratifs, le démarrage et le freinage des tambours.
+
+![Tambour 054 retiré, emplacement repéré et détail des gravures](docs/captures/atelier-bombe.jpg)
+
+- En vue de face, glissez un tambour vers le bas. Une seule pièce se retire à la fois. Dans le volet d’examen, glissez pour voir le dos de la pièce et utilisez la molette pour agrandir les gravures.
+- Ramenez la pièce sur le cercle doré ou cliquez sur **Replacer le tambour**.
+- **Suivant** et **Retour** parcourent les quatre étapes du démontage. **Remonter** réassemble la maquette à tout moment.
+- **Maintenance fictive** propose trois anomalies visuelles. Choisissez la pièce concernée pour lire l’explication, puis **Autre exercice** pour continuer.
+
+La [feuille de route du musée](IMPROVEMENTS_BOMB.md) répertorie les finitions et les prochaines améliorations.
+
 ## Tests
 
 ```bash

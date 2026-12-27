@@ -17,7 +17,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 | 2.7 | Traductions, accessibilité et performances Web | 29 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
 
-Commencer par les versions 2.1 et 2.2. Les repères gravés et les emplacements numérotés aideront le visiteur à retrouver la place d’une pièce après démontage.
+**Avancement.** Les pistes 1 à 10 sont intégrées dans l’[atelier mécanique](README.md#atelier-mécanique). Les pistes 11 à 38 restent proposées. Les numéros de version désignent les étapes de cette feuille de route.
 
 ## 2.1 — Finitions et réalisme mécanique
 
