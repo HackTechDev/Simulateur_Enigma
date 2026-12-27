@@ -64,11 +64,19 @@ func _ready() -> void:
 	column.add_child(controls)
 	play = button(controls, "Démonstration", _toggle)
 	button(controls, "Recommencer", _restart)
-	var visit := button(controls, "Salle 1940", func(): model.visit(not model.room_enabled))
+	guided = button(controls, "Visite filmée", _guide)
+	guided.toggle_mode = true
+	model.manual.connect(_manual)
+	model.archives.connect(_archives)
+	visit = button(controls, "Salle 1940", func():
+		_manual()
+		model.visit(not model.room_enabled))
 	visit.toggle_mode = true
 	button(controls, "Façade", func(): _view(-0.12))
 	button(controls, "Câblage arrière", func(): _view(PI))
-	split = button(controls, "Vue éclatée", func(): model.separate(not model.exploded))
+	split = button(controls, "Vue éclatée", func():
+		_manual()
+		model.separate(not model.exploded))
 	split.toggle_mode = true
 	button(controls, "Fiches", _detail.bind(0))
 	button(controls, "Visite guidée", _history)
@@ -167,6 +175,8 @@ func _process(delta: float) -> void:
 
 func _refresh() -> void:
 	model.animate(elapsed)
+	if guided.button_pressed:
+		model.tour(elapsed)
 	model.room.paper.position.y = 0.46 + 0.15 * elapsed / duration
 	_print_strip()
 	hum.volume_db = -14 if running else -27
@@ -181,6 +191,7 @@ func _refresh() -> void:
 
 
 func _view(angle: float) -> void:
+	_manual()
 	model.yaw = angle
 	model.pitch = 0.1
 	model.distance = 5.2
@@ -252,6 +263,7 @@ func _history() -> void:
 
 
 func _chapter(i: int) -> void:
+	_manual()
 	var entry: Array = History.VISIT[i]
 	_page("%d / 6   ·   %s" % [i + 1, entry[0]])
 	split.button_pressed = i == 3
@@ -393,3 +405,21 @@ func _transfer() -> void:
 	st.rotors = PackedStringArray(st.rotors)
 	var error: String = host.controller.apply_settings(st)
 	transfer_status.text = error if error else "Réglages appliqués à Enigma. Ruban conservé."
+
+
+var guided: Button
+var visit: Button
+
+
+func _manual() -> void:
+	guided.set_pressed_no_signal(false)
+
+
+func _guide() -> void:
+	if guided.button_pressed:
+		model.visit(true)
+		visit.set_pressed_no_signal(true)
+		if model.exploded:
+			model.separate(false)
+			split.set_pressed_no_signal(false)
+		_restart()

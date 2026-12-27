@@ -145,16 +145,21 @@ func _gui_input(event: InputEvent) -> void:
 		elif pressed_at.distance_to(event.position) < 5:
 			var id := pick(event.position)
 			if id >= 0: selected.emit(id)
+			elif id == -2: archives.emit()
 	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		manual.emit()
 		yaw -= event.relative.x * 0.008
 		pitch = clampf(pitch + event.relative.y * 0.008, -1.3, 1.3)
 		frame()
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			manual.emit()
 			distance = clampf(distance * (0.9 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1), 2, 13)
 			frame()
 
 
+signal manual
+signal archives
 signal selected(index: int)
 
 var exploded := false
@@ -192,6 +197,11 @@ func pick(point: Vector2) -> int:
 			if dist < best:
 				best = dist
 				id = [cabinet, spindle, loom].find(part)
+	if room.visible:
+		var files := AABB(Vector3(-4.55, -1.32, -1.3), Vector3(2.2, 2.18, 1.1))
+		var point_hit = files.intersects_ray(origin, ray)
+		if point_hit != null and origin.distance_to(point_hit) < best:
+			return -2
 	return id
 
 
@@ -206,3 +216,28 @@ func visit(active: bool) -> void:
 	yaw = -0.12
 	pitch = 0.14
 	frame()
+
+
+# Piste de visite échantillonnée selon le temps du pupitre, y compris après pause.
+const TOUR := [
+	[0.0, -0.12, 0.14, 8.6],
+	[4.0, -0.12, 0.14, 5.2],
+	[8.0, 0.48, 0.06, 3.2],
+	[13.0, 2.92, 0.22, 6.1],
+	[16.0, 3.34, 0.12, 5.4],
+	[21.0, 5.82, 0.18, 5.7],
+	[24.0, TAU - 0.12, 0.14, 8.6],
+]
+
+
+func tour(t: float) -> void:
+	for i in range(1, TOUR.size()):
+		var end: Array = TOUR[i]
+		var start: Array = TOUR[i - 1]
+		if t <= end[0]:
+			var progress := smoothstep(start[0], end[0], t)
+			yaw = lerpf(start[1], end[1], progress)
+			pitch = lerpf(start[2], end[2], progress)
+			distance = lerpf(start[3], end[3], progress)
+			frame()
+			return

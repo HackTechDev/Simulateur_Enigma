@@ -59,6 +59,12 @@ func _run() -> void:
 	g.model.visit(true)
 	assert(g.model.room.visible and g.model.room.hands.size() == 3)
 	g.model.visit(false)
+	g.guided.button_pressed = true
+	g._guide()
+	g._process(13)
+	assert(g.model.camera.position.z < 0)
+	g.model.manual.emit()
+	assert(not g.guided.button_pressed)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame
