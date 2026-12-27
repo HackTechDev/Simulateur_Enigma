@@ -260,12 +260,14 @@ func _objects() -> void:
 	block(Vector3(2.66, 0.73, -1.8), Vector3(0.64, 0.88, 0.065), PAPER)
 	year_label.position = Vector3(2.66, 0.83, -1.75)
 	year_label.modulate = RED
+	year_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	year_label.font_size = 56
 	year_label.pixel_size = 0.0035
 	year_label.text = "1940"
 	add_child(year_label)
 	block(Vector3(-2.93, 1.90, -1.81), Vector3(1.74, 1.78, 0.07), DARK)
 	var map := Sprite3D.new()
+	map.transparent = false
 	map.texture = EUROPE
 	map.pixel_size = 0.0017
 	map.position = Vector3(-2.93, 1.90, -1.765)

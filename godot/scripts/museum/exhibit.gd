@@ -30,6 +30,7 @@ func _ready() -> void:
 	for part in [camera, cabinet, spindle, loom]:
 		viewport.add_child(part)
 	camera.fov = 36
+	_setup_film()
 	camera.environment = Environment.new()
 	camera.environment.background_mode = Environment.BG_COLOR
 	camera.environment.background_color = Color("192728")
@@ -535,3 +536,31 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif walk.key(event):
 		get_viewport().set_input_as_handled()
+
+
+# Uniquement dans la caméra de la maquette. Les volets et le pupitre restent nets.
+var film := MeshInstance3D.new()
+var emulsion := ShaderMaterial.new()
+
+
+func _setup_film() -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2, 2)
+	film.mesh = quad
+	film.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	film.ignore_occlusion_culling = true
+	film.position.z = -1
+	emulsion.shader = preload("res://scripts/museum/film.gdshader")
+	emulsion.render_priority = -127   # Laisser les inscriptions 3D transparentes au premier plan.
+	film.material_override = emulsion
+	film.hide()
+	camera.add_child(film)
+
+
+func film_effects(mono: bool, grain: bool, dust: bool, blur: bool) -> void:
+	film.visible = mono or grain or dust or blur
+	emulsion.set_shader_parameter("monochrome", mono)
+	emulsion.set_shader_parameter("grain", grain)
+	emulsion.set_shader_parameter("dust", dust)
+	emulsion.set_shader_parameter("depth_blur", blur)
+	emulsion.set_shader_parameter("still", reduced)

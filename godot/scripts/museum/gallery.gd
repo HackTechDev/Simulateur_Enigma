@@ -742,6 +742,12 @@ func _preferences() -> void:
 	_option("Ombres portées", "shadows", true)
 	_option("Gravures et numéros", "details", true)
 	_option("Réduire les mouvements", "reduced", false)
+	paragraph("Pellicule", 17, GOLD)
+	_option("Noir et blanc", "monochrome", false)
+	_option("Grain argentique", "grain", false)
+	_option("Poussières", "dust", false)
+	_option("Profondeur de champ", "depth_blur", false)
+	paragraph("La mise au point suit le centre de la vue.", 14)
 	paragraph("Volumes", 17, GOLD)
 	_slider("Moteur", "motor_gain")
 	_slider("Commandes", "click_gain")
@@ -786,6 +792,8 @@ func _option(caption: String, key: String, fallback: bool) -> void:
 
 func _apply_graphics() -> void:
 	model.graphics(_read("shadows", true), _read("details", true), _read("reduced", false))
+	model.film_effects(_read("monochrome", false), _read("grain", false),
+		_read("dust", false), _read("depth_blur", false))
 	model.room.weather(_read("night", false), _read("rain", false), model.reduced)
 	guided.disabled = model.reduced
 	if model.reduced:

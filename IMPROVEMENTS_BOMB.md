@@ -1,6 +1,6 @@
 # Améliorations possibles du Musée Bombe
 
-Les pistes 19 à 38 restent à réaliser. Les pistes 1 à 18 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
+Les pistes 1 à 18 et 26 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
 
 Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro pour faciliter le suivi dans les commits. Les versions, les priorités et les estimations d’effort sont indicatives.
 
@@ -9,7 +9,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 | Version | Objectif | Pistes | Priorité |
 |---|---|---|---|
 | 2.5 | Carrière, chronologie et comparaison des machines | 19 à 24 | Haute |
-| 2.6 | Mode cinématique et export | 25 à 28 | Haute |
+| 2.6 | Mode cinématique et export | 25, 27 et 28 | Haute |
 | 2.7 | Traductions, accessibilité et performances Web | 29 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
 
@@ -51,7 +51,9 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 ## 2.6 — Mode cinématique
 
 25. **Travellings et gros plans** (moyen). Enrichir la visite filmée avec des parcours sélectionnables autour du coffret et des plans rapprochés sur les pièces.
-26. **Rendu argentique** (moyen). Proposer profondeur de champ, noir et blanc, grain et poussières de pellicule. Garder les textes et les commandes lisibles.
+
+<!-- Piste 26 transférée dans FEATURES_BOMB.md -->
+
 27. **Générique historique** (petit). Présenter le contexte, les personnes, les sources et les crédits des reconstitutions.
 28. **Captures et vidéo** (gros). Masquer temporairement les commandes, enregistrer une image et exporter une séquence de la visite. Documenter les formats disponibles selon la plateforme.
 

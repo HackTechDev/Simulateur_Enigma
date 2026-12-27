@@ -1,6 +1,6 @@
 # Fonctionnalités du Musée Bombe
 
-Les pistes 1 à 18 sont regroupées par étape de la [feuille de route](IMPROVEMENTS_BOMB.md). Leur numérotation correspond à celle des commits. Le [guide du musée](README.md#musée-bombe) détaille les commandes.
+Les fonctionnalités réalisées sont regroupées par étape de la [feuille de route](IMPROVEMENTS_BOMB.md). Leur numérotation correspond à celle des commits. Le [guide du musée](README.md#musée-bombe) détaille les commandes.
 
 ## 2.1 — Finitions et réalisme mécanique
 
@@ -33,3 +33,7 @@ Les [tests du musée](godot/tests/test_museum.gd) vérifient que les 108 tambour
 16. **Mobilier manipulable** Les portes de l’armoire et les 24 tiroirs s’ouvrent à la souris. Chaque colonne de tiroirs donne accès à un dossier historique.
 17. **Objets d’époque** Le téléphone rouge, la radio, le calendrier de 1940 à 1945 et la carte murale de l’Europe sont accessibles dans la salle ou par le menu **Objets**. Les six bulletins radio reconstitués disposent d’une transcription.
 18. **Ambiance extérieure** Le visiteur peut choisir un éclairage de jour ou de nuit et activer la pluie aux fenêtres.
+
+## 2.6 — Mode cinématique
+
+26. **Rendu argentique.** Dans **Musée Bombe → Préférences → Pellicule**, activez séparément le noir et blanc, le grain, les poussières et la profondeur de champ. La mise au point suit le centre de la vue. Les effets sont désactivés par défaut et mémorisés dans le profil. Le mode de réduction des mouvements fige le grain et les poussières. Les commandes et les volets restent nets.
