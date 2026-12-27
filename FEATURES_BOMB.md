@@ -34,6 +34,10 @@ Les [tests du musée](godot/tests/test_museum.gd) vérifient que les 108 tambour
 17. **Objets d’époque** Le téléphone rouge, la radio, le calendrier de 1940 à 1945 et la carte murale de l’Europe sont accessibles dans la salle ou par le menu **Objets**. Les six bulletins radio reconstitués disposent d’une transcription.
 18. **Ambiance extérieure** Le visiteur peut choisir un éclairage de jour ou de nuit et activer la pluie aux fenêtres.
 
+## 2.5 — Carrière et médiation historique
+
+21. **Frise interactive.** Dans **Musée Bombe → Frise**, sélectionnez une année pour afficher son illustration et sa notice. Le bouton **Source** ouvre la référence dans le navigateur. Les neuf fiches couvrent les travaux polonais (1932, 1938 et 1939), les installations britanniques (1940 et 1941), Enigma M4 (1942), Dayton (1943), le débarquement en Normandie (1944) et la victoire en Europe (1945).
+
 ## 2.6 — Mode cinématique
 
 26. **Rendu argentique.** Dans **Musée Bombe → Préférences → Pellicule**, activez séparément le noir et blanc, le grain, les poussières et la profondeur de champ. La mise au point suit le centre de la vue. Les effets sont désactivés par défaut et mémorisés dans le profil. Le mode de réduction des mouvements fige le grain et les poussières. Les commandes et les volets restent nets.

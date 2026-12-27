@@ -101,6 +101,7 @@ func _ready() -> void:
 	button(controls, "Fiches", _detail.bind(0))
 	button(controls, "Mécanicien", _workshop)
 	button(controls, "Visite guidée", _history)
+	button(controls, "Frise", _timeline)
 	button(controls, "Archives", _archives)
 	_restore()
 	_audio(_read("sound", host != null))
@@ -915,3 +916,8 @@ func _listen() -> void:
 func _hang_up() -> void:
 	model.room.receiver.position.y = 0.118
 	radio.stop()
+
+
+func _timeline() -> void:
+	_page("Frise   ·   1932 – 1945")
+	page.add_child(preload("res://scripts/museum/timeline.gd").new())

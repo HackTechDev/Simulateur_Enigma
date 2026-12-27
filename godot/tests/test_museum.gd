@@ -166,6 +166,13 @@ func _run() -> void:
 	assert(g.model.sun.light_energy < 0.3 and room.window_material.get_shader_parameter("rain"))
 	g.model.visit(false)
 	assert(g.model.sun.light_energy > 1)
+	g._timeline()
+	var timeline = g.page.get_child(-1)
+	for i in 9:
+		timeline.dates.get_child(i).pressed.emit()
+		assert(timeline.art.year == [1932, 1938, 1939, 1940, 1941, 1942, 1943, 1944, 1945][i])
+		assert(timeline.source.tooltip_text.begins_with("https://"))
+		await process_frame
 	var saved_path := g.profile_path
 	var saved_position: Vector2 = walk.position
 	g.close_requested.emit()

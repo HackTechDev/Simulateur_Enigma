@@ -1,6 +1,6 @@
 # Améliorations possibles du Musée Bombe
 
-Les pistes 1 à 18, 26 et 31 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
+Les pistes 1 à 18, 21, 26 et 31 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
 
 Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro pour faciliter le suivi dans les commits. Les versions, les priorités et les estimations d’effort sont indicatives.
 
@@ -8,7 +8,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 
 | Version | Objectif | Pistes | Priorité |
 |---|---|---|---|
-| 2.5 | Carrière, chronologie et comparaison des machines | 19 à 24 | Haute |
+| 2.5 | Carrière, chronologie et comparaison des machines | 19, 20 et 22 à 24 | Haute |
 | 2.6 | Mode cinématique et export | 25, 27 et 28 | Haute |
 | 2.7 | Traductions, accessibilité et performances Web | 29, 30 et 32 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
@@ -17,7 +17,9 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 
 19. **Carrière scénarisée** (gros). Incarner un membre du personnel de Bletchley Park au fil des sept missions ci-dessous. Utiliser les champs du profil du musée prévus pour les missions et les distinctions.
 20. **Évaluation** (moyen). Donner un retour après chaque mission, attribuer des distinctions et permettre de rejouer une mission sans perdre les étapes validées.
-21. **Frise interactive** (moyen). Ouvrir une fiche illustrée depuis chaque date. Documenter les sources et vérifier les dates avant publication.
+
+<!-- Piste 21 transférée dans FEATURES_BOMB.md -->
+
 22. **Caméras comparatives** (moyen). En vue côte à côte, proposer des caméras indépendantes ou synchronisées et une option d’affichage à la même échelle.
 23. **Composants et dimensions** (moyen). Mettre en évidence les pièces comparables et présenter les dimensions, matériaux et caractéristiques mécaniques et électriques dans un tableau. Indiquer les mesures estimées.
 24. **Visite comparative** (moyen). Enchaîner des gros plans commentés sur les deux répliques. Laisser le visiteur suspendre l’animation et examiner chaque élément.
@@ -33,20 +35,6 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 | 05 — Archives | Consulter un message historique et sa notice. |
 | 06 — Transmission | Rejouer une transmission documentée avec ses réglages connus. |
 | 07 — Fin de service | Rédiger un rapport à partir des événements de la mission. |
-
-### Repères proposés pour la frise
-
-| Année | Thème de la fiche |
-|---|---|
-| 1932 | Travaux des mathématiciens polonais |
-| 1938 | Bomba polonaise |
-| 1939 | Partage des travaux polonais avec les Alliés |
-| 1940 | Mise en service de la première Bombe britannique |
-| 1941 | Développement des installations |
-| 1942 | Enigma M4 |
-| 1943 | Bombes américaines |
-| 1944 | Débarquement en Normandie |
-| 1945 | Fin de la Seconde Guerre mondiale |
 
 ## 2.6 — Mode cinématique
 
