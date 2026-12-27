@@ -106,12 +106,28 @@ Cliquez sur **Déchiffrer** en haut à droite. Les réglages actuels sont prére
 
 Par exemple, avec `rotors=I-II-III&rings=AAA&positions=AAA&reflector=B`, le message `BDZGO` donne `AAAAA`. Cliquez sur **Déchiffrer**, puis sur **Copier le résultat**. La machine 3D et son ruban restent inchangés.
 
+## Musée Bombe
+
+Depuis la scène principale, cliquez sur **Musée Bombe**, puis sur **Salle 1940**. Cette salle évoque Bletchley Park. La géométrie, les mouvements, les câbles et les documents sont des illustrations pédagogiques. Le musée utilise les réglages publiés des quatre messages du simulateur.
+
+![Salle du musée avec la maquette de la Bombe, le fichier et le bureau](docs/captures/musee-bombe.jpg)
+
+- **Visite filmée** lance un parcours de caméra de 24 secondes calculé en temps réel. Glissez pour reprendre la main, utilisez la molette pour zoomer et cliquez sur une pièce pour lire sa fiche. **Vue éclatée** sépare les trois ensembles.
+- **Visite guidée** propose six chapitres avec des quiz. Les réponses sont conservées pendant la visite.
+- **Archives** ouvre les dossiers, également accessibles en cliquant sur le meuble à gauche. Choisissez un dossier, puis **Rejouer la transmission**. Le téléimprimeur affiche le texte et indique à la fin si celui-ci correspond à la transcription.
+- **Côte à côte** affiche la machine Enigma de la scène principale. Dans un dossier, **Appliquer ces réglages à Enigma** remplace les réglages en conservant le ruban. La simple consultation ne change rien à Enigma.
+- **Son** commande les bruitages locaux. **Échap** quitte le plein écran ou ferme le musée.
+
+Les chapitres s’appuient sur les notices du National Museum of Computing consacrées à [la Bombe](https://www.tnmoc.org/bombe), aux [travaux polonais](https://www.tnmoc.org/news-releases/2018/9/24/job-up-bombe-finds-enigma-key-again) et aux [témoignages des opératrices](https://www.tnmoc.org/news-releases/2018/6/25/crowdfunded-bombe-gallery-opened). La disposition des tambours suit la [description du Rutherford Journal](https://museum.cs.auckland.ac.nz/rutherfordjournal/article030108.html). Pour le contexte naval, voir [Ultra and the Campaign Against U-boats](https://www.history.navy.mil/content/history/nhhc/research/library/online-reading-room/title-list-alphabetically/u/current-doctrine-submarines-usf-25-a.html).
+
 ## Tests
 
 ```bash
 godot --headless --path godot --script res://tests/test_enigma.gd     # chiffrement (88 tests)
 godot --path godot --script res://tests/test_interaction.gd           # souris et clavier (227 tests, affichage requis)
 godot --path godot --script res://tests/test_features.gd              # préférences, mode opérateur, déchiffrement (143 tests, affichage requis)
+godot --headless --path godot --script res://tests/test_museum.gd    # maquette, commandes, visite, dossiers
+godot --path godot --script res://tests/test_museum_ui.gd            # intégration du musée (affichage requis)
 node tools/test_website.js                                              # démo du site (4 tests)
 ```
 
