@@ -724,6 +724,8 @@ func _exit_tree() -> void:
 func _preferences() -> void:
 	_page("Préférences du musée")
 	paragraph("Image", 17, GOLD)
+	_option("Éclairage de nuit", "night", false)
+	_option("Pluie aux fenêtres", "rain", false)
 	_option("Ombres portées", "shadows", true)
 	_option("Gravures et numéros", "details", true)
 	_option("Réduire les mouvements", "reduced", false)
@@ -771,6 +773,7 @@ func _option(caption: String, key: String, fallback: bool) -> void:
 
 func _apply_graphics() -> void:
 	model.graphics(_read("shadows", true), _read("details", true), _read("reduced", false))
+	model.room.weather(_read("night", false), _read("rain", false), model.reduced)
 	guided.disabled = model.reduced
 	if model.reduced:
 		_manual()

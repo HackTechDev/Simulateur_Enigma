@@ -18,6 +18,7 @@ func block(pos: Vector3, dims: Vector3, color: Color, cylinder := false) -> Mesh
 
 func build(model: Node) -> void:
 	exhibit = model
+	window_material.shader = preload("res://scripts/museum/window.gdshader")
 	for i in 42:
 		block(Vector3(i * 0.32 - 6.56, -1.38, 1.8), Vector3(0.315, 0.12, 12), WOOD.darkened((i * 13 % 7) * 0.045))
 	block(Vector3(0, 1.3, -2.05), Vector3(13.5, 5.3, 0.1), Color("a99f80"))
@@ -30,7 +31,8 @@ func build(model: Node) -> void:
 		block(Vector3(x, 1.6, -1.92), Vector3(2.94, 1.93, 0.1), DARK)
 		for j in 4:
 			for k in 2:
-				block(Vector3(x + (j - 1.5) * 0.7, 1.6 + (k - 0.5) * 0.9, -1.85), Vector3(0.65, 0.84, 0.04), Color("567983"))
+				var glass := block(Vector3(x + (j - 1.5) * 0.7, 1.6 + (k - 0.5) * 0.9, -1.85), Vector3(0.65, 0.84, 0.04), Color("567983"))
+				glass.material_override = window_material
 	# Meuble à fiches et poignées de laiton.
 	block(Vector3(-3.45, -0.23, -0.82), Vector3(2.2, 2.18, 0.95), DARK)
 	for i in 4:
@@ -51,6 +53,7 @@ func build(model: Node) -> void:
 	_aisles()
 	_cupboard()
 	_objects()
+	visibility_changed.connect(_lighting)
 	for x in [-2.4, 2.4]:
 		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
 		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
@@ -267,3 +270,22 @@ func _objects() -> void:
 	map.pixel_size = 0.0017
 	map.position = Vector3(-2.93, 1.90, -1.765)
 	add_child(map)
+
+
+var window_material := ShaderMaterial.new()
+var night := false
+
+
+func weather(dark: bool, wet: bool, still: bool) -> void:
+	night = dark
+	window_material.set_shader_parameter("night", dark)
+	window_material.set_shader_parameter("rain", wet)
+	window_material.set_shader_parameter("still", still)
+	_lighting()
+
+
+func _lighting() -> void:
+	var dim := night and visible
+	exhibit.sun.light_energy = 0.16 if dim else 1.15
+	exhibit.camera.environment.ambient_light_energy = 0.18 if dim else 0.62
+	exhibit.camera.environment.ambient_light_color = Color("99aed9") if dim else Color("efefdf")

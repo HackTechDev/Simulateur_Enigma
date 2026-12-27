@@ -150,6 +150,11 @@ func _run() -> void:
 		assert(g.radio.playing and g.radio.stream.get_length() > 3)
 	g._audio(false)
 	assert(not g.radio.playing)
+	g.model.visit(true)
+	room.weather(true, true, false)
+	assert(g.model.sun.light_energy < 0.3 and room.window_material.get_shader_parameter("rain"))
+	g.model.visit(false)
+	assert(g.model.sun.light_energy > 1)
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path
