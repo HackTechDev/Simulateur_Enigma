@@ -50,6 +50,7 @@ func build(model: Node) -> void:
 	_enclose()
 	_aisles()
 	_cupboard()
+	_objects()
 	for x in [-2.4, 2.4]:
 		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
 		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
@@ -210,6 +211,11 @@ func interact(origin: Vector3, ray: Vector3, limit: float) -> bool:
 			if distance < limit:
 				selected = piece
 				limit = distance
+	for i in exhibits.size():
+		var hit = exhibits[i].intersects_ray(origin, ray)
+		if hit != null and origin.distance_to(hit) < limit:
+			exhibit.object_requested.emit(i)
+			return true
 	if not selected: return false
 	if selected in drawers:
 		if _toggle_part(selected, "position:z", -0.32, 0.17):
@@ -217,3 +223,47 @@ func interact(origin: Vector3, ray: Vector3, limit: float) -> bool:
 	else:
 		_toggle_part(selected, "rotation:y", 0, 1.48 if selected == doors[0] else -1.48)
 	return true
+
+
+const EUROPE := preload("res://scripts/museum/media/europe.svg")
+const RED := Color("a92720")
+var year_label := Label3D.new()
+var receiver := Node3D.new()
+var exhibits := [
+	AABB(Vector3(2.16, -0.15, 0.02), Vector3(0.52, 0.36, 0.46)),
+	AABB(Vector3(3.43, -0.15, -0.055), Vector3(0.68, 0.47, 0.45)),
+	AABB(Vector3(2.32, 0.27, -1.85), Vector3(0.68, 0.91, 0.12)),
+	AABB(Vector3(-3.78, 1.02, -1.83), Vector3(1.71, 1.75, 0.12)),
+]
+
+
+func _objects() -> void:
+	block(Vector3(2.42, -0.066, 0.25), Vector3(0.37, 0.16, 0.33), RED)
+	block(Vector3(2.42, 0.022, 0.30), Vector3(0.19, 0.023, 0.19), INK, true)
+	for i in 10:
+		var a := i * TAU / 10
+		block(Vector3(2.42 + 0.067 * sin(a), 0.038, 0.30 + 0.067 * cos(a)), Vector3(0.024, 0.009, 0.024), PAPER, true)
+	add_child(receiver)
+	receiver.position = Vector3(2.42, 0.118, 0.135)
+	exhibit.shape(receiver, Vector3.ZERO, Vector3(0.42, 0.073, 0.085), RED)
+	for x in [-0.19, 0.19]:
+		exhibit.shape(receiver, Vector3(x, -0.036, 0), Vector3(0.12, 0.126, 0.127), RED, true)
+	block(Vector3(3.77, 0.074, 0.16), Vector3(0.65, 0.43, 0.40), DARK)
+	block(Vector3(3.77, 0.185, 0.365), Vector3(0.52, 0.059, 0.015), PAPER)
+	for i in 10:
+		block(Vector3(3.55 + i * 0.03, 0.015, 0.365), Vector3(0.017, 0.19, 0.016), COPPER)
+	for x in [3.91, 4.03]:
+		block(Vector3(x, 0.013, 0.38), Vector3(0.09, 0.06, 0.09), INK, true).rotation.x = PI / 2
+	block(Vector3(2.66, 0.73, -1.8), Vector3(0.64, 0.88, 0.065), PAPER)
+	year_label.position = Vector3(2.66, 0.83, -1.75)
+	year_label.modulate = RED
+	year_label.font_size = 56
+	year_label.pixel_size = 0.0035
+	year_label.text = "1940"
+	add_child(year_label)
+	block(Vector3(-2.93, 1.90, -1.81), Vector3(1.74, 1.78, 0.07), DARK)
+	var map := Sprite3D.new()
+	map.texture = EUROPE
+	map.pixel_size = 0.0017
+	map.position = Vector3(-2.93, 1.90, -1.765)
+	add_child(map)

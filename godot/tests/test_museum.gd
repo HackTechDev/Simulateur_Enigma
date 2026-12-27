@@ -142,6 +142,14 @@ func _run() -> void:
 	assert(room.interact(Vector3(-0.6, 0, 4), Vector3.BACK, 4))
 	assert(room.doors[0].get_meta("open"))
 	g._walk()
+	g._audio(true)
+	for i in 4: g._object(i)
+	for i in 6:
+		g._year(i, 1)
+		g._listen()
+		assert(g.radio.playing and g.radio.stream.get_length() > 3)
+	g._audio(false)
+	assert(not g.radio.playing)
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path

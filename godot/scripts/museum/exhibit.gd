@@ -226,6 +226,7 @@ func _gui_input(event: InputEvent) -> void:
 signal manual
 signal archives
 signal file_requested(index: int)
+signal object_requested(index: int)
 signal selected(index: int)
 
 var exploded := false

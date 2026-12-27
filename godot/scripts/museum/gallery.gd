@@ -39,6 +39,7 @@ func _ready() -> void:
 	room_audio.room_tone = true
 	add_child(room_audio)
 	add_child(hum)
+	add_child(radio)
 	sound = button(header, "Son", _toggle_audio)
 	sound.toggle_mode = true
 	sound.disabled = host != null and not host.sfx.enabled
@@ -84,6 +85,9 @@ func _ready() -> void:
 	model.manual.connect(_manual)
 	model.archives.connect(_archives)
 	model.file_requested.connect(_document)
+	model.object_requested.connect(_object)
+	side.hidden.connect(_hang_up)
+	button(controls, "Objets", _objects)
 	visit = button(controls, "Salle 1940", func():
 		_manual()
 		model.visit(not model.room_enabled))
@@ -232,6 +236,7 @@ var page := VBoxContainer.new()
 
 
 func _page(heading: String) -> void:
+	_hang_up()
 	_leave_workshop()
 	for child in page.get_children():
 		page.remove_child(child)
@@ -280,6 +285,10 @@ func _gain(key: String) -> float:
 
 
 func _mix() -> void:
+	if not audio_on or _gain("radio_gain") <= 0:
+		radio.stop()
+	else:
+		radio.volume_db = linear_to_db(_gain("radio_gain"))
 	_loop(room_audio, "room_gain", -21)
 	_loop(hum, "motor_gain", -12 + 10 * model.speed)
 	hum.pitch_scale = 0.75 + 0.35 * model.speed
@@ -723,6 +732,7 @@ func _preferences() -> void:
 	_slider("Commandes", "click_gain")
 	_slider("Téléimprimeur", "print_gain")
 	_slider("Ambiance", "room_gain")
+	_slider("Radio", "radio_gain")
 	paragraph("Visite   ·   %d / 6 quiz validés" % passed.size(), 17, GOLD)
 	if chapter >= 0:
 		button(page, "Reprendre le chapitre %d" % (chapter + 1), _chapter.bind(chapter))
@@ -793,3 +803,98 @@ func _walk_input(event: InputEvent) -> void:
 			set_input_as_handled()
 		elif model.walk.key(event):
 			set_input_as_handled()
+
+
+const Broadcasts := preload("res://scripts/museum/broadcasts.gd")
+const OBJECTS := ["Téléphone rouge", "Radio", "Calendrier", "Carte de l’Europe"]
+var radio := AudioStreamPlayer.new()
+var year := 0
+
+
+func _objects() -> void:
+	_page("Objets de la salle")
+	for i in OBJECTS.size():
+		button(page, OBJECTS[i], _object.bind(i))
+
+
+func _object(index: int) -> void:
+	_page(OBJECTS[index])
+	button(page, "Tous les objets", _objects)
+	match index:
+		0:
+			paragraph("Décrochez pour recevoir une consigne fictive de la salle des archives.")
+			var message := paragraph("")
+			button(page, "Décrocher", func():
+				model.room.receiver.position.y = 0.31
+				_click()
+				message.text = "Ici les archives. Pouvez-vous consulter le dossier de juillet 1941 et vérifier la transcription ?")
+			button(page, "Raccrocher", func():
+				_hang_up()
+				message.text = "")
+			button(page, "Ouvrir le dossier", _document.bind(0))
+		1, 2:
+			paragraph("Année   ·   %d" % (1940 + year), 20, GOLD)
+			var options := HFlowContainer.new()
+			page.add_child(options)
+			for i in 6:
+				button(options, str(1940 + i), _year.bind(i, index))
+			if index == 1:
+				paragraph("Bulletin reconstitué   ·   Voix de synthèse", 14)
+				paragraph(Broadcasts.NEWS[year][0])
+				var listen := button(page, "Écouter le bulletin", _listen)
+				listen.disabled = not audio_on
+				if not audio_on: paragraph("Activez le son pour écouter.", 14)
+				button(page, "Arrêter", radio.stop)
+			else:
+				button(page, "Bulletin de l’année", _object.bind(1))
+				paragraph("Sélectionnez un mois pour consulter le calendrier.")
+				var month := OptionButton.new()
+				for name in ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"]:
+					month.add_item(name)
+				page.add_child(month)
+				var grid := GridContainer.new()
+				grid.columns = 7
+				page.add_child(grid)
+				month.item_selected.connect(_month.bind(grid))
+				_month(0, grid)
+		3:
+			var map := TextureRect.new()
+			map.texture = model.room.EUROPE
+			map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			map.custom_minimum_size.y = 245
+			map.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			page.add_child(map)
+			paragraph("Repères d’ouest en est   ·   Bletchley Park, Paris, Rome, Berlin, Varsovie.")
+			paragraph("Littoral simplifié, sans frontières. Fond de carte Natural Earth.", 14)
+
+
+func _year(i: int, index: int) -> void:
+	year = i
+	model.room.year_label.text = str(1940 + i)
+	_object(index)
+
+
+func _month(index: int, grid: GridContainer) -> void:
+	for cell in grid.get_children():
+		grid.remove_child(cell)
+		cell.queue_free()
+	for day in ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]:
+		label(grid, day, 16, GOLD).custom_minimum_size.x = 29
+	var date := Time.get_unix_time_from_datetime_dict({"year": 1940 + year, "month": index + 1, "day": 1})
+	var first := Time.get_date_dict_from_unix_time(date)
+	for i in (first.weekday + 6) % 7:
+		label(grid, "")
+	for i in 31:
+		if Time.get_date_dict_from_unix_time(date + i * 86400).month != index + 1: break
+		label(grid, str(i + 1))
+
+
+func _listen() -> void:
+	if audio_on and _gain("radio_gain") > 0:
+		radio.stream = Broadcasts.NEWS[year][1]
+		radio.play()
+
+
+func _hang_up() -> void:
+	model.room.receiver.position.y = 0.118
+	radio.stop()
