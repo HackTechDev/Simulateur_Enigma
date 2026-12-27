@@ -8,7 +8,7 @@ var host: Node
 var column := VBoxContainer.new()
 var body := HBoxContainer.new()
 var controls := HFlowContainer.new()
-var meter := Label.new()
+var meter := preload("res://scripts/museum/counter.gd").new()
 var lamps := Label.new()
 var elapsed := 0.0
 var running := false
@@ -36,15 +36,14 @@ func _ready() -> void:
 	label(header, "BLETCHLEY PARK    /    BOMBE", 21, GOLD)
 	header.add_child(lamps)
 	header.add_child(meter)
-	meter.add_theme_stylebox_override("normal", plate(Color("080e0f"), 6))
-	meter.add_theme_font_size_override("font_size", 20)
-	meter.add_theme_color_override("font_color", IVORY)
 	add_child(hum)
 	var sound := button(header, "Son", func(): _audio(not audio_on))
 	sound.toggle_mode = true
 	sound.button_pressed = host != null and host.sfx.enabled
 	_audio(sound.button_pressed)
 	power = button(header, "Alimentation", _power)
+	power.tooltip_text = "Basculer l’alimentation du pupitre"
+	power.toggle_mode = true
 	full = button(header, "Plein écran", _fullscreen)
 	button(header, "Fermer", queue_free)
 	column.add_child(body)
@@ -103,6 +102,7 @@ static func button(parent: Control, caption: String, action: Callable) -> Button
 	item.add_theme_stylebox_override("normal", plate(STEEL, 9))
 	item.add_theme_stylebox_override("hover", plate(Color("42605b"), 9))
 	item.add_theme_stylebox_override("pressed", plate(Color("76532d"), 9))
+	item.add_theme_stylebox_override("hover_pressed", plate(Color("845e32"), 9))
 	item.add_theme_color_override("font_color", IVORY)
 	item.pressed.connect(action)
 	parent.add_child(item)
@@ -172,8 +172,10 @@ func _refresh() -> void:
 	hum.volume_db = -14 if running else -27
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
-	power.text = "Couper" if powered else "Allumer"
-	meter.text = " %02d  ·  %02d  s " % [int(elapsed), int(elapsed * 100) % 100]
+	power.set_pressed_no_signal(powered)
+	power.text = "◉  Marche" if powered else "○  Arrêt"
+	meter.seconds = elapsed
+	meter.queue_redraw()
 	lamps.text = "  ●  " + ("EN MARCHE" if running else ("ARRÊT" if not powered else "VEILLE"))
 	lamps.modulate = (Color("95e3af") if int(elapsed * 4) % 2 == 0 else Color("69b88d")) if running else (GOLD if powered else Color.GRAY)
 

@@ -30,6 +30,7 @@ func _run() -> void:
 	assert(not g.hum.playing)
 	g.play.pressed.emit()
 	g._process(2.0)
+	assert(g.meter.seconds == 2.0)
 	assert(g.running and g.elapsed == 2.0)
 	g._toggle()
 	g._process(1.0)
