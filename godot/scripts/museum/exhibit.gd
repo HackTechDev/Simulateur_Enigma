@@ -441,7 +441,7 @@ func _drag_event(event: InputEvent) -> bool:
 			drag = -1
 			if detached < 0:
 				lift(id)
-			elif camera.unproject_position(marker.global_position + Vector3.BACK * 0.02).distance_to(event.position) < 22:
+			elif _over_marker(event.position):
 				replace_wheel()
 			else:
 				park()
@@ -456,8 +456,14 @@ func _drag_event(event: InputEvent) -> bool:
 			lift(id)
 			drag = id
 		if detached >= 0:
-			var hit = _slot(event.position, 0.84)
+			var hit = _slot(event.position, spindle.global_position.z + 0.84)
 			if hit != null:
-				wheels[drag].global_position = hit
+				wheels[drag].global_position = hit - Vector3.BACK * 0.14
 		return true
 	return false
+
+
+func _over_marker(point: Vector2) -> bool:
+	var center := marker.global_position + Vector3.BACK * 0.02
+	var hit = _slot(point, center.z)
+	return hit != null and center.distance_to(hit) < 0.105

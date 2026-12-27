@@ -37,6 +37,28 @@ func _run() -> void:
 	await click(g, g.model.global_position + file_pos)
 	assert(g.side.visible)
 	g.model.visit(false)
+	g._workshop()
+	for frame in 5:
+		await process_frame
+	var model = g.model
+	var pos: Vector2 = model.global_position + model.camera.unproject_position(model.wheels[53].global_position + Vector3.BACK * 0.14)
+	var tray: Vector2 = model.global_position + model.camera.unproject_position(model.TRAY + Vector3.BACK * 0.14)
+	await drag(g, pos, tray)
+	assert(model.detached == 53 and g.inspection.visible)
+	await drag(g, tray, pos)
+	assert(model.detached == -1 and not g.inspection.visible)
+	g._step(4)
+	await create_timer(0.75).timeout
+	var loose: Vector3 = model.wheels[53].global_position + Vector3.BACK * 0.14
+	var ring: Vector3 = model.marker.global_position + Vector3.BACK * 0.02
+	await drag(g, model.global_position + model.camera.unproject_position(loose),
+		model.global_position + model.camera.unproject_position(ring))
+	assert(model.detached == -1)
+	g._step(0)
+	await create_timer(0.75).timeout
+	for i in 108:
+		assert(model.wheels[i].position == model.homes[i])
+	g.side.hide()
 	g.twin.show()
 	g.size = Vector2i(780, 560)
 	await process_frame
@@ -66,3 +88,23 @@ func click(window: Window, point: Vector2) -> void:
 		event.global_position = point
 		window.push_input(event)
 		await process_frame
+
+
+func drag(window: Window, start: Vector2, end: Vector2) -> void:
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = start
+	window.push_input(press)
+	await process_frame
+	var motion := InputEventMouseMotion.new()
+	motion.position = end
+	motion.relative = end - start
+	motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+	window.push_input(motion)
+	await process_frame
+	var release := InputEventMouseButton.new()
+	release.button_index = MOUSE_BUTTON_LEFT
+	release.position = end
+	window.push_input(release)
+	await process_frame
