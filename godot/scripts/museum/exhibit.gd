@@ -79,6 +79,7 @@ func disc(parent: Node, z: float, diameter: float, depth: float, color: Color) -
 
 
 func _build() -> void:
+	var alphabet := _alphabet()
 	shape(cabinet, Vector3.ZERO, Vector3(3.84, 2.26, 0.64), ENAMEL)
 	for sign_x in [-1, 1]:
 		var x: float = sign_x * 1.86
@@ -99,11 +100,24 @@ func _build() -> void:
 				wheel.position = Vector3(x, h + (1 - row) * 0.211, 0.35)
 				spindle.add_child(wheel)
 				wheels.append(wheel)
+				var ring := MeshInstance3D.new()
+				ring.mesh = alphabet
+				ring.position.z = 0.144
+				ring.visibility_range_end = 3.8
+				wheel.add_child(ring)
+				var number := Label3D.new()
+				number.text = "%03d" % wheels.size()
+				number.font_size = 32
+				number.pixel_size = 0.0007
+				number.position = wheel.position + Vector3(0.117, 0, 0.01)
+				number.rotation.z = PI / 2
+				number.modulate = BRASS
+				spindle.add_child(number)
 				disc(wheel, 0.015, 0.202, 0.035, NICKEL)
 				disc(wheel, 0.083, 0.188, 0.12, PAINT[row])
 				disc(wheel, 0.145, 0.137, 0.01, EDGE)
 				disc(wheel, 0.16, 0.055, 0.035, BRASS)
-				shape(wheel, Vector3(0, 0.063, 0.154), Vector3(0.013, 0.047, 0.009), Color.FLORAL_WHITE)
+				shape(wheel, Vector3(0, 0.050, 0.154), Vector3(0.010, 0.036, 0.009), Color.FLORAL_WHITE)
 		for i in 6:
 			shape(cabinet, Vector3(1.63, h + 0.18 - i * 0.055, 0.33), Vector3(0.18, 0.023, 0.02), EDGE)
 		var tag := Label3D.new()
@@ -241,3 +255,18 @@ func tour(t: float) -> void:
 			distance = lerpf(start[3], end[3], progress)
 			frame()
 			return
+
+
+# Un seul maillage pour les 26 caractères, partagé par tous les tambours.
+func _alphabet() -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 26:
+		var glyph := TextMesh.new()
+		glyph.text = String.chr(65 + i)
+		glyph.font_size = 40
+		glyph.pixel_size = 0.00036
+		glyph.depth = 0.0004
+		var placement := Transform3D(Basis.IDENTITY, Vector3(0, 0.081, 0))
+		surface.append_from(glyph, 0, placement.rotated(Vector3.BACK, -TAU * i / 26.0))
+	return surface.commit()

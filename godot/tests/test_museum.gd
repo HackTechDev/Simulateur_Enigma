@@ -14,6 +14,7 @@ func _run() -> void:
 	g.show()
 	await process_frame
 	assert(g.model.wheels.size() == 108)
+	assert(g.model.wheels[0].get_child(0).mesh.get_surface_count() == 1)
 	g._view(PI)
 	assert(g.model.camera.position.z < 0)
 	g._view(0)
