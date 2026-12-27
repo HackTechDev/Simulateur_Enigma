@@ -19,6 +19,24 @@ func _run() -> void:
 		await process_frame
 	assert(g.visible and g is Window)
 	g._audio(false)
+	var original_size: Vector2i = g.size
+	g.full.pressed.emit()
+	await process_frame
+	assert(g.size.x >= original_size.x)
+	g.full.pressed.emit()
+	await process_frame
+	assert(g.size == original_size)
+	var center: Vector2 = g.model.get_global_rect().get_center()
+	await click(g, center)
+	assert(g.side.visible)
+	g.side.hide()
+	await process_frame
+	g.model.visit(true)
+	await process_frame
+	var file_pos: Vector2 = g.model.camera.unproject_position(Vector3(-3.45, -0.23, -0.32))
+	await click(g, g.model.global_position + file_pos)
+	assert(g.side.visible)
+	g.model.visit(false)
 	g.twin.show()
 	for i in HistoricalMessages.MESSAGES.size():
 		g._document(i)
@@ -34,3 +52,14 @@ func _run() -> void:
 	assert(not is_instance_valid(g))
 	print("Musée : intégration validée")
 	quit()
+
+
+func click(window: Window, point: Vector2) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = point
+		event.global_position = point
+		window.push_input(event)
+		await process_frame
