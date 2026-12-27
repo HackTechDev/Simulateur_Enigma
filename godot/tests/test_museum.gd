@@ -85,6 +85,10 @@ func _run() -> void:
 	assert(g.model.detached == 35 and g.model.marker.visible)
 	g.model.replace_wheel()
 	assert(g.model.wheels[35].position == g.model.homes[35])
+	g.model.lift(107)
+	assert(g.inspection.visible and g.inspection.piece != null)
+	g.model.replace_wheel()
+	assert(not g.inspection.visible)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

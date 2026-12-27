@@ -125,6 +125,8 @@ func _build() -> void:
 				disc(wheel, 0.083, 0.188, 0.12, PAINT[row])
 				disc(wheel, 0.145, 0.137, 0.01, EDGE)
 				disc(wheel, 0.16, 0.055, 0.035, BRASS)
+				disc(wheel, -0.013, 0.087, 0.026, BRASS)
+				disc(wheel, -0.051, 0.032, 0.075, NICKEL)
 				shape(wheel, Vector3(0, 0.050, 0.154), Vector3(0.010, 0.036, 0.009), Color.FLORAL_WHITE)
 		var door := Node3D.new()
 		cabinet.add_child(door)

@@ -460,6 +460,9 @@ func _workshop() -> void:
 	model.yaw = 0
 	model.frame()
 	slot_info = paragraph("", 16, GOLD)
+	inspection = preload("res://scripts/museum/inspection.gd").new()
+	page.add_child(inspection)
+	description = paragraph("Fût peint, moyeu en laiton, axe en acier et bague de roulement à l’arrière. Glissez ici pour tourner la pièce, utilisez la molette pour zoomer.", 14)
 	_slot_info()
 	button(page, "Replacer le tambour", model.replace_wheel)
 	paragraph("Ouvrez un panneau pour voir les engrenages décoratifs. Lancez la démonstration pour les observer en mouvement.")
@@ -477,10 +480,16 @@ func _panel(i: int) -> void:
 
 
 var slot_info: Label
+var inspection: SubViewportContainer
+var description: Label
 
 
 func _slot_info() -> void:
 	if model.workshop and is_instance_valid(slot_info):
+		inspection.visible = model.detached >= 0
+		description.visible = inspection.visible
+		if inspection.visible:
+			inspection.examine(model.wheels[model.detached])
 		slot_info.text = "Glissez un tambour vers le bas pour le retirer." if model.detached < 0 else "Tambour %03d retiré. Glissez-le sur le cercle doré." % (model.detached + 1)
 
 
