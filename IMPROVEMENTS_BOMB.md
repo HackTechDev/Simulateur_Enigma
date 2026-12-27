@@ -1,6 +1,6 @@
 # Améliorations possibles du Musée Bombe
 
-Les pistes 1 à 18, 21, 26 et 31 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
+Les pistes 1 à 18, 21, 23, 26 et 31 figurent dans [les fonctionnalités du musée](FEATURES_BOMB.md).
 
 Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro pour faciliter le suivi dans les commits. Les versions, les priorités et les estimations d’effort sont indicatives.
 
@@ -8,7 +8,7 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 
 | Version | Objectif | Pistes | Priorité |
 |---|---|---|---|
-| 2.5 | Carrière, chronologie et comparaison des machines | 19, 20 et 22 à 24 | Haute |
+| 2.5 | Carrière, chronologie et comparaison des machines | 19, 20, 22 et 24 | Haute |
 | 2.6 | Mode cinématique et export | 25, 27 et 28 | Haute |
 | 2.7 | Traductions, accessibilité et performances Web | 29, 30 et 32 à 34 | Moyenne |
 | 3.0 | Galerie des machines historiques | 35 à 38 | Haute |
@@ -21,7 +21,9 @@ Comme dans [IMPROVEMENTS.md](IMPROVEMENTS.md), chaque piste conserve son numéro
 <!-- Piste 21 transférée dans FEATURES_BOMB.md -->
 
 22. **Caméras comparatives** (moyen). En vue côte à côte, proposer des caméras indépendantes ou synchronisées et une option d’affichage à la même échelle.
-23. **Composants et dimensions** (moyen). Mettre en évidence les pièces comparables et présenter les dimensions, matériaux et caractéristiques mécaniques et électriques dans un tableau. Indiquer les mesures estimées.
+
+<!-- Piste 23 transférée dans FEATURES_BOMB.md -->
+
 24. **Visite comparative** (moyen). Enchaîner des gros plans commentés sur les deux répliques. Laisser le visiteur suspendre l’animation et examiner chaque élément.
 
 ### Parcours des missions

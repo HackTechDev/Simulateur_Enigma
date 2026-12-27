@@ -38,6 +38,14 @@ Les [tests du musée](godot/tests/test_museum.gd) vérifient que les 108 tambour
 
 21. **Frise interactive.** Dans **Musée Bombe → Frise**, sélectionnez une année pour afficher son illustration et sa notice. Le bouton **Source** ouvre la référence dans le navigateur. Les neuf fiches couvrent les travaux polonais (1932, 1938 et 1939), les installations britanniques (1940 et 1941), Enigma M4 (1942), Dayton (1943), le débarquement en Normandie (1944) et la victoire en Europe (1945).
 
+![Frise du musée sur la fiche de 1941](docs/captures/frise-bombe.jpg)
+
+23. **Composants et dimensions.** Dans **Musée Bombe → Comparer**, choisissez une paire pour repérer les tambours et les rotors, le bâti et le coffret, ou les deux panneaux de connexion. Le tableau compare les dimensions, les matériaux, les pièces mobiles, l’entraînement et les caractéristiques électriques. Les deux vues ont des échelles différentes.
+
+![Repères des tambours et des rotors](docs/captures/comparaison-bombe.jpg)
+
+Les mesures d’Enigma I proviennent de la [fiche du MSPT](https://onlinesammlung.museumsstiftung.de/detail/collection/8c37fd41-2f49-4380-afe5-5264997390fa). Les [dimensions des Bombes BTM](https://bombe.org.uk/types1/) sont arrondies et varient selon les modèles et les parties mesurées. Les tensions indiquées concernent la [pile des lampes](https://www.chiffriermaschine.com/explore/enigma-battery-62c70660d27fe2b3064f4b2a-c0009) et le [moteur de la Bombe](https://bombe.org.uk/bombe-description/).
+
 ## 2.6 — Mode cinématique
 
 26. **Rendu argentique.** Dans **Musée Bombe → Préférences → Pellicule**, activez séparément le noir et blanc, le grain, les poussières et la profondeur de champ. La mise au point suit le centre de la vue. Les effets sont désactivés par défaut et mémorisés dans le profil. Le mode de réduction des mouvements fige le grain et les poussières. Les commandes et les volets restent nets.

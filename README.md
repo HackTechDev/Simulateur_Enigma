@@ -115,6 +115,8 @@ Depuis la scène principale, cliquez sur **Musée Bombe**, puis sur **Salle 1940
 - **Visite filmée** lance un parcours de caméra de 24 secondes calculé en temps réel. Glissez pour reprendre la main, utilisez la molette pour zoomer et cliquez sur une pièce pour lire sa fiche. **Vue éclatée** sépare les trois ensembles.
 - **Visite guidée** propose six chapitres avec des quiz. Les réponses sont conservées pendant la visite.
 - **Archives** ouvre les dossiers, également accessibles en cliquant sur le meuble à gauche. Choisissez un dossier, puis **Rejouer la transmission**. Le téléimprimeur affiche le texte et indique à la fin si celui-ci correspond à la transcription.
+- **Frise** ouvre neuf fiches illustrées de 1932 à 1945. Choisissez une année, puis **Source** pour consulter la référence historique.
+- **Comparer** repère les pièces de la Bombe et d’Enigma I dans les deux vues. Le tableau indique les dimensions historiques et signale les valeurs arrondies par le signe ≈.
 - **Côte à côte** affiche la machine Enigma de la scène principale. Dans un dossier, **Appliquer ces réglages à Enigma** remplace les réglages en conservant le ruban. La simple consultation ne change rien à Enigma.
 - **Son** commande les bruitages locaux. **Échap** quitte le plein écran ou ferme le musée.
 

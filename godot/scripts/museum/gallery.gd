@@ -90,12 +90,14 @@ func _ready() -> void:
 	button(controls, "Objets", _objects)
 	visit = button(controls, "Salle 1940", func():
 		_manual()
+		if comparing: side.hide()
 		model.visit(not model.room_enabled))
 	visit.toggle_mode = true
 	button(controls, "Façade", func(): _view(-0.12))
 	button(controls, "Câblage arrière", func(): _view(PI))
 	split = button(controls, "Vue éclatée", func():
 		_manual()
+		if comparing: side.hide()
 		model.separate(not model.exploded))
 	split.toggle_mode = true
 	button(controls, "Fiches", _detail.bind(0))
@@ -237,6 +239,7 @@ var page := VBoxContainer.new()
 
 
 func _page(heading: String) -> void:
+	_end_comparison()
 	_hang_up()
 	_leave_workshop()
 	for child in page.get_children():
@@ -476,8 +479,14 @@ func _setup_twin() -> void:
 	twin.resized.connect(fit)
 	fit.call()
 	lens.environment = host.camera.environment
-	var toggle := button(controls, "Côte à côte", func(): twin.visible = not twin.visible)
-	toggle.toggle_mode = true
+	twin_toggle = button(controls, "Côte à côte", func(): twin.visible = not twin.visible)
+	twin_toggle.toggle_mode = true
+	bombe_marker = Marker.new()
+	enigma_marker = Marker.new()
+	model.add_child(bombe_marker)
+	twin.add_child(enigma_marker)
+	side.hidden.connect(_end_comparison)
+	button(controls, "Comparer", _compare)
 
 
 func _transfer() -> void:
@@ -501,6 +510,7 @@ func _manual() -> void:
 
 
 func _guide() -> void:
+	if comparing: side.hide()
 	if guided.button_pressed:
 		model.visit(true)
 		visit.set_pressed_no_signal(true)
@@ -921,3 +931,66 @@ func _hang_up() -> void:
 func _timeline() -> void:
 	_page("Frise   ·   1932 – 1945")
 	page.add_child(preload("res://scripts/museum/timeline.gd").new())
+
+
+const Marker := preload("res://scripts/museum/part_marker.gd")
+const Comparison := preload("res://scripts/museum/comparison.gd")
+var bombe_marker: Marker
+var enigma_marker: Marker
+var twin_toggle: Button
+var comparing := false
+var twin_before := false
+
+
+func _compare() -> void:
+	_page("Bombe   /   Enigma I")
+	twin_before = twin.visible
+	comparing = true
+	twin.show()
+	twin_toggle.set_pressed_no_signal(true)
+	twin_toggle.disabled = true
+	var table := Comparison.new()
+	table.chosen.connect(_highlight)
+	page.add_child(table)
+
+
+func _highlight(index: int) -> void:
+	var ctrl: Node = host.controller
+	var a: AABB
+	var pieces: Array[AABB] = []
+	_view(0)
+	model.separate(false)
+	if model.movement.is_valid(): model.movement.custom_step(1)
+	model.yaw = PI if index == 2 else -0.12
+	model.frame()
+	split.set_pressed_no_signal(false)
+	match index:
+		0:
+			a = AABB(Vector3(-0.385, -0.312, 0.35), Vector3(0.205, 0.624, 0.17))
+			for i in 3:
+				var center: Vector3 = ctrl.model_center(i)
+				var rotor := AABB(center - Vector3(0.012, 0.045, 0.045), Vector3(0.024, 0.09, 0.09))
+				pieces.append(rotor)
+		1:
+			a = AABB(Vector3(-1.92, -1.21, -0.33), Vector3(3.84, 2.42, 0.66))
+			var box = ctrl.machine_root.find_child("Box Assembly", true, false)
+			if box:
+				for mesh in box.find_children("*", "MeshInstance3D", true, false):
+					pieces.append(mesh.global_transform * mesh.get_aabb())
+		2:
+			a = AABB(Vector3(-1.74, -1.06, -0.60), Vector3(3.48, 2.12, 0.26))
+			for socket in ctrl.machine_root.find_children("Banana Jack Socket*", "MeshInstance3D", true, false):
+				pieces.append(socket.global_transform * socket.get_aabb())
+	var area: Array[AABB] = [a]
+	bombe_marker.mark(model.camera, Comparison.PAIRS[index][0], area)
+	enigma_marker.mark(twin.get_child(0).get_camera_3d(), Comparison.PAIRS[index][1], pieces)
+
+
+func _end_comparison() -> void:
+	if not comparing: return
+	comparing = false
+	bombe_marker.hide()
+	enigma_marker.hide()
+	twin.visible = twin_before
+	twin_toggle.set_pressed_no_signal(twin_before)
+	twin_toggle.disabled = false

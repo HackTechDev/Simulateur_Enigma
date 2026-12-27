@@ -79,7 +79,21 @@ func _run() -> void:
 	g.push_input(escape)
 	await process_frame
 	assert(not model.walk.active and is_instance_valid(g))
+	g._compare()
+	var table = g.page.get_child(-1)
+	for i in 3:
+		table.tabs[i].pressed.emit()
+		await process_frame
+		assert(g.twin.visible and g.bombe_marker.visible and g.enigma_marker.visible)
+		assert(g.enigma_marker.caption == table.PAIRS[i][1])
+		assert(g.bombe_marker.caption == table.PAIRS[i][0])
+	assert(g.enigma_marker.bounds.size() == 26)
+	g._timeline()
+	assert(not g.twin.visible and not g.bombe_marker.visible and not g.enigma_marker.visible)
 	g.twin.show()
+	g._compare()
+	g.side.hide()
+	assert(g.twin.visible and not g.twin_toggle.disabled)
 	g.size = Vector2i(780, 560)
 	await process_frame
 	assert(g.column.size.x <= g.size.x)
