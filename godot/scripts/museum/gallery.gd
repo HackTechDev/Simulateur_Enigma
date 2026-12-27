@@ -36,11 +36,12 @@ func _ready() -> void:
 	label(header, "BLETCHLEY PARK    /    BOMBE", 21, GOLD)
 	header.add_child(lamps)
 	header.add_child(meter)
+	room_audio.room_tone = true
+	add_child(room_audio)
 	add_child(hum)
-	var sound := button(header, "Son", func(): _audio(not audio_on))
+	sound = button(header, "Son", _toggle_audio)
 	sound.toggle_mode = true
-	sound.button_pressed = host != null and host.sfx.enabled
-	_audio(sound.button_pressed)
+	sound.disabled = host != null and not host.sfx.enabled
 	power = button(header, "Alimentation", _power)
 	power.tooltip_text = "Basculer l’alimentation du pupitre"
 	power.toggle_mode = true
@@ -90,6 +91,7 @@ func _ready() -> void:
 	button(controls, "Visite guidée", _history)
 	button(controls, "Archives", _archives)
 	_restore()
+	_audio(_read("sound", host != null))
 	_apply_graphics()
 	_refresh()
 
@@ -189,8 +191,7 @@ func _refresh() -> void:
 		model.tour(elapsed)
 	model.room.paper.position.y = 0.46 + 0.15 * elapsed / duration
 	_print_strip()
-	hum.volume_db = -27 + 13 * model.speed
-	hum.pitch_scale = 0.75 + 0.35 * model.speed
+	_mix()
 	play.disabled = not powered
 	play.text = "Pause" if running else ("Reprendre" if elapsed > 0 and elapsed < duration else "Démonstration")
 	power.set_pressed_no_signal(powered)
@@ -249,19 +250,57 @@ var hum := preload("res://scripts/museum/ambience.gd").new()
 var audio_on := false
 
 
+var room_audio := preload("res://scripts/museum/ambience.gd").new()
+var sound: Button
+
+
+func _toggle_audio() -> void:
+	_audio(not audio_on)
+	profile.set_value("museum", "sound", audio_on)
+	_save()
+
+
 func _audio(active: bool) -> void:
-	audio_on = active
-	if not active:
-		hum.stop()
-	elif not hum.playing:
-		hum.play()
-	hum.volume_db = -27 + 13 * model.speed
+	audio_on = active and (not host or host.sfx.enabled)
+	sound.set_pressed_no_signal(audio_on)
+	_mix()
+
+
+func _gain(key: String) -> float:
+	return clampf(_read(key, 0.8), 0, 1)
+
+
+func _mix() -> void:
+	_loop(room_audio, "room_gain", -21)
+	_loop(hum, "motor_gain", -12 + 10 * model.speed)
 	hum.pitch_scale = 0.75 + 0.35 * model.speed
 
 
+func _loop(player: AudioStreamPlayer, key: String, db: float) -> void:
+	var gain := _gain(key)
+	if not audio_on or gain <= 0 or (player == hum and not running):
+		player.stop()
+		return
+	player.volume_db = db + linear_to_db(gain)
+	if not player.playing:
+		player.play()
+
+
+func _slider(caption: String, key: String) -> void:
+	var item := paragraph(caption)
+	var slider := HSlider.new()
+	slider.value = round(_gain(key) * 100)
+	item.text = "%s   %d %%" % [caption, slider.value]
+	slider.value_changed.connect(func(value):
+		item.text = "%s   %d %%" % [caption, value]
+		profile.set_value("museum", key, value / 100.0)
+		_mix())
+	page.add_child(slider)
+
+
 func _click() -> void:
-	if audio_on and host:
-		host.sfx.play("detent", -3)
+	if audio_on and host and _gain("click_gain") > 0:
+		host.sfx.play("detent", -1 + linear_to_db(_gain("click_gain")))
 
 
 const History := preload("res://scripts/museum/history.gd")
@@ -373,8 +412,8 @@ func _print_strip() -> void:
 	var count := int(printout.length() * clampf((elapsed - 2) / 20, 0, 1))
 	if count == last_char:
 		return
-	if audio_on and host and count > last_char and count > 0:
-		host.sfx.play("key_down", -14)
+	if audio_on and host and _gain("print_gain") > 0 and count > last_char and count > 0:
+		host.sfx.play("key_down", -12 + linear_to_db(_gain("print_gain")))
 	last_char = count
 	var line := ""
 	for i in count:
@@ -670,6 +709,11 @@ func _preferences() -> void:
 	_option("Ombres portées", "shadows", true)
 	_option("Gravures et numéros", "details", true)
 	_option("Réduire les mouvements", "reduced", false)
+	paragraph("Volumes", 17, GOLD)
+	_slider("Moteur", "motor_gain")
+	_slider("Commandes", "click_gain")
+	_slider("Téléimprimeur", "print_gain")
+	_slider("Ambiance", "room_gain")
 	paragraph("Visite   ·   %d / 6 quiz validés" % passed.size(), 17, GOLD)
 	if chapter >= 0:
 		button(page, "Reprendre le chapitre %d" % (chapter + 1), _chapter.bind(chapter))
