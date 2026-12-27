@@ -149,6 +149,8 @@ func _ready() -> void:
 	museum.pressed.connect(func():
 		var gallery := preload("res://scripts/museum/gallery.gd").new()
 		gallery.host = get_parent()
+		if "--script" in OS.get_cmdline_args() or "--fresh" in OS.get_cmdline_user_args():
+			gallery.profile_path = ""
 		add_child(gallery)
 		gallery.popup_centered_clamped(Vector2i(1260, 810), 0.96))
 	add_child(museum)

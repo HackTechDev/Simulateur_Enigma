@@ -9,6 +9,8 @@ func _init() -> void:
 
 func _run() -> void:
 	var g := Gallery.new()
+	g.profile_path = "user://test_museum.cfg"
+	if FileAccess.file_exists(g.profile_path): DirAccess.remove_absolute(ProjectSettings.globalize_path(g.profile_path))
 	root.add_child(g)
 	g.size = Vector2i(1260, 810)
 	g.show()
@@ -105,6 +107,19 @@ func _run() -> void:
 		assert(g.verdict.text.begins_with("Bien vu"))
 		assert(g.model.tags[2].rotation.z == 0)
 		assert(g.model.wheels[53].position == g.model.homes[53])
+	g._preferences()
+	g.model.open_panel(1, true)
+	g._save()
+	g.hide()
+	var restored := Gallery.new()
+	restored.profile_path = g.profile_path
+	root.add_child(restored)
+	assert(restored.passed.size() == 6 and restored.chapter == 5 and restored.record == 3)
+	assert(restored.model.doors[1].get_meta("open"))
+	restored._reset_visit()
+	assert(restored.passed.is_empty() and restored.chapter == -1)
+	restored.queue_free()
+	g.profile_path = ""
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

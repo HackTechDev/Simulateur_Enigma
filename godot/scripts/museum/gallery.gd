@@ -44,6 +44,7 @@ func _ready() -> void:
 	power = button(header, "Alimentation", _power)
 	power.tooltip_text = "Basculer l’alimentation du pupitre"
 	power.toggle_mode = true
+	button(header, "Préférences", _preferences)
 	full = button(header, "Plein écran", _fullscreen)
 	button(header, "Fermer", queue_free)
 	column.add_child(body)
@@ -88,6 +89,7 @@ func _ready() -> void:
 	button(controls, "Mécanicien", _workshop)
 	button(controls, "Visite guidée", _history)
 	button(controls, "Archives", _archives)
+	_restore()
 	_refresh()
 
 
@@ -276,6 +278,7 @@ func _history() -> void:
 
 
 func _chapter(i: int) -> void:
+	chapter = i
 	_manual()
 	var entry: Array = History.VISIT[i]
 	_page("%d / 6   ·   %s" % [i + 1, entry[0]])
@@ -301,6 +304,7 @@ func _chapter(i: int) -> void:
 func _answer(i: int, choice: int, feedback: Label) -> void:
 	if choice == History.VISIT[i][4]:
 		passed[i] = true
+		_save()
 		feedback.text = "Bonne réponse !   %d / 6" % passed.size()
 	else:
 		feedback.text = "Relisez le récit et réessayez."
@@ -600,3 +604,87 @@ func _diagnose(choice: int) -> void:
 	var correct := choice == fault
 	verdict.text = ("Bien vu ! " if correct else "À revoir. ") + FAULTS[fault][1]
 	_fault(-1)
+
+
+var profile := ConfigFile.new()
+var profile_path := "user://museum.cfg"
+var chapter := -1
+var missions := {}
+var awards := {}
+
+
+func _read(key: String, fallback: Variant) -> Variant:
+	var value = profile.get_value("museum", key, fallback)
+	return value if typeof(value) == typeof(fallback) else fallback
+
+
+func _restore() -> void:
+	if profile_path == "" or profile.load(profile_path) != OK:
+		return
+	chapter = clampi(_read("chapter", -1), -1, History.VISIT.size() - 1)
+	record = clampi(_read("record", -1), -1, HistoricalMessages.MESSAGES.size() - 1)
+	var results: Dictionary = _read("quiz", {})
+	for i in History.VISIT.size():
+		if results.get(i) == true:
+			passed[i] = true
+	missions = _read("missions", {})
+	awards = _read("awards", {})
+	var pose: Vector3 = _read("camera", Vector3(model.yaw, model.pitch, model.distance))
+	model.visit(_read("room", false))
+	visit.set_pressed_no_signal(model.room_enabled)
+	if pose.is_finite():
+		model.yaw = pose.x
+		model.pitch = clampf(pose.y, -1.3, 1.3)
+		model.distance = clampf(pose.z, 2, 13)
+		model.frame()
+	var doors: int = _read("doors", 0)
+	for i in 3:
+		model.open_panel(i, bool(doors & (1 << i)))
+
+
+func _save() -> void:
+	if profile_path.is_empty():
+		return
+	var doors := 0
+	for i in 3:
+		if fault < 0 and model.doors[i].get_meta("open", false):
+			doors |= 1 << i
+	var values := {"chapter": chapter, "quiz": passed, "record": record, "missions": missions,
+		"awards": awards, "doors": doors, "room": model.room_enabled,
+		"camera": Vector3(model.yaw, model.pitch, model.distance)}
+	for key in values:
+		profile.set_value("museum", key, values[key])
+	var error := profile.save(profile_path)
+	if error != OK:
+		push_warning("Sauvegarde du musée impossible (%s)" % error_string(error))
+
+
+func _exit_tree() -> void:
+	_save()
+
+
+func _preferences() -> void:
+	_page("Préférences du musée")
+	paragraph("Visite   ·   %d / 6 quiz validés" % passed.size(), 17, GOLD)
+	if chapter >= 0:
+		button(page, "Reprendre le chapitre %d" % (chapter + 1), _chapter.bind(chapter))
+	if record >= 0:
+		button(page, "Revoir le dernier dossier", _document.bind(record))
+	button(page, "Recommencer la visite…", _confirm_reset)
+
+
+func _confirm_reset() -> void:
+	_page("Recommencer la visite ?")
+	paragraph("La progression, les quiz, les missions et les distinctions seront effacés. Les préférences et la session Enigma seront conservées.")
+	button(page, "Annuler", _preferences)
+	button(page, "Effacer la progression", _reset_visit)
+
+
+func _reset_visit() -> void:
+	passed.clear()
+	missions.clear()
+	awards.clear()
+	chapter = -1
+	record = -1
+	_save()
+	_preferences()
