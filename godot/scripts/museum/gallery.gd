@@ -83,6 +83,7 @@ func _ready() -> void:
 	guided.toggle_mode = true
 	model.manual.connect(_manual)
 	model.archives.connect(_archives)
+	model.file_requested.connect(_document)
 	visit = button(controls, "Salle 1940", func():
 		_manual()
 		model.visit(not model.room_enabled))

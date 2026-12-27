@@ -225,6 +225,7 @@ func _gui_input(event: InputEvent) -> void:
 
 signal manual
 signal archives
+signal file_requested(index: int)
 signal selected(index: int)
 
 var exploded := false
@@ -265,6 +266,7 @@ func pick(point: Vector2) -> int:
 				best = dist
 				id = [cabinet, spindle, loom].find(part)
 	if room.visible:
+		if room.interact(origin, ray, best): return -1
 		var files := AABB(Vector3(-4.55, -1.32, -1.3), Vector3(2.2, 2.18, 1.1))
 		var point_hit = files.intersects_ray(origin, ray)
 		if point_hit != null and origin.distance_to(point_hit) < best:

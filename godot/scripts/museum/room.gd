@@ -36,13 +36,20 @@ func build(model: Node) -> void:
 	for i in 4:
 		for j in 6:
 			var p := Vector3(-4.23 + i * 0.52, -1.11 + j * 0.35, -0.32)
-			block(p, Vector3(0.505, 0.323, 0.08), WOOD)
-			block(p + Vector3(0, 0.04, 0.05), Vector3(0.23, 0.09, 0.02), PAPER)
-			block(p + Vector3(0, -0.07, 0.09), Vector3(0.18, 0.035, 0.09), COPPER)
+			var drawer := Node3D.new()
+			drawer.position = p
+			add_child(drawer)
+			drawers.append(drawer)
+			exhibit.shape(drawer, Vector3.ZERO, Vector3(0.505, 0.323, 0.08), WOOD)
+			exhibit.shape(drawer, Vector3(0, 0.04, 0.05), Vector3(0.23, 0.09, 0.02), PAPER)
+			exhibit.shape(drawer, Vector3(0, -0.07, 0.09), Vector3(0.18, 0.035, 0.09), COPPER)
+			exhibit.shape(drawer, Vector3(0, -0.06, -0.29), Vector3(0.48, 0.17, 0.54), DARK)
+			exhibit.shape(drawer, Vector3(0, 0.04, -0.29), Vector3(0.39, 0.07, 0.42), PAPER)
 	_desk()
 	_clock()
 	_enclose()
 	_aisles()
+	_cupboard()
 	for x in [-2.4, 2.4]:
 		block(Vector3(x, 3.03, 0), Vector3(0.025, 1.5, 0.025), INK, true)
 		block(Vector3(x, 2.28, 0), Vector3(0.81, 0.18, 0.81), INK, true)
@@ -154,3 +161,59 @@ func _aisles() -> void:
 			exhibit.shape(station, Vector3(x, -0.84, 1.7), Vector3(0.10, 1, 0.60), DARK)
 		exhibit.shape(station, Vector3(0, -0.22, 1.7), Vector3(0.56, 0.04, 0.39), PAPER)
 		exhibit.walk.obstacles.append(Rect2(sign_x * 3.75 - 0.58, 3.58, 1.16, 2.14))
+
+
+var drawers: Array[Node3D] = []
+var doors: Array[Node3D] = []
+var motions := {}
+
+
+func _cupboard() -> void:
+	exhibit.shape(enclosure, Vector3(0, 0.02, 7.47), Vector3(2.6, 2.67, 0.26), DARK)
+	for y in [-1.25, -0.44, 0.38, 1.24]:
+		exhibit.shape(enclosure, Vector3(0, y, 7.15), Vector3(2.58, 0.07, 0.49), WOOD)
+		for i in 7:
+			if y < 1:
+				exhibit.shape(enclosure, Vector3(i * 0.32 - 1, y + 0.32, 7.14), Vector3(0.28, 0.56, 0.34), PAPER.darkened(i * 0.06))
+	for sign_x in [-1, 1]:
+		var door := Node3D.new()
+		enclosure.add_child(door)
+		door.position = Vector3(1.3 * sign_x, 0, 6.84)
+		doors.append(door)
+		exhibit.shape(door, Vector3(-sign_x * 0.65, 0, 0), Vector3(1.28, 2.62, 0.09), WOOD)
+		exhibit.shape(door, Vector3(-sign_x * 1.19, 0, -0.08), Vector3(0.06, 0.25, 0.09), COPPER)
+	exhibit.walk.obstacles.append(Rect2(-1.55, 5.26, 3.1, 2.5))
+
+
+func _toggle_part(part: Node3D, property: String, closed: float, opened: float) -> bool:
+	var active := not bool(part.get_meta("open", false))
+	part.set_meta("open", active)
+	if motions.has(part): motions[part].kill()
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	motions[part] = tween
+	tween.tween_property(part, property, opened if active else closed, 0.42)
+	if exhibit.reduced: tween.custom_step(1)
+	return active
+
+
+func interact(origin: Vector3, ray: Vector3, limit: float) -> bool:
+	var selected: Node3D
+	for piece in drawers + doors:
+		var drawer := piece in drawers
+		if not drawer and not enclosure.visible: continue
+		var bounds := AABB(Vector3(-0.253, -0.163, -0.04), Vector3(0.506, 0.326, 0.16))
+		if not drawer:
+			bounds = AABB(Vector3(0 if piece == doors[0] else -1.3, -1.31, -0.13), Vector3(1.3, 2.62, 0.18))
+		var hit = bounds.intersects_ray(piece.to_local(origin), piece.global_basis.inverse() * ray)
+		if hit != null:
+			var distance := origin.distance_to(piece.to_global(hit))
+			if distance < limit:
+				selected = piece
+				limit = distance
+	if not selected: return false
+	if selected in drawers:
+		if _toggle_part(selected, "position:z", -0.32, 0.17):
+			exhibit.file_requested.emit(floori(drawers.find(selected) / 6.0))
+	else:
+		_toggle_part(selected, "rotation:y", 0, 1.48 if selected == doors[0] else -1.48)
+	return true

@@ -134,6 +134,14 @@ func _run() -> void:
 	assert(not walk.free_at(Vector2(5.45, 4.65)))
 	assert(not walk.free_at(Vector2(-3.75, 4.65)))
 	assert(walk.free_at(Vector2(2.5, 4.65)))
+	var room := g.model.room
+	assert(room.drawers.size() == 24)
+	assert(room.interact(Vector3(-4.23, -1.11, 2), Vector3.FORWARD, 4))
+	assert(g.record == 0 and room.drawers[0].get_meta("open"))
+	g._walk()
+	assert(room.interact(Vector3(-0.6, 0, 4), Vector3.BACK, 4))
+	assert(room.doors[0].get_meta("open"))
+	g._walk()
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path
