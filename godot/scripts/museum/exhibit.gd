@@ -121,16 +121,22 @@ func _build() -> void:
 				disc(wheel, 0.145, 0.137, 0.01, EDGE)
 				disc(wheel, 0.16, 0.055, 0.035, BRASS)
 				shape(wheel, Vector3(0, 0.050, 0.154), Vector3(0.010, 0.036, 0.009), Color.FLORAL_WHITE)
+		var door := Node3D.new()
+		cabinet.add_child(door)
+		doors.append(door)
+		door.position = Vector3(1.79, h, 0.421)
+		shape(door, Vector3(-0.15, 0, 0), Vector3(0.30, 0.638, 0.028), ENAMEL)
+		shape(door, Vector3(-0.264, -0.084, 0.034), Vector3(0.025, 0.103, 0.042), BRASS)
 		for i in 6:
-			shape(cabinet, Vector3(1.63, h + 0.18 - i * 0.055, 0.33), Vector3(0.18, 0.023, 0.02), EDGE)
-		shape(cabinet, Vector3(1.63, h - 0.21, 0.338), Vector3(0.26, 0.094, 0.01), EDGE)
+			shape(door, Vector3(-0.15, 0.18 - i * 0.055, 0.016), Vector3(0.18, 0.023, 0.02), EDGE)
+		shape(door, Vector3(-0.15, -0.21, 0.018), Vector3(0.26, 0.094, 0.01), EDGE)
 		var tag := Label3D.new()
 		tag.text = "BTM   0%d" % (bank + 1)
 		tag.font_size = 34
 		tag.pixel_size = 0.0014
-		tag.position = Vector3(1.63, h - 0.21, 0.345)
+		tag.position = Vector3(-0.15, -0.21, 0.026)
 		tag.modulate = BRASS
-		cabinet.add_child(tag)
+		door.add_child(tag)
 		shape(loom, Vector3(0, h, -0.34), Vector3(3.48, 0.62, 0.04), EDGE)
 		for i in 18:
 			var x := (i - 8.5) * 0.184
@@ -349,3 +355,16 @@ func _gears() -> void:
 				shape(gear, p, Vector3(0.015, 0.023, 0.024), BRASS).rotation.z = j * TAU / 16
 			for j in 3:
 				shape(gear, Vector3(0, 0, 0.02), Vector3(0.013, 0.14, 0.006), BRASS).rotation.z = j * PI / 3
+
+
+var doors: Array[Node3D] = []
+var hinges := {}
+
+
+func open_panel(index: int, opened: bool) -> void:
+	if hinges.has(index):
+		hinges[index].kill()
+	var tween := create_tween().set_trans(Tween.TRANS_SINE)
+	hinges[index] = tween
+	tween.tween_property(doors[index], "rotation:y", 1.86 if opened else 0.0, 0.42)
+	doors[index].set_meta("open", opened)

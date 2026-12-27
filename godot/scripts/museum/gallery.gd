@@ -83,6 +83,7 @@ func _ready() -> void:
 		model.separate(not model.exploded))
 	split.toggle_mode = true
 	button(controls, "Fiches", _detail.bind(0))
+	button(controls, "Mécanicien", _workshop)
 	button(controls, "Visite guidée", _history)
 	button(controls, "Archives", _archives)
 	_refresh()
@@ -439,3 +440,21 @@ func _guide() -> void:
 			model.separate(false)
 			split.set_pressed_no_signal(false)
 		_restart()
+
+
+func _workshop() -> void:
+	_manual()
+	_view(0)
+	_page("Atelier mécanique")
+	paragraph("Ouvrez un panneau pour voir les engrenages décoratifs. Lancez la démonstration pour les observer en mouvement.")
+	var row := HBoxContainer.new()
+	page.add_child(row)
+	for i in 3:
+		var control := button(row, "Volet %d" % (i + 1), _panel.bind(i))
+		control.toggle_mode = true
+		control.button_pressed = model.doors[i].get_meta("open", false)
+
+
+func _panel(i: int) -> void:
+	model.open_panel(i, not model.doors[i].get_meta("open", false))
+	_click()

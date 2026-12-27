@@ -75,6 +75,12 @@ func _run() -> void:
 	g._process(2)
 	assert(g.model.speed == 0 and g.model.cabinet.position.x == 0)
 	assert(g.model.gears.size() == 9)
+	g._workshop()
+	for bank in 3:
+		g._panel(bank)
+		g.model.hinges[bank].custom_step(1)
+		assert(g.model.doors[bank].rotation.y > 1.8)
+		g._panel(bank)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame
