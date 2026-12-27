@@ -44,6 +44,7 @@ func _ready() -> void:
 		viewport.add_child(light)
 	_build()
 	_hardware()
+	_patina()
 	viewport.add_child(room)
 	room.build(self)
 	room.hide()
@@ -293,3 +294,23 @@ func _hardware() -> void:
 			shape(cabinet, Vector3(1.79, y + offset, 0.421), Vector3(0.043, 0.119, 0.043), BRASS, true)
 		for i in 13:
 			shape(cabinet, Vector3(-1.72 + i * 0.263, y + 0.37, 0.372), Vector3(0.024, 0.013, 0.024), NICKEL, true).rotation.x = PI / 2
+
+
+func _patina() -> void:
+	var grain := FastNoiseLite.new()
+	grain.frequency = 0.18
+	var texture := ImageTexture.create_from_image(grain.get_image(128, 128))
+	for tint in [NICKEL, BRASS, ENAMEL, EDGE] + PAINT:
+		var material: StandardMaterial3D = finishes[tint]
+		material.uv1_triplanar = true
+		material.uv1_scale = Vector3.ONE * 2
+		material.roughness_texture = texture
+		material.metallic = 0.68 if tint == NICKEL else (0.54 if tint == BRASS else 0.19)
+		material.roughness = 0.64 if tint in [BRASS, NICKEL] else 0.92
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1941
+	for i in 64:
+		var x := rng.randf_range(-1.78, 1.78)
+		var y := 1.15 if i % 2 else -1.15
+		shape(cabinet, Vector3(x, y + rng.randf_range(0.012, 0.031), 0.361),
+			Vector3(rng.randf_range(0.009, 0.064), 0.003, 0.002), NICKEL).rotation.z = rng.randf_range(-0.15, 0.15)

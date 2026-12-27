@@ -66,6 +66,7 @@ func _run() -> void:
 	assert(g.model.camera.position.z < 0)
 	g.model.manual.emit()
 	assert(not g.guided.button_pressed)
+	assert(g.model.finishes[g.model.BRASS].roughness_texture != null)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame
