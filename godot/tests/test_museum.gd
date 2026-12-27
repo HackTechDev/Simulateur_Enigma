@@ -81,6 +81,10 @@ func _run() -> void:
 		g.model.hinges[bank].custom_step(1)
 		assert(g.model.doors[bank].rotation.y > 1.8)
 		g._panel(bank)
+	g.model.lift(35)
+	assert(g.model.detached == 35 and g.model.marker.visible)
+	g.model.replace_wheel()
+	assert(g.model.wheels[35].position == g.model.homes[35])
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

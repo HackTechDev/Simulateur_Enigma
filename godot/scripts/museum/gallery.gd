@@ -52,6 +52,8 @@ func _ready() -> void:
 	model.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(model)
 	model.selected.connect(_detail)
+	model.part_changed.connect(_slot_info)
+	side.hidden.connect(_leave_workshop)
 	_setup_twin()
 	body.add_child(side)
 	side.custom_minimum_size.x = 354
@@ -217,6 +219,7 @@ var page := VBoxContainer.new()
 
 
 func _page(heading: String) -> void:
+	_leave_workshop()
 	for child in page.get_children():
 		page.remove_child(child)
 		child.queue_free()
@@ -446,6 +449,19 @@ func _workshop() -> void:
 	_manual()
 	_view(0)
 	_page("Atelier mécanique")
+	running = false
+	_refresh()
+	model.workshop = true
+	model.separate(false)
+	model.movement.custom_step(1)
+	split.set_pressed_no_signal(false)
+	model.distance = 6.3
+	model.pitch = 0
+	model.yaw = 0
+	model.frame()
+	slot_info = paragraph("", 16, GOLD)
+	_slot_info()
+	button(page, "Replacer le tambour", model.replace_wheel)
 	paragraph("Ouvrez un panneau pour voir les engrenages décoratifs. Lancez la démonstration pour les observer en mouvement.")
 	var row := HBoxContainer.new()
 	page.add_child(row)
@@ -458,3 +474,17 @@ func _workshop() -> void:
 func _panel(i: int) -> void:
 	model.open_panel(i, not model.doors[i].get_meta("open", false))
 	_click()
+
+
+var slot_info: Label
+
+
+func _slot_info() -> void:
+	if model.workshop and is_instance_valid(slot_info):
+		slot_info.text = "Glissez un tambour vers le bas pour le retirer." if model.detached < 0 else "Tambour %03d retiré. Glissez-le sur le cercle doré." % (model.detached + 1)
+
+
+func _leave_workshop() -> void:
+	if model.workshop:
+		model.workshop = false
+		model.replace_wheel()

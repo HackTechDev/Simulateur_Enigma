@@ -43,6 +43,10 @@ func _ready() -> void:
 		light.light_color = Color("ffe6be") if angle.y < 0 else Color("c2dfe5")
 		viewport.add_child(light)
 	_build()
+	spindle.add_child(marker)
+	disc(marker, 0.01, 0.195, 0.02, Color("f5bd45"))
+	disc(marker, 0.024, 0.139, 0.012, EDGE)
+	marker.hide()
 	_hardware()
 	_gears()
 	_patina()
@@ -103,6 +107,7 @@ func _build() -> void:
 				wheel.position = Vector3(x, h + (1 - row) * 0.211, 0.35)
 				spindle.add_child(wheel)
 				wheels.append(wheel)
+				homes.append(wheel.position)
 				var ring := MeshInstance3D.new()
 				ring.mesh = alphabet
 				ring.position.z = 0.144
@@ -165,6 +170,7 @@ func animate(time: float, active: bool, duration: float) -> void:
 	for i in gears.size():
 		gears[i].rotation.z = -phase + PI / 16 if i % 3 == 1 else phase
 	for i in wheels.size():
+		if i == detached: continue
 		wheels[i].rotation.z = i * 0.71 - phase * [2.4, 1.7, 0.8][i % 3]
 
 
@@ -177,6 +183,8 @@ func frame() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if workshop and _drag_event(event):
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			pressed_at = event.position
@@ -368,3 +376,84 @@ func open_panel(index: int, opened: bool) -> void:
 	hinges[index] = tween
 	tween.tween_property(doors[index], "rotation:y", 1.86 if opened else 0.0, 0.42)
 	doors[index].set_meta("open", opened)
+
+
+signal part_changed
+var workshop := false
+var detached := -1
+var drag := -1
+var homes: Array[Vector3] = []
+var marker := Node3D.new()
+const TRAY := Vector3(0, -1.46, 0.62)
+
+
+func _slot(point: Vector2, z: float) -> Variant:
+	var origin := camera.project_ray_origin(point)
+	var ray := camera.project_ray_normal(point)
+	if ray.z > -0.15:
+		return null
+	return Plane(Vector3.BACK, z).intersects_ray(origin, ray)
+
+
+func lift(index: int) -> void:
+	if detached != -1:
+		return
+	detached = index
+	marker.position = homes[index]
+	marker.show()
+	park()
+
+
+func park() -> void:
+	drag = -1
+	if detached >= 0:
+		wheels[detached].position = TRAY
+	part_changed.emit()
+
+
+func replace_wheel() -> void:
+	if detached >= 0:
+		wheels[detached].position = homes[detached]
+		detached = -1
+	drag = -1
+	marker.hide()
+	part_changed.emit()
+
+
+func _drag_event(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			pressed_at = event.position
+			for i in wheels.size():
+				if detached >= 0 and detached != i:
+					continue
+				var p := wheels[i].global_position
+				var hit = _slot(event.position, p.z + 0.14)
+				if hit != null and Vector2(hit.x - p.x, hit.y - p.y).length() < 0.103:
+					drag = i
+					return true
+		elif drag >= 0:
+			var id := drag
+			drag = -1
+			if detached < 0:
+				lift(id)
+			elif camera.unproject_position(marker.global_position + Vector3.BACK * 0.02).distance_to(event.position) < 22:
+				replace_wheel()
+			else:
+				park()
+			return true
+	if event is InputEventMouseMotion and drag >= 0:
+		if not event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			if detached >= 0: park()
+			drag = -1
+			return true
+		if detached < 0 and pressed_at.distance_to(event.position) > 4:
+			var id := drag
+			lift(id)
+			drag = id
+		if detached >= 0:
+			var hit = _slot(event.position, 0.84)
+			if hit != null:
+				wheels[drag].global_position = hit
+		return true
+	return false
