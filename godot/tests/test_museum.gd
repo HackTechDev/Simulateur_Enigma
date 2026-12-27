@@ -110,6 +110,11 @@ func _run() -> void:
 	g._preferences()
 	g.model.open_panel(1, true)
 	g._save()
+	g.profile.set_value("museum", "reduced", true)
+	g.profile.set_value("museum", "details", false)
+	g._apply_graphics()
+	assert(g.guided.disabled and not g.model.fine_details[0].visible)
+	g._save()
 	g.hide()
 	var restored := Gallery.new()
 	restored.profile_path = g.profile_path

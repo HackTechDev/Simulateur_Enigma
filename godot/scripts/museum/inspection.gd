@@ -35,6 +35,7 @@ func examine(wheel: Node3D) -> void:
 	var replica := wheel.duplicate(0) as Node3D
 	piece.add_child(replica)
 	replica.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.053))
+	replica.get_child(0).show()
 	piece.rotation = Vector3(0.15, -0.35, 0)
 	lens.position.z = radius
 

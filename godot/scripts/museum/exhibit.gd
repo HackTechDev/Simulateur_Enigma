@@ -12,6 +12,9 @@ var cabinet := Node3D.new()
 var spindle := Node3D.new()
 var loom := Node3D.new()
 var wheels: Array[Node3D] = []
+var reduced := false
+var fine_details: Array[Node3D] = []
+var sun: DirectionalLight3D
 var finishes := {}
 var shapes := {}
 var yaw := -0.22
@@ -39,6 +42,7 @@ func _ready() -> void:
 		light.light_energy = 1.15
 		light.light_specular = 0.1
 		light.shadow_enabled = angle.y < 0
+		if light.shadow_enabled: sun = light
 		light.directional_shadow_max_distance = 18
 		light.light_color = Color("ffe6be") if angle.y < 0 else Color("c2dfe5")
 		viewport.add_child(light)
@@ -121,6 +125,8 @@ func _build() -> void:
 				number.rotation.z = PI / 2
 				number.modulate = BRASS
 				spindle.add_child(number)
+				fine_details.append(ring)
+				fine_details.append(number)
 				disc(wheel, 0.015, 0.202, 0.035, NICKEL)
 				disc(wheel, 0.083, 0.188, 0.12, PAINT[row])
 				disc(wheel, 0.145, 0.137, 0.01, EDGE)
@@ -169,7 +175,7 @@ func animate(time: float, active: bool, duration: float) -> void:
 		phase = time * time / 4
 	elif left < 2:
 		phase = duration - 2 - left * left / 4
-	cabinet.position.x = sin(time * 48) * 0.0016 * speed
+	cabinet.position.x = 0.0 if reduced else sin(time * 48) * 0.0016 * speed
 	for i in gears.size():
 		gears[i].rotation.z = -phase + PI / 16 if i % 3 == 1 else phase
 	for i in wheels.size():
@@ -223,6 +229,7 @@ func separate(value: bool, rear_only := false) -> void:
 	movement = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	movement.tween_property(spindle, "position:z", 1.15 if value else 0.0, 0.6)
 	movement.tween_property(loom, "position:z", -1.15 if value or rear_only else 0.0, 0.6)
+	if reduced: movement.custom_step(1.0)
 	yaw = -0.97 if value else -0.15
 	pitch = 0.27 if value else 0.13
 	distance = 6.8 if value else 5.2
@@ -380,6 +387,7 @@ func open_panel(index: int, opened: bool) -> void:
 	hinges[index] = tween
 	tween.tween_property(doors[index], "rotation:y", 1.86 if opened else 0.0, 0.42)
 	doors[index].set_meta("open", opened)
+	if reduced: tween.custom_step(1.0)
 
 
 signal part_changed
@@ -467,3 +475,12 @@ func _over_marker(point: Vector2) -> bool:
 	var center := marker.global_position + Vector3.BACK * 0.02
 	var hit = _slot(point, center.z)
 	return hit != null and center.distance_to(hit) < 0.105
+
+
+func graphics(shadows: bool, details: bool, reduce_motion: bool) -> void:
+	sun.shadow_enabled = shadows
+	reduced = reduce_motion
+	if reduced:
+		cabinet.position.x = 0
+	for part in fine_details:
+		part.visible = details

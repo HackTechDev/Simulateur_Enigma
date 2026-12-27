@@ -90,6 +90,7 @@ func _ready() -> void:
 	button(controls, "Visite guidée", _history)
 	button(controls, "Archives", _archives)
 	_restore()
+	_apply_graphics()
 	_refresh()
 
 
@@ -457,7 +458,7 @@ func _workshop() -> void:
 	_refresh()
 	model.workshop = true
 	model.separate(false)
-	model.movement.custom_step(1)
+	if model.movement.is_valid(): model.movement.custom_step(1)
 	split.set_pressed_no_signal(false)
 	model.distance = 6.3
 	model.pitch = 0
@@ -665,6 +666,10 @@ func _exit_tree() -> void:
 
 func _preferences() -> void:
 	_page("Préférences du musée")
+	paragraph("Image", 17, GOLD)
+	_option("Ombres portées", "shadows", true)
+	_option("Gravures et numéros", "details", true)
+	_option("Réduire les mouvements", "reduced", false)
 	paragraph("Visite   ·   %d / 6 quiz validés" % passed.size(), 17, GOLD)
 	if chapter >= 0:
 		button(page, "Reprendre le chapitre %d" % (chapter + 1), _chapter.bind(chapter))
@@ -688,3 +693,21 @@ func _reset_visit() -> void:
 	record = -1
 	_save()
 	_preferences()
+
+
+func _option(caption: String, key: String, fallback: bool) -> void:
+	var box := CheckBox.new()
+	box.text = caption
+	box.button_pressed = _read(key, fallback)
+	box.toggled.connect(func(active):
+		profile.set_value("museum", key, active)
+		_apply_graphics()
+		_save())
+	page.add_child(box)
+
+
+func _apply_graphics() -> void:
+	model.graphics(_read("shadows", true), _read("details", true), _read("reduced", false))
+	guided.disabled = model.reduced
+	if model.reduced:
+		_manual()
