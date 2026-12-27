@@ -44,6 +44,7 @@ func _ready() -> void:
 		viewport.add_child(light)
 	_build()
 	_hardware()
+	_gears()
 	_patina()
 	viewport.add_child(room)
 	room.build(self)
@@ -155,6 +156,8 @@ func animate(time: float, active: bool, duration: float) -> void:
 	elif left < 2:
 		phase = duration - 2 - left * left / 4
 	cabinet.position.x = sin(time * 48) * 0.0016 * speed
+	for i in gears.size():
+		gears[i].rotation.z = -phase + PI / 16 if i % 3 == 1 else phase
 	for i in wheels.size():
 		wheels[i].rotation.z = i * 0.71 - phase * [2.4, 1.7, 0.8][i % 3]
 
@@ -326,3 +329,23 @@ func _patina() -> void:
 		var y := 1.15 if i % 2 else -1.15
 		shape(cabinet, Vector3(x, y + rng.randf_range(0.012, 0.031), 0.361),
 			Vector3(rng.randf_range(0.009, 0.064), 0.003, 0.002), NICKEL).rotation.z = rng.randf_range(-0.15, 0.15)
+
+
+var gears: Array[Node3D] = []
+
+
+func _gears() -> void:
+	for bank in 3:
+		for i in 3:
+			var gear := Node3D.new()
+			cabinet.add_child(gear)
+			gears.append(gear)
+			gear.position = Vector3(1.63, (1 - bank) * 0.74 + (1 - i) * 0.19, 0.364)
+			disc(gear, 0, 0.17, 0.029, BRASS)
+			disc(gear, 0.016, 0.125, 0.006, EDGE)
+			disc(gear, 0.024, 0.04, 0.016, NICKEL)
+			for j in 16:
+				var p := Vector3(0, 0.092, 0).rotated(Vector3.BACK, j * TAU / 16)
+				shape(gear, p, Vector3(0.015, 0.023, 0.024), BRASS).rotation.z = j * TAU / 16
+			for j in 3:
+				shape(gear, Vector3(0, 0, 0.02), Vector3(0.013, 0.14, 0.006), BRASS).rotation.z = j * PI / 3

@@ -207,7 +207,7 @@ func _view(angle: float) -> void:
 
 
 const DETAILS := [
-	["01   /   Bâti", "Le coffret métallique porte les trois bancs de tambours. Les montants latéraux et les traverses maintiennent les ensembles en place. La vue éclatée sépare les pièces pour la visite."],
+	["01   /   Bâti", "Le coffret métallique porte les trois bancs de tambours. Les montants latéraux et les traverses maintiennent les ensembles en place. Les engrenages sont une reconstitution décorative."],
 	["02   /   Tambours", "La façade présente trois bancs de douze colonnes. Chaque colonne porte trois tambours amovibles, soit 108 au total. Les repères blancs rendent visible leur rotation. Les vitesses sont illustratives."],
 	["03   /   Tableau arrière", "Les opératrices manipulaient des cordons et des prises au dos du meuble. Sur la maquette, les boucles colorées évoquent les faisceaux de câbles. Leur disposition est décorative."],
 ]

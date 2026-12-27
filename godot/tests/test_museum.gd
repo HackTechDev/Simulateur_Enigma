@@ -74,6 +74,7 @@ func _run() -> void:
 	assert(g.model.speed == 1)
 	g._process(2)
 	assert(g.model.speed == 0 and g.model.cabinet.position.x == 0)
+	assert(g.model.gears.size() == 9)
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame
