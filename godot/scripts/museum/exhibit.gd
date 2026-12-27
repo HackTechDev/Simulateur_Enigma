@@ -43,6 +43,7 @@ func _ready() -> void:
 		light.light_color = Color("ffe6be") if angle.y < 0 else Color("c2dfe5")
 		viewport.add_child(light)
 	_build()
+	_hardware()
 	viewport.add_child(room)
 	room.build(self)
 	room.hide()
@@ -120,6 +121,7 @@ func _build() -> void:
 				shape(wheel, Vector3(0, 0.050, 0.154), Vector3(0.010, 0.036, 0.009), Color.FLORAL_WHITE)
 		for i in 6:
 			shape(cabinet, Vector3(1.63, h + 0.18 - i * 0.055, 0.33), Vector3(0.18, 0.023, 0.02), EDGE)
+		shape(cabinet, Vector3(1.63, h - 0.21, 0.338), Vector3(0.26, 0.094, 0.01), EDGE)
 		var tag := Label3D.new()
 		tag.text = "BTM   0%d" % (bank + 1)
 		tag.font_size = 34
@@ -270,3 +272,24 @@ func _alphabet() -> ArrayMesh:
 		var placement := Transform3D(Basis.IDENTITY, Vector3(0, 0.081, 0))
 		surface.append_from(glyph, 0, placement.rotated(Vector3.BACK, -TAU * i / 26.0))
 	return surface.commit()
+
+
+func _hardware() -> void:
+	var nut := CylinderMesh.new()
+	nut.radial_segments = 6
+	nut.height = 1
+	for sign_x in [-1, 1]:
+		for i in 11:
+			var y := (i - 5) * 0.226
+			var p := Vector3(sign_x * 1.86, y, 0.39)
+			var bolt := shape(cabinet, p, Vector3(0.048, 0.024, 0.048), NICKEL, true)
+			bolt.rotation.x = PI / 2
+			if i % 2 == 0:
+				bolt.mesh = nut
+				shape(cabinet, p + Vector3(0, 0, 0.013), Vector3(0.032, 0.006, 0.004), EDGE).rotation.z = i
+	for bank in 3:
+		var y := (1 - bank) * 0.74
+		for offset in [-0.23, 0.23]:
+			shape(cabinet, Vector3(1.79, y + offset, 0.421), Vector3(0.043, 0.119, 0.043), BRASS, true)
+		for i in 13:
+			shape(cabinet, Vector3(-1.72 + i * 0.263, y + 0.37, 0.372), Vector3(0.024, 0.013, 0.024), NICKEL, true).rotation.x = PI / 2
