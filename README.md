@@ -144,7 +144,7 @@ Ouvrez **Musée Bombe → Mécanicien**. Les trois boutons **Volet** ouvrent les
 - **Suivant** et **Retour** parcourent les quatre étapes du démontage. **Remonter** réassemble la maquette à tout moment.
 - **Maintenance fictive** propose trois anomalies visuelles. Choisissez la pièce concernée pour lire l’explication, puis **Autre exercice** pour continuer.
 
-La [feuille de route du musée](IMPROVEMENTS_BOMB.md) répertorie les finitions et les prochaines améliorations.
+Consultez les [fonctionnalités du musée](FEATURES_BOMB.md) et la [feuille de route des prochaines améliorations](IMPROVEMENTS_BOMB.md).
 
 ## Tests
 

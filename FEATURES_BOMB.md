@@ -1,0 +1,35 @@
+# Fonctionnalités du Musée Bombe
+
+Les pistes 1 à 18 sont regroupées par étape de la [feuille de route](IMPROVEMENTS_BOMB.md). Leur numérotation correspond à celle des commits. Le [guide du musée](README.md#musée-bombe) détaille les commandes.
+
+## 2.1 — Finitions et réalisme mécanique
+
+1. **Gravures et numérotation** Les 108 emplacements sont numérotés. Les lettres gravées sur les tambours apparaissent en gros plan.
+2. **Quincaillerie du coffret** Le coffret porte des vis, des écrous, des rivets, des charnières et des plaques signalétiques.
+3. **Matériaux vieillis** Les reflets distinguent le métal peint, l’acier et le laiton. Des traces d’usure soulignent les arêtes du coffret.
+4. **Démarrage et arrêt progressifs** Les tambours accélèrent au démarrage et ralentissent en fin de cycle. Les vibrations du bâti et le régime sonore suivent leur vitesse.
+5. **Engrenages décoratifs** Les trois compartiments révèlent des engrenages animés à titre illustratif.
+
+## 2.2 — Mode mécanicien
+
+6. **Panneaux ouvrants** Dans l’[atelier mécanique](README.md#atelier-mécanique), les trois volets s’ouvrent indépendamment sur leurs charnières.
+7. **Tambours amovibles** Le visiteur peut retirer un tambour à la fois et le replacer par glisser-déposer sur le cercle doré qui marque son emplacement.
+8. **Examen des pièces** Le volet d’examen permet de tourner et de grossir le tambour pour observer son axe et sa bague de roulement. Une fiche décrit les matériaux.
+9. **Démontage guidé** Quatre étapes réversibles permettent de démonter la maquette. La commande **Remonter** réassemble les 108 tambours depuis chaque étape.
+10. **Maintenance fictive** Trois exercices proposent de repérer une anomalie visuelle sur un volet, un tambour ou une plaque. Une explication suit chaque réponse.
+
+Les [tests du musée](godot/tests/test_museum.gd) vérifient que les 108 tambours retrouvent leur position après remontage. Les [tests graphiques](godot/tests/test_museum_ui.gd) couvrent le glisser-déposer en vue de face et en vue éclatée.
+
+## 2.3 — Sauvegarde et préférences
+
+11. **Reprise de la visite** Le profil `user://museum.cfg` conserve le dernier chapitre, les quiz validés, le dernier dossier, la caméra et les volets. La progression peut être réinitialisée indépendamment de la session Enigma.
+12. **Réglages graphiques** Les [préférences](README.md#visite-libre-et-préférences) mémorisent les ombres, les gravures et les numéros. La réduction des mouvements désactive les vibrations et la visite filmée, rend les transitions de l’atelier instantanées et fige la pluie.
+13. **Mixage sonore** Cinq curseurs règlent le moteur, les commandes, le téléimprimeur, la salle et la radio. Le musée respecte la coupure générale du son.
+
+## 2.4 — Salle en vue subjective
+
+14. **Déplacement libre** Le bouton **Marcher** active la vue subjective. ZQSD ou les flèches permettent de circuler entre les meubles, la souris oriente le regard et Échap rétablit la caméra orbitale.
+15. **Salle des machines** Deux répliques fixes et leurs postes de travail bordent les allées autour de la maquette interactive.
+16. **Mobilier manipulable** Les portes de l’armoire et les 24 tiroirs s’ouvrent à la souris. Chaque colonne de tiroirs donne accès à un dossier historique.
+17. **Objets d’époque** Le téléphone rouge, la radio, le calendrier de 1940 à 1945 et la carte murale de l’Europe sont accessibles dans la salle ou par le menu **Objets**. Les six bulletins radio reconstitués disposent d’une transcription.
+18. **Ambiance extérieure** Le visiteur peut choisir un éclairage de jour ou de nuit et activer la pluie aux fenêtres.
