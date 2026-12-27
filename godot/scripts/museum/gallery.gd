@@ -460,6 +460,7 @@ func _workshop() -> void:
 	model.yaw = 0
 	model.frame()
 	_guide_controls()
+	button(page, "Maintenance fictive", _maintenance)
 	slot_info = paragraph("", 16, GOLD)
 	inspection = preload("res://scripts/museum/inspection.gd").new()
 	page.add_child(inspection)
@@ -496,6 +497,8 @@ func _slot_info() -> void:
 
 
 func _leave_workshop() -> void:
+	if fault >= 0:
+		_fault(-1)
 	if model.workshop:
 		model.workshop = false
 		model.replace_wheel()
@@ -552,3 +555,48 @@ func _guide_controls() -> void:
 	previous_step.disabled = true
 	next_step = button(bar, "Suivant", func(): _step(stage + 1))
 	button(bar, "Remonter", _step.bind(0))
+
+
+const FAULTS := [
+	["Volet", "Le volet du haut reste entrouvert. Dans cette scène, un loquet fictif le retient."],
+	["Tambour", "Le tambour 054 dépasse de la façade. La scène simule une pièce mal assise sur son support."],
+	["Plaque", "La plaque du bas est inclinée. La scène simule une fixation desserrée."],
+]
+var last_fault := -1
+var fault := -1
+var verdict: Label
+
+
+func _maintenance() -> void:
+	_page("Maintenance fictive")
+	_manual()
+	_view(0)
+	running = false
+	_refresh()
+	model.separate(false)
+	split.set_pressed_no_signal(false)
+	paragraph("Quel élément semble mal positionné ? Faites pivoter la maquette pour comparer les trois bancs.")
+	for i in FAULTS.size():
+		button(page, FAULTS[i][0], _diagnose.bind(i))
+	verdict = paragraph("", 16, GOLD)
+	button(page, "Autre exercice", func(): _fault((last_fault + 1) % FAULTS.size()))
+	button(page, "Retour à l’atelier", _workshop)
+	_fault(randi_range(0, FAULTS.size() - 1))
+
+
+func _fault(index: int) -> void:
+	fault = index
+	model.open_panel(0, index == 0)
+	model.wheels[53].position = model.homes[53] + Vector3.BACK * (0.32 if index == 1 else 0.0)
+	model.tags[2].rotation.z = 0.47 if index == 2 else 0.0
+	if index >= 0:
+		last_fault = index
+		verdict.text = "Exercice en cours"
+
+
+func _diagnose(choice: int) -> void:
+	if fault < 0:
+		return
+	var correct := choice == fault
+	verdict.text = ("Bien vu ! " if correct else "À revoir. ") + FAULTS[fault][1]
+	_fault(-1)

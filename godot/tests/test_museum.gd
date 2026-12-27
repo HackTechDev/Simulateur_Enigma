@@ -98,6 +98,13 @@ func _run() -> void:
 		for i in 108:
 			assert(g.model.wheels[i].position == g.model.homes[i])
 		assert(g.model.spindle.position == Vector3.ZERO and g.model.loom.position == Vector3.ZERO)
+	g._maintenance()
+	for i in 3:
+		g._fault(i)
+		g._diagnose(i)
+		assert(g.verdict.text.begins_with("Bien vu"))
+		assert(g.model.tags[2].rotation.z == 0)
+		assert(g.model.wheels[53].position == g.model.homes[53])
 	g.queue_free()
 	await create_timer(0.25).timeout
 	await process_frame

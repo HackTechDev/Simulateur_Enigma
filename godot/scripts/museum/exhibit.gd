@@ -144,6 +144,7 @@ func _build() -> void:
 		tag.position = Vector3(-0.15, -0.21, 0.026)
 		tag.modulate = BRASS
 		door.add_child(tag)
+		tags.append(tag)
 		shape(loom, Vector3(0, h, -0.34), Vector3(3.48, 0.62, 0.04), EDGE)
 		for i in 18:
 			var x := (i - 8.5) * 0.184
@@ -367,6 +368,7 @@ func _gears() -> void:
 				shape(gear, Vector3(0, 0, 0.02), Vector3(0.013, 0.14, 0.006), BRASS).rotation.z = j * PI / 3
 
 
+var tags: Array[Label3D] = []
 var doors: Array[Node3D] = []
 var hinges := {}
 
