@@ -180,6 +180,7 @@ Les images des fiches sont des rendus Blender du modèle CAO, produits par `tool
 `website/` contient une page de présentation du projet, en français : une Enigma I jouable directement dans la page, les captures, une galerie de rendus Blender, le principe du chiffrement et les crédits. Elle n'utilise aucune bibliothèque.
 
 ```bash
+tools/build_website.sh      # tout : tests de la page, exports web et Linux, copie, SHA256SUMS (--sans-export, --sans-images, --serve)
 website/build.sh            # copie les captures, les rendus et la version navigateur (build/web) dans website/
 website/build.sh --serve    # … puis sert le site sur http://localhost:8070/
 ```
