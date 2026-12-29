@@ -4,7 +4,7 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Version web
 
-20. **Taille du téléchargement** (moyen) : 98 Mo aujourd'hui sans les images des fiches (contre 87 Mo avant que le modèle soit détaillé pièce par pièce). On peut compresser les maillages à l'import, retirer les pièces jamais visibles et précompresser le site (Brotli, gzip), ce qui ramènerait sans doute le tout autour de 30 à 40 Mo.
+20. **Taille du téléchargement** (moyen) : la version navigateur pèse 106 Mo avec les images des fiches et 98 Mo sans elles (87 Mo avant que le modèle soit détaillé pièce par pièce) ; l'archive Linux, 94 Mo. `tools/build_website.sh` affiche ces tailles à chaque construction du site. On peut compresser les maillages à l'import, retirer les pièces jamais visibles et précompresser le site (Brotli, gzip), ce qui ramènerait sans doute le tout autour de 30 à 40 Mo.
 21. **Écrans tactiles** (moyen) : touches et rotors au doigt, pincement pour zoomer, et boutons à l'écran pour remplacer F1 à F12, Échap et les raccourcis Ctrl (aide, didacticiel, texte, préférences, mode opérateur, ralenti, vue en coupe), absents des tablettes. Le double-clic (sortir un rotor, le réflecteur) et les glisser-déposer (câbles, rotors) devront avoir un équivalent tactile.
 
 ## Ergonomie
@@ -13,15 +13,15 @@ Pistes pour aller au-delà des 7 étapes d'[ETAPES.md](ETAPES.md). Elles sont cl
 
 ## Outillage et qualité
 
-29. **Tests d'interaction sans écran** (petit) : les lancer sous `xvfb-run`, pour pouvoir les automatiser. Cela les rendrait aussi plus fiables : sur le bureau, la vraie souris ou le clavier, quand ils touchent la fenêtre de test, faussent parfois un clic ou ajoutent une lettre au ruban. La suite compte maintenant 227 vérifications qui s'enchaînent dans une seule scène, et dure plusieurs minutes quand l'éditeur ou le jeu tourne à côté ; un test qui guette une lampe a déjà échoué une fois dans ces conditions, sans se reproduire. La découper en parties indépendantes, comme l'est déjà `test_features.gd` (103 vérifications, une fonction par sujet), permettrait de les lancer en parallèle, ou d'en relancer une seule. Les attentes comptées en images sont aussi à remplacer par des conditions : deux tests du ralenti ont échoué pour cette raison quand les trois suites tournaient ensemble.
+29. **Tests d'interaction sans écran** (petit) : les lancer sous `xvfb-run`, pour pouvoir les automatiser. Cela les rendrait aussi plus fiables : sur le bureau, la vraie souris ou le clavier, quand ils touchent la fenêtre de test, faussent parfois un clic ou ajoutent une lettre au ruban. La suite compte maintenant 227 vérifications qui s'enchaînent dans une seule scène, et dure plusieurs minutes quand l'éditeur ou le jeu tourne à côté ; un test qui guette une lampe a déjà échoué une fois dans ces conditions, sans se reproduire. La découper en parties indépendantes, comme l'est déjà `test_features.gd` (143 vérifications, une fonction par sujet, que `-- --only` permet de choisir), permettrait de les lancer en parallèle, ou d'en relancer une seule. Les attentes comptées en images sont aussi à remplacer par des conditions : deux tests du ralenti ont échoué pour cette raison quand les trois suites tournaient ensemble.
 30. **Intégration continue** (moyen) : tests de chiffrement, tests d'interaction et exports, à chaque commit. Les sources CAO et le modèle n'étant pas dans le dépôt, il faudrait un modèle réduit de test ou un cache des `.glb`.
 31. **Mesure de performance automatique** (petit) : un script qui relève les FPS sur quelques vues fixes, pour repérer une régression comme celles de l'étape 2. Les mesures de la piste 19 montrent un écart de 10 à 15 % d'un lancement à l'autre : un tel script devrait répéter chaque mesure.
 32. **Conversion plus rapide** (moyen) : paralléliser `fcstd2glb.py` par sous-ensemble, et ne régénérer que ce qui a changé.
-33. **Exports Windows et macOS** (petit à moyen) : ajouter des préréglages. Il faudra des modèles d'export et, pour macOS, la signature.
+33. **Exports Windows et macOS** (petit à moyen) : ajouter des préréglages. Il faudra des modèles d'export et, pour macOS, la signature. `tools/build_website.sh` les produirait alors avec les autres, et la page en proposerait le téléchargement.
 
 ## Site web
 
-34. **Mise en ligne** (petit) : publier `website/` sur GitHub Pages par une action GitHub qui exporte la version navigateur et rend les images. Elles ne sont pas dans le dépôt ; les 98 Mo de la version navigateur dépassent ce qu'il est raisonnable d'y versionner.
+34. **Mise en ligne** (petit) : `tools/build_website.sh` construit maintenant tout le site en local (tests de la page, exports, copie, sommes de contrôle), soit 201 Mo. Reste à le publier, par exemple sur GitHub Pages avec une action qui lance ce script. Les images rendues et le modèle ne sont pas dans le dépôt : il faudrait les fournir à l'action. GitHub refuse aussi, dans un dépôt, les fichiers de plus de 100 Mo, et l'archive Linux en fait 94 : elle serait mieux placée dans une « Release » GitHub, avec un nom portant sa version, la page n'y renvoyant que par un lien.
 35. **Démo du site plus complète** (petit) : reprendre dans `website/enigma.js` ce que le simulateur sait faire depuis les pistes 2 à 6 (M4, rotors VI à VIII, réflecteurs A et D, Uhr), et afficher le trajet du courant pour la lettre tapée, comme le fait le simulateur (F12), par exemple sur un schéma des rotors en SVG.
 36. **Version anglaise du site** (petit) : à faire avec la piste 26.
 
